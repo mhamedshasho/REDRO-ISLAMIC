@@ -50,3 +50,10 @@ cd android && ./gradlew assembleDebug
 ## الخصوصية والأمان
 
 لا يطلب التطبيق حسابًا ولا يرسل إعداداتك أو تقدمك إلى خادم. الموقع يُستخدم لحساب المواقيت ويُحفظ محليًا. مفاتيح توقيع Android محفوظة في GitHub Secrets ولا توجد داخل المستودع.
+
+
+## Developer handoff
+
+See [DEVELOPMENT.md](DEVELOPMENT.md) for the application structure, safe change boundaries, Quran typography notes, Android build flow, and release process.
+
+Every push to `main` builds an APK and publishes it as a GitHub Release asset. If signing secrets are configured, the workflow publishes a signed release APK. Otherwise it publishes a clearly labelled **pre-release debug APK**; debug APKs are not suitable for updating an already-installed signed release build.
