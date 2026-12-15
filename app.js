@@ -528,8 +528,8 @@ async function refreshOfflineStatus() {
 }
 async function downloadInterfaceAssets() {
   if (!window.RedroOffline) { setOfflineProgress(0, 'التخزين غير المتصل غير متاح على هذا الجهاز.'); return; }
-  if (!window.confirm('سيتم تنزيل خطوط Cairo وAmiri وأيقونات التطبيق لاستخدامها دون إنترنت. هل تريد المتابعة؟')) return;
-  const cssUrls = ['https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&family=Amiri:wght@400;700&display=swap', 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css'];
+  if (!window.confirm('سيتم تنزيل خطوط القرآن Cairo وAmiri Quran وNoto Naskh Arabic وأيقونات التطبيق لاستخدامها دون إنترنت. هل تريد المتابعة؟')) return;
+  const cssUrls = ['https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Cairo:wght@300;400;600;700;800&family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap', 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css'];
   try {
     const resources = cssUrls.slice();
     for (let i = 0; i < cssUrls.length; i += 1) {
