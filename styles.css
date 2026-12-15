@@ -2107,3 +2107,109 @@ button {
   #home .prayer-times-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
   #home .actions-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
 }
+
+
+/* Redro Islamic 1.2.1 — Quran typography and responsive experience */
+:root {
+  color-scheme: light;
+  --focus-ring: 0 0 0 3px rgba(220, 38, 38, .28);
+}
+[data-theme="dark"] { color-scheme: dark; }
+:focus-visible {
+  outline: 2px solid var(--primary-light);
+  outline-offset: 3px;
+  box-shadow: var(--focus-ring);
+}
+button, input, select, textarea { font: inherit; }
+button { touch-action: manipulation; }
+.ayahs-container {
+  font-family: "Noto Naskh Arabic", "Amiri", "Traditional Arabic", "Noto Sans Arabic", serif;
+  font-size: clamp(1.45rem, 5vw, 1.85rem);
+  line-height: 2.45;
+  letter-spacing: 0;
+  word-spacing: .08em;
+  text-align: justify;
+  text-align-last: center;
+  text-rendering: optimizeLegibility;
+  font-kerning: normal;
+  font-variant-ligatures: contextual;
+  -webkit-font-smoothing: antialiased;
+  overflow-wrap: anywhere;
+  padding: clamp(18px, 5vw, 30px);
+}
+.ayah {
+  direction: rtl;
+  unicode-bidi: plaintext;
+  text-align: justify;
+  text-align-last: center;
+  line-height: 2.5;
+  padding: 8px 2px 20px;
+  margin-bottom: 16px;
+  overflow: visible;
+}
+.ayah-number {
+  vertical-align: middle;
+  flex: 0 0 auto;
+  margin-inline: 8px;
+}
+.bismillah {
+  font-family: "Noto Naskh Arabic", "Amiri", "Traditional Arabic", serif;
+  line-height: 2.4;
+  text-align: center;
+  margin: 8px 0 26px;
+}
+.ayah-trans {
+  display: block;
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: left;
+  font-family: "Cairo", "Noto Sans", sans-serif;
+  font-size: .92rem;
+  line-height: 1.9;
+  margin-top: 12px;
+}
+.ayah-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 9px;
+}
+.ayah-controls .quran-reciter { grid-column: 1 / -1; min-width: 0; }
+.ayah-controls .ctrl-btn { min-height: 46px; justify-content: center; }
+.surah-search input {
+  min-height: 48px;
+  border-radius: 14px;
+}
+.surah-item, .action-card, .more-item, .nav-item {
+  min-height: 48px;
+}
+.icon-btn, .icon-btn-small, .back-btn, .loc-btn {
+  min-width: 44px;
+  min-height: 44px;
+}
+.card, .surah-item, .kunuz-item, .azkar-cat {
+  transition: box-shadow .18s ease, transform .18s ease, border-color .18s ease;
+}
+@media (hover: hover) {
+  .action-card:hover, .surah-item:hover, .more-item:hover, .kunuz-item:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow);
+  }
+}
+@media (min-width: 700px) {
+  body { max-width: 760px; }
+  .main-content { padding-inline: 24px; }
+  .actions-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .prayer-times-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .surah-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .bottom-nav { max-width: 760px; left: 50%; transform: translateX(-50%); }
+  .ayahs-container { padding: 34px clamp(28px, 7vw, 64px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
