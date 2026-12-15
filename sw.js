@@ -5,7 +5,9 @@ const ASSETS = [
   './styles.css',
   './app.js',
   './adhkar-api-data.js',
-  './manifest.json',\n  './legacy-polyfills.js',\n  './offline-data.js'
+  './manifest.json',
+  './legacy-polyfills.js',
+  './offline-data.js'
 ];
 
 self.addEventListener('install', (e) => {
