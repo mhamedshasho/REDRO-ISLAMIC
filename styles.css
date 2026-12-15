@@ -2123,7 +2123,7 @@ button {
 button, input, select, textarea { font: inherit; }
 button { touch-action: manipulation; }
 .ayahs-container {
-  font-family: "Noto Naskh Arabic", "Amiri", "Traditional Arabic", "Noto Sans Arabic", serif;
+  font-family: "Amiri Quran", "Noto Naskh Arabic", "Amiri", "Traditional Arabic", "Noto Sans Arabic", serif;
   font-size: clamp(1.45rem, 5vw, 1.85rem);
   line-height: 2.45;
   letter-spacing: 0;
@@ -2153,7 +2153,7 @@ button { touch-action: manipulation; }
   margin-inline: 8px;
 }
 .bismillah {
-  font-family: "Noto Naskh Arabic", "Amiri", "Traditional Arabic", serif;
+  font-family: "Amiri Quran", "Noto Naskh Arabic", "Amiri", "Traditional Arabic", serif;
   line-height: 2.4;
   text-align: center;
   margin: 8px 0 26px;
