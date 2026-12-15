@@ -1,0 +1,40 @@
+# Redro Islamic — Developer Guide
+
+## Product principles
+- Arabic-first, RTL, mobile-first; preserve the Redro charcoal/black and red identity.
+- Keep prayer times, Quran text, translations, adhkar, and religious references attributable to their data sources.
+- Do not silently rewrite Quran text, normalize Quranic marks, or strip Unicode characters to hide rendering defects.
+- Preserve local-first storage for preferences and personal progress. Do not introduce accounts or cloud storage without an explicit product decision.
+- Respect reduced-motion preferences and maintain keyboard-visible focus states.
+
+## Repository map
+- `index.html`: app shell, navigation, section markup, external font/icon declarations.
+- `styles.css`: design tokens, responsive layout, themes, Quran reading typography.
+- `app.js`: application state, Quran/adhkar rendering, prayer and feature logic.
+- `offline-data.js`, `sw.js`: offline data and service-worker behavior.
+- `android/`: Capacitor Android wrapper and native notification integration.
+- `.github/workflows/android-apk.yml`: Android build and GitHub Release publication.
+
+## Quran rendering
+The Quran text is fetched as Uthmani text from AlQuran Cloud and rendered as Unicode. Missing glyph boxes can be caused by unavailable font glyph coverage or WebView font fallback. The reader CSS therefore uses a multi-font Arabic fallback stack, explicit RTL isolation, generous line-height, and overflow-safe spacing. Test on a real Android WebView with short and long ayahs, including Quranic annotation marks and stop signs. Never alter the source Quran text as a visual workaround.
+
+The current web font declarations depend on Google Fonts being reachable. The fallback stack improves resilience but is not a substitute for bundling and licensing a verified Quran font with full Uthmani glyph coverage. A future self-hosted font change must include its license and a glyph-coverage verification.
+
+## Local build
+```bash
+npm ci
+npm run build
+npx cap sync android
+cd android
+./gradlew assembleDebug
+```
+
+## Release process
+Pushing to `main` starts the Android workflow. With all Android signing secrets configured, the workflow publishes a signed APK to GitHub Releases. Without signing secrets, it publishes a prerelease debug APK. Keep the signing keystore and passwords only in GitHub Actions Secrets; never commit them.
+
+## Change checklist
+- Verify Arabic shaping and Quranic marks on Android, not only desktop Chrome.
+- Verify dark and light themes, narrow phones, and wider screens.
+- Verify the relevant offline/cache path when changing data rendering.
+- Keep external API failures visible and recoverable.
+- Update this guide and README when build or release behavior changes.
