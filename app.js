@@ -726,7 +726,7 @@ async function downloadCurrentAudio() {
     setOfflineProgress(100, 'تم تنزيل صوت السورة للقارئ المختار.');
   } catch (error) { console.error('Offline audio download error', error); setOfflineProgress(0, 'تعذر تنزيل الصوت. تحقق من الإنترنت ثم أعد المحاولة.'); }
 }
-async function exportOfflineBackup() {
+async async function exportOfflineBackup() {
   const surahs = window.RedroOffline ? await RedroOffline.getAllSurahs() : [];
   const backup = { version: 1, exportedAt: new Date().toISOString(), localStorage: {}, surahs: surahs };
   for (let i = 0; i < localStorage.length; i += 1) { const key = localStorage.key(i); backup.localStorage[key] = localStorage.getItem(key); }
@@ -734,7 +734,7 @@ async function exportOfflineBackup() {
   link.href = URL.createObjectURL(blob); link.download = `redro-islamic-backup-${Date.now()}.json`; link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000); setOfflineProgress(100, 'تم تصدير النسخة الاحتياطية. الصوت لا يُضمّن لصغر حجم الملف.');
 }
-async function importOfflineBackup(file) {
+async async function importOfflineBackup(file) {
   try {
     const text = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsText(file); });
     const backup = JSON.parse(text);
