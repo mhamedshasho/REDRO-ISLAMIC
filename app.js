@@ -314,7 +314,7 @@ function getMyActivityLog() {
   } catch (_) { return []; }
 }
 function recordMyActivity(key, title, detail, points = 1, options = {}) {
-  const today = new Date().toLocaleDateString('en-CA');
+  const today = localDateKey();
   const log = getMyActivityLog();
   const eventKey = options.onceEver ? `ever:${key}` : `${today}:${key}`;
   if (log.some(item => item.eventKey === eventKey)) return false;
@@ -324,13 +324,13 @@ function recordMyActivity(key, title, detail, points = 1, options = {}) {
   return true;
 }
 function getQuranAyahRepeatCount(surahNumber, ayahNumber) {
-  const today = new Date().toLocaleDateString('en-CA');
+  const today = localDateKey();
   const key = `quran-ayah-repeat-${surahNumber}-${ayahNumber}`;
   const item = getMyActivityLog().find(entry => entry.eventKey === `${today}:${key}`);
   return Math.max(0, Number(item?.points) || 0);
 }
 function recordQuranAyahRepeat(surahNumber, ayahNumber, surahName) {
-  const today = new Date().toLocaleDateString('en-CA');
+  const today = localDateKey();
   const key = `quran-ayah-repeat-${surahNumber}-${ayahNumber}`;
   const eventKey = `${today}:${key}`;
   const log = getMyActivityLog();
@@ -669,7 +669,7 @@ let activeQuizIndex = 0;
 let activeQuizCorrect = 0;
 let activeQuizCategory = 'all';
 function hasPlayedQuizToday(category) {
-  const today = new Date().toLocaleDateString('en-CA');
+  const today = localDateKey();
   return getMyActivityLog().some(item => item.eventKey === `${today}:quiz-${category}`);
 }
 function renderQuizHome() {
@@ -708,7 +708,7 @@ function renderQuizQuestion() {
   if (!host) return;
   if (activeQuizIndex >= activeQuizQuestions.length) {
     const points = activeQuizCorrect * 2;
-    const today = new Date().toLocaleDateString('en-CA');
+    const today = localDateKey();
     const alreadyPlayed = getMyActivityLog().some(item => item.eventKey === `${today}:quiz-${activeQuizCategory}`);
     const awarded = !alreadyPlayed
       ? recordMyActivity(`quiz-${activeQuizCategory}`, 'تحدي المعلومات الإسلامية', `${activeQuizCorrect} من ${activeQuizQuestions.length} إجابات صحيحة`, points)
