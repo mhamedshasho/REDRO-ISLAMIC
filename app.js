@@ -5,6 +5,7 @@ const KAABA = { lat: 21.4225, lng: 39.8262 };
 const DEFAULT_LOC = { lat: 36.2021, lng: 37.1343, name: 'حلب، سوريا' };
 
 // State
+let prayerTimesRequestToken = 0;
 let state = {
   location: { ...DEFAULT_LOC },
   prayerTimes: null,
@@ -466,6 +467,7 @@ function localDateKey(date = new Date()) {
   return date.getFullYear() + '-' + String(date.getMonth()+1).padStart(2,'0') + '-' + String(date.getDate()).padStart(2,'0');
 }
 async function fetchPrayerTimes() {
+  const requestToken = ++prayerTimesRequestToken;
   const { lat, lng } = state.location;
   const date = new Date();
   const dateKey = localDateKey(date);
@@ -474,6 +476,7 @@ async function fetchPrayerTimes() {
     const res = await fetch('https://api.aladhan.com/v1/timings/' + dateStr + '?latitude=' + lat + '&longitude=' + lng + '&method=4');
     if (!res.ok) throw new Error('prayer-api-http-' + res.status);
     const data = await res.json();
+    if (requestToken !== prayerTimesRequestToken || state.location.lat !== lat || state.location.lng !== lng || localDateKey() !== dateKey) return;
     if (data.code !== 200 || !data.data || !data.data.timings) throw new Error('prayer-api-invalid-response');
     state.prayerTimes = data.data.timings;
     const hijri = data.data.date.hijri;
@@ -490,6 +493,7 @@ async function fetchPrayerTimes() {
     startCountdown();
     if (state.settings?.notifications) schedulePrayerNotifications();
   } catch (e) {
+    if (requestToken !== prayerTimesRequestToken || state.location.lat !== lat || state.location.lng !== lng || localDateKey() !== dateKey) return;
     console.error('Prayer times error', e);
     let cached = null;
     try { cached = JSON.parse(localStorage.getItem('redro_prayer_times_cache_v1') || 'null'); } catch (_) {}
