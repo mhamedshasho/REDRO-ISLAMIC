@@ -1232,12 +1232,16 @@ async function playNextAyah() {
     return;
   }
   if (cachedObjectUrl) state.audioObjectUrl = cachedObjectUrl;
-  state.audio = new Audio(playableUrl);
+  const audio = new Audio(playableUrl);
+  state.audio = audio;
   $('#audioStatus').textContent = `جاري تشغيل الآية ${ayah.numberInSurah}...`;
-  state.audio.play().catch(() => {
-    $('#audioStatus').textContent = 'تعذر تشغيل الصوت';
+  audio.play().catch(() => {
+    if (playbackToken === audioPlaybackToken && state.audio === audio) {
+      $('#audioStatus').textContent = 'تعذر تشغيل الصوت';
+    }
   });
-  state.audio.onended = () => {
+  audio.onended = () => {
+    if (playbackToken !== audioPlaybackToken || state.audio !== audio) return;
     currentAudioIndex++;
     playNextAyah();
   };
