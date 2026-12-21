@@ -27,8 +27,29 @@
       });
     });
   }
+  function validateSurahBatch(records) {
+    if (!Array.isArray(records) || records.length > 114) throw new Error('invalid-surah-batch');
+    var seen = {};
+    records.forEach(function (record) {
+      if (!record || !Number.isInteger(record.number) || record.number < 1 || record.number > 114 ||
+          seen[record.number] || typeof record.name !== 'string' || record.name.length > 100 ||
+          !Array.isArray(record.ayahs) || record.ayahs.length < 1 || record.ayahs.length > 300) {
+        throw new Error('invalid-surah-record');
+      }
+      seen[record.number] = true;
+      record.ayahs.forEach(function (ayah, index) {
+        if (!ayah || ayah.numberInSurah !== index + 1 ||
+            typeof ayah.text !== 'string' || !ayah.text.trim() || ayah.text.length > 5000 ||
+            (ayah.translation !== undefined && (typeof ayah.translation !== 'string' || ayah.translation.length > 5000)) ||
+            (ayah.number !== undefined && (!Number.isInteger(ayah.number) || ayah.number < 1))) {
+          throw new Error('invalid-surah-ayah');
+        }
+      });
+    });
+  }
   function replaceSurahs(records) {
-    if (!Array.isArray(records)) return Promise.reject(new Error('invalid-surah-batch'));
+    try { validateSurahBatch(records); }
+    catch (error) { return Promise.reject(error); }
     return openDb().then(function (db) {
       return new Promise(function (resolve, reject) {
         var tx;
