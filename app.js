@@ -811,10 +811,16 @@ function surahAyahsFromApi(arData, enData) {
 }
 async function downloadQuranText() {
   if (!window.RedroOffline) return setOfflineProgress(0, 'التخزين غير المتصل غير متاح على هذا المتصفح.');
-  if (!window.confirm('سيتم تنزيل نص المصحف كاملًا باستخدام الإنترنت. هل تريد المتابعة؟')) return;
+  if (!window.confirm('سيتم تنزيل نص المصحف كاملًا باستخدام الإنترنت. يمكن استكمال السور المحفوظة مسبقًا. هل تريد المتابعة؟')) return;
+  let completed = 0;
   try {
+    const savedSurahs = await RedroOffline.getAllSurahs();
+    const savedNumbers = new Set(savedSurahs.map((surah) => surah.number));
+    completed = SURAH_NAMES.filter((surah) => savedNumbers.has(surah.number)).length;
+    setOfflineProgress((completed / SURAH_NAMES.length) * 100, `المحفوظ مسبقًا: ${completed} من ${SURAH_NAMES.length} سورة`);
     for (let i = 0; i < SURAH_NAMES.length; i += 1) {
       const num = SURAH_NAMES[i].number;
+      if (savedNumbers.has(num)) continue;
       const [arRes, enRes] = await Promise.all([
         fetch(`https://api.alquran.cloud/v1/surah/${num}/quran-uthmani`),
         fetch(`https://api.alquran.cloud/v1/surah/${num}/en.sahih`)
@@ -824,12 +830,14 @@ async function downloadQuranText() {
       const enData = enRes.ok ? await enRes.json() : null;
       if (!arData || !arData.data || arData.data.number !== num) throw new Error('quran-surah-number-mismatch');
       await RedroOffline.putSurah({ number: num, name: SURAH_NAMES[i].name, ayahs: surahAyahsFromApi(arData, enData), downloadedAt: Date.now() });
-      setOfflineProgress(((i + 1) / SURAH_NAMES.length) * 100, `تم تنزيل ${i + 1} من ${SURAH_NAMES.length} سورة`);
+      savedNumbers.add(num);
+      completed += 1;
+      setOfflineProgress((completed / SURAH_NAMES.length) * 100, `تم تنزيل ${completed} من ${SURAH_NAMES.length} سورة`);
     }
     setOfflineProgress(100, 'تم تنزيل المصحف النصي كاملًا ويمكن استخدامه دون إنترنت.');
   } catch (error) {
     console.error('Offline Quran download error', error);
-    setOfflineProgress(0, 'توقف التنزيل. تحقق من الإنترنت ثم أعد المحاولة.');
+    setOfflineProgress((completed / SURAH_NAMES.length) * 100, `توقف التنزيل بعد حفظ ${completed} من ${SURAH_NAMES.length} سورة. أعد المحاولة لاستكمال الباقي.`);
   }
 }
 async function refreshOfflineStatus() {
