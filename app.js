@@ -1124,7 +1124,7 @@ function validateOfflineBackup(backup) {
     const value = backup.localStorage[key];
     if (!REDRO_BACKUP_KEYS.has(key) || typeof value !== 'string') throw new Error('invalid-backup-entry');
     totalBytes += key.length + value.length;
-    if (totalBytes > 20 * 1024 * 1024) throw new Error('backup-too-large');
+    if (totalBytes > 4 * 1024 * 1024) throw new Error('backup-too-large');
   });
   const surahs = backup.surahs === undefined ? [] : backup.surahs;
   if (!Array.isArray(surahs) || surahs.length > 114) throw new Error('invalid-backup-surahs');
@@ -1181,9 +1181,21 @@ async function importOfflineBackup(file) {
     });
     const parsed = JSON.parse(text);
     const backup = validateOfflineBackup(parsed);
-    for (const [key, value] of Object.entries(backup.storage)) localStorage.setItem(key, value);
-    if (window.RedroOffline) {
-      for (let i = 0; i < backup.surahs.length; i += 1) await RedroOffline.putSurah(backup.surahs[i]);
+    const previousStorage = {};
+    REDRO_BACKUP_KEYS.forEach(key => {
+      const value = localStorage.getItem(key);
+      if (value !== null) previousStorage[key] = value;
+    });
+    try {
+      REDRO_BACKUP_KEYS.forEach(key => localStorage.removeItem(key));
+      for (const [key, value] of Object.entries(backup.storage)) localStorage.setItem(key, value);
+      if (window.RedroOffline) {
+        for (let i = 0; i < backup.surahs.length; i += 1) await RedroOffline.putSurah(backup.surahs[i]);
+      }
+    } catch (restoreError) {
+      REDRO_BACKUP_KEYS.forEach(key => localStorage.removeItem(key));
+      Object.entries(previousStorage).forEach(([key, value]) => localStorage.setItem(key, value));
+      throw restoreError;
     }
     loadState();
     setupQuranReciter();
