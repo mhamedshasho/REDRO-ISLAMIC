@@ -44,5 +44,6 @@ Pushing to `main` starts the Android workflow. With all Android signing secrets 
 - Verify Arabic shaping and Quranic marks on Android, not only desktop Chrome.
 - Verify dark and light themes, narrow phones, and wider screens.
 - Verify the relevant offline/cache path when changing data rendering.
+- Verify that stopping or switching Quran playback cannot be undone by a late offline-audio cache response.
 - Keep external API failures visible and recoverable.
 - Update this guide and README when build or release behavior changes.
