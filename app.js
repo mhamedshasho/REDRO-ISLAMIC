@@ -821,20 +821,13 @@ async function downloadQuranText() {
     for (let i = 0; i < SURAH_NAMES.length; i += 1) {
       const num = SURAH_NAMES[i].number;
       if (savedNumbers.has(num)) continue;
-      const [arRes, enRes] = await Promise.all([
-        fetch(`https://api.alquran.cloud/v1/surah/${num}/quran-uthmani`),
-        fetch(`https://api.alquran.cloud/v1/surah/${num}/en.sahih`)
-      ]);
+      const arabicRequest = fetch(`https://api.alquran.cloud/v1/surah/${num}/quran-uthmani`);
+      const translationRequest = fetch(`https://api.alquran.cloud/v1/surah/${num}/en.sahih`)
+        .then((response) => response.ok ? response.json() : null)
+        .catch(() => null);
+      const [arRes, enData] = await Promise.all([arabicRequest, translationRequest]);
       if (!arRes.ok) throw new Error('quran-arabic-http-' + arRes.status);
       const arData = await arRes.json();
-      let enData = null;
-      if (enRes.ok) {
-        try {
-          enData = await enRes.json();
-        } catch (_) {
-          enData = null;
-        }
-      }
       if (!arData || !arData.data || arData.data.number !== num) throw new Error('quran-surah-number-mismatch');
       await RedroOffline.putSurah({ number: num, name: SURAH_NAMES[i].name, ayahs: surahAyahsFromApi(arData, enData), downloadedAt: Date.now() });
       savedNumbers.add(num);
