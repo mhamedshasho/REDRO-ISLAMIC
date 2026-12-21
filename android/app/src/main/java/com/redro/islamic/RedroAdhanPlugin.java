@@ -30,10 +30,10 @@ public class RedroAdhanPlugin extends Plugin {
             try {
                 player = new MediaPlayer();
                 AudioAttributes attributes = new AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                     .build();
-                player.setAudioAttributes(attributes);
+                player.setAudioAttributes(attributes);\n                player.setVolume(1.0f, 1.0f);
                 player.setDataSource(getContext(), Uri.parse(url));
                 player.setOnPreparedListener(MediaPlayer::start);
                 player.setOnCompletionListener(mp -> stopPlayer());
