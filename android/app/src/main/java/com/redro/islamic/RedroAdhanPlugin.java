@@ -35,7 +35,12 @@ public class RedroAdhanPlugin extends Plugin {
                     .build();
                 player.setAudioAttributes(attributes);\n                player.setVolume(1.0f, 1.0f);
                 player.setDataSource(getContext(), Uri.parse(url));
-                player.setOnPreparedListener(MediaPlayer::start);
+                player.setOnPreparedListener(mp -> {
+                    mp.start();
+                    JSObject result = new JSObject();
+                    result.put("started", true);
+                    call.resolve(result);
+                });
                 player.setOnCompletionListener(mp -> stopPlayer());
                 player.setOnErrorListener((mp, what, extra) -> {
                     stopPlayer();
@@ -43,9 +48,6 @@ public class RedroAdhanPlugin extends Plugin {
                     return true;
                 });
                 player.prepareAsync();
-                JSObject result = new JSObject();
-                result.put("started", true);
-                call.resolve(result);
             } catch (Exception error) {
                 stopPlayer();
                 call.reject("Unable to play adhan", error);
