@@ -681,6 +681,8 @@ function renderAyahs() {
       ${state.showTranslation && a.translation ? `<span class="ayah-trans">${a.translation}</span>` : ''}
     </div>`;
   });
+  // Closing devotional phrase is displayed separately and is never part of an ayah.
+  html += '<div class="quran-closing" aria-label="ختام التلاوة">صدق الله العظيم</div>';
   container.innerHTML = html;
   container.querySelectorAll('.ayah').forEach((element, index) => {
     element.onclick = () => {
