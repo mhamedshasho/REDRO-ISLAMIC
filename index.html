@@ -140,7 +140,7 @@
             <button id="stopAudio" class="ctrl-btn hidden"><i class="fas fa-stop"></i> إيقاف</button>
           </div>
           <div id="audioStatus" class="audio-status hidden">جاري التشغيل...</div>
-          <div class="ayahs-container" id="ayahsContainer"></div>
+          <div class="ayahs-container" id="ayahsContainer" aria-live="polite"></div>
           <div id="quranSurahNavigation" class="quran-surah-navigation hidden" dir="rtl">
             <button type="button" id="quranPrevSurah" class="quran-surah-nav-btn"><i class="fas fa-chevron-right"></i><span>السورة السابقة</span></button>
             <span id="quranSurahPosition" class="quran-surah-position">السورة 1 من 114</span>
@@ -167,7 +167,7 @@
           </div>
           <div class="azkar-view-tabs"><button class="active" id="azkarFullTab">الأذكار الكاملة</button><button id="azkarShortTab">الأذكار المختصرة</button></div>
           <p class="azkar-swipe-hint"><i class="fas fa-arrows-left-right"></i> اسحب لليسار للذكر التالي، ولليمين للذكر السابق</p>
-          <div class="azkar-items" id="azkarItems"></div>
+          <div class="azkar-items" id="azkarItems" aria-live="polite" aria-atomic="true"></div>
         </div>
       </section>
 
