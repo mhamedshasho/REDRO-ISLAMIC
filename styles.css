@@ -2365,6 +2365,11 @@ body { min-height:100dvh; }
 .quiz-category i { color:var(--primary); font-size:1.35rem; }
 .quiz-category strong { font-size:.9rem; }
 .quiz-category small { color:var(--text-muted); }
+.quiz-category:focus-visible { outline:3px solid var(--primary); outline-offset:3px; }
+.quiz-category:disabled,
+.quiz-category.is-completed { opacity:.62; cursor:not-allowed; box-shadow:none; }
+.quiz-category.is-completed i { color:var(--text-muted); }
+.quiz-category:disabled small { font-weight:700; }
 .quiz-note { padding:12px; border-radius:12px; background:rgba(148,163,184,.08); }
 .quiz-progress { display:flex; justify-content:space-between; color:var(--text-muted); font-size:.82rem; font-weight:700; }
 .quiz-progress-track { height:7px; overflow:hidden; border-radius:99px; background:rgba(148,163,184,.2); }
