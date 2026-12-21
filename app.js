@@ -548,10 +548,10 @@ function renderQuizQuestion() {
     const points = activeQuizCorrect * 2;
     const today = new Date().toLocaleDateString('en-CA');
     const alreadyPlayed = getMyActivityLog().some(item => item.eventKey === `${today}:quiz-${activeQuizCategory}`);
-    const awarded = !alreadyPlayed && points > 0
+    const awarded = !alreadyPlayed
       ? recordMyActivity(`quiz-${activeQuizCategory}`, 'تحدي المعلومات الإسلامية', `${activeQuizCorrect} من ${activeQuizQuestions.length} إجابات صحيحة`, points)
       : false;
-    host.innerHTML = `<div class="quiz-result card"><i class="fas fa-trophy"></i><h3>انتهى التحدي</h3><strong>${activeQuizCorrect} / ${activeQuizQuestions.length}</strong><p>${awarded ? `تمت إضافة ${points} نقطة إلى أعمالك.` : alreadyPlayed ? 'سجّلت نقاط هذا التصنيف اليوم مسبقاً.' : 'لا توجد نقاط لهذه المحاولة.'}</p><button class="primary-btn" id="quizHomeAgain">العودة للأسئلة</button></div>`;
+    host.innerHTML = `<div class="quiz-result card"><i class="fas fa-trophy"></i><h3>انتهى التحدي</h3><strong>${activeQuizCorrect} / ${activeQuizQuestions.length}</strong><p>${awarded ? 'تم تسجيل نتيجتك. افتح صفحة أعمالي لمراجعة رصيدك.' : alreadyPlayed ? 'أنهيت تحدي هذا التصنيف اليوم مسبقاً.' : 'لم يتم تسجيل محاولة جديدة.'}</p><button class="primary-btn" id="quizHomeAgain">العودة للأسئلة</button></div>`;
     document.getElementById('quizHomeAgain').onclick = renderQuizHome;
     renderMyActivities();
     return;
@@ -806,7 +806,6 @@ function observeQuranReading() {
   finish.innerHTML = '<i class="fas fa-lock"></i> تابع القراءة حتى نهاية السورة';
   finish.classList.add('hidden');
   const updateFinish = () => {
-    const rect = container.getBoundingClientRect();
     const atEnd = container.scrollTop + container.clientHeight >= container.scrollHeight - 24;
     if (quranSeenAyahs.size === ayahs.length && atEnd) {
       finish.disabled = false;
@@ -822,7 +821,7 @@ function observeQuranReading() {
       if (entry.isIntersecting) quranSeenAyahs.add(Number(entry.target.dataset.ayah));
     });
     updateFinish();
-  }, { root: container, threshold: 0.55 });
+  }, { root: container, threshold: 0.05 });
   ayahs.forEach(ayah => quranSeenObserver.observe(ayah));
   container.onscroll = updateFinish;
 }
@@ -875,7 +874,7 @@ function renderAyahs() {
   const navigation = document.getElementById('quranSurahNavigation');
   if (navigation) navigation.classList.remove('hidden');
   observeQuranReading();
-  document.getElementById('finishSurahReading')?.addEventListener('click', completeCurrentSurahReading, { once: true });
+  document.getElementById('finishSurahReading').onclick = completeCurrentSurahReading;
   container.querySelectorAll('.ayah').forEach((element, index) => {
     element.onclick = () => {
       stopAudio();
