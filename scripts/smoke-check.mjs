@@ -43,6 +43,9 @@ assert.ok(app.includes('completed[String(number)]'), 'Surah completion must rema
 assert.ok(app.includes('file.size > 25 * 1024 * 1024'), 'Backup import must reject oversized files');
 assert.ok(app.includes('seenSurahNumbers'), 'Backup import must reject duplicate Surahs');
 assert.ok(app.includes('previousStorage'), 'Backup restore must preserve local storage if a write fails');
+assert.ok(offlineData.includes('function validateSurahBatch(records)'), 'Offline Quran batch writes must validate records before opening a transaction');
+assert.ok(offlineData.includes('seen[record.number]'), 'Offline Quran batch writes must reject duplicate Surah numbers');
+assert.ok(offlineData.includes('ayah.numberInSurah !== index + 1'), 'Offline Quran batch writes must reject malformed ayah order');
 assert.ok(offlineData.includes('function replaceSurahs(records)'), 'Offline Quran backups must support atomic batch writes');
 assert.ok(offlineData.includes('store.clear()') && offlineData.includes('store.put(record)'), 'Atomic Quran batch writes must use one IndexedDB transaction');
 assert.ok(app.includes('RedroOffline.replaceSurahs(backup.surahs)'), 'Backup import must use atomic Quran batch writes when available');
