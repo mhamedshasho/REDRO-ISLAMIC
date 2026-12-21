@@ -1,4 +1,4 @@
-const CACHE_NAME = 'redro-islamic-v4';
+const CACHE_NAME = 'redro-islamic-v5';
 const ASSETS = [
   './',
   './index.html',
@@ -7,7 +7,8 @@ const ASSETS = [
   './adhkar-api-data.js',
   './manifest.json',
   './legacy-polyfills.js',
-  './offline-data.js'
+  './offline-data.js',
+  './quiz/questions.json'
 ];
 
 self.addEventListener('install', (e) => {
