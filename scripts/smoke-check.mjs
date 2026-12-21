@@ -43,9 +43,9 @@ assert.ok(app.includes('completed[String(number)]'), 'Surah completion must rema
 assert.ok(app.includes('file.size > 25 * 1024 * 1024'), 'Backup import must reject oversized files');
 assert.ok(app.includes('seenSurahNumbers'), 'Backup import must reject duplicate Surahs');
 assert.ok(app.includes('previousStorage'), 'Backup restore must preserve local storage if a write fails');
-assert.ok(offlineData.includes('function putSurahs(records)'), 'Offline Quran backups must support atomic batch writes');
-assert.ok(offlineData.includes('store.put(record)'), 'Atomic Quran batch writes must use one IndexedDB transaction');
-assert.ok(app.includes('RedroOffline.putSurahs(backup.surahs)'), 'Backup import must use atomic Quran batch writes when available');
+assert.ok(offlineData.includes('function replaceSurahs(records)'), 'Offline Quran backups must support atomic batch writes');
+assert.ok(offlineData.includes('store.clear()') && offlineData.includes('store.put(record)'), 'Atomic Quran batch writes must use one IndexedDB transaction');
+assert.ok(app.includes('RedroOffline.replaceSurahs(backup.surahs)'), 'Backup import must use atomic Quran batch writes when available');
 assert.ok(app.includes('cached.date === dateKey'), 'Prayer cache must be limited to the current local date');
 assert.ok(!app.includes("Fajr: '05:37'"), 'Do not show hard-coded prayer times as current timings');
 assert.ok(app.includes('quizQuestionTitle') && app.includes('quizResultTitle'), 'Quiz must move keyboard focus to question and result headings');
