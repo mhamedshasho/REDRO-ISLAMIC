@@ -541,6 +541,35 @@ const ISLAMIC_QUIZ_BANK = [
   { id:'q23', source:'صحيح مسلم، حديث ثوبان', category:'azkar', question:'كم مرة يُستغفر بعد السلام من الصلاة المفروضة؟', options:["مرة واحدة","مرتين","ثلاث مرات","سبع مرات"], answer:2, explanation:'كان النبي ﷺ يستغفر ثلاثاً بعد السلام.' },
   { id:'q24', source:'جامع الترمذي، كتاب الدعوات', category:'azkar', question:'أي عبارة من أعظم الذكر؟', options:["لا إله إلا الله","صباح الخير","كيف حالك","إلى اللقاء"], answer:0, explanation:'ورد في الحديث: أفضل الذكر لا إله إلا الله.' }
 ];
+function sanitizeIslamicQuizBank(input) {
+  if (!Array.isArray(input)) return [];
+  const allowedCategories = new Set(['quran', 'seerah', 'azkar']);
+  return input.filter(question =>
+    question &&
+    typeof question.id === 'string' &&
+    typeof question.question === 'string' &&
+    question.question.trim().length > 0 &&
+    question.question.length <= 500 &&
+    allowedCategories.has(question.category) &&
+    Array.isArray(question.options) &&
+    question.options.length === 4 &&
+    question.options.every(option => typeof option === 'string' && option.trim().length > 0 && option.length <= 200) &&
+    Number.isInteger(question.answer) &&
+    question.answer >= 0 &&
+    question.answer < 4 &&
+    typeof question.explanation === 'string' &&
+    question.explanation.length <= 1000 &&
+    (!question.source || (typeof question.source === 'string' && question.source.length <= 300))
+  ).map(question => ({
+    id: question.id,
+    category: question.category,
+    question: question.question.trim(),
+    options: question.options.map(option => option.trim()),
+    answer: question.answer,
+    explanation: question.explanation.trim(),
+    source: question.source ? question.source.trim() : ''
+  }));
+}
 let quizQuestionBankCache = null;
 async function fetchIslamicQuizQuestions(category = 'all') {
   // Load the bundled JSON question API first; keep the in-code bank as offline fallback.
@@ -549,9 +578,8 @@ async function fetchIslamicQuizQuestions(category = 'all') {
       const response = await fetch('./quiz/questions.json', { cache: 'no-cache' });
       if (!response.ok) throw new Error('quiz-bank-unavailable');
       const payload = await response.json();
-      quizQuestionBankCache = Array.isArray(payload.questions) && payload.questions.length
-        ? payload.questions
-        : ISLAMIC_QUIZ_BANK;
+      quizQuestionBankCache = sanitizeIslamicQuizBank(payload.questions);
+      if (!quizQuestionBankCache.length) quizQuestionBankCache = ISLAMIC_QUIZ_BANK;
     } catch (_) {
       quizQuestionBankCache = ISLAMIC_QUIZ_BANK;
     }
@@ -614,7 +642,7 @@ function renderQuizQuestion() {
     return;
   }
   const q = activeQuizQuestions[activeQuizIndex];
-  host.innerHTML = `<div class="quiz-progress"><span>السؤال ${activeQuizIndex + 1} من ${activeQuizQuestions.length}</span><span>${Math.round(activeQuizIndex / activeQuizQuestions.length * 100)}%</span></div><div class="quiz-progress-track"><span style="width:${activeQuizIndex / activeQuizQuestions.length * 100}%"></span></div><article class="quiz-question card"><h3>${q.question}</h3><div class="quiz-options">${q.options.map((option,index) => `<button class="quiz-option" data-answer="${index}">${option}</button>`).join('')}</div><p class="quiz-explanation hidden" id="quizExplanation"></p><button class="primary-btn hidden" id="quizContinue">${activeQuizIndex === activeQuizQuestions.length - 1 ? 'عرض النتيجة' : 'السؤال التالي'}</button></article>`;
+  host.innerHTML = `<div class="quiz-progress"><span>السؤال ${activeQuizIndex + 1} من ${activeQuizQuestions.length}</span><span>${Math.round(activeQuizIndex / activeQuizQuestions.length * 100)}%</span></div><div class="quiz-progress-track"><span style="width:${activeQuizIndex / activeQuizQuestions.length * 100}%"></span></div><article class="quiz-question card"><h3>${escapeActivityText(q.question)}</h3><div class="quiz-options">${q.options.map((option,index) => `<button class="quiz-option" data-answer="${index}">${escapeActivityText(option)}</button>`).join('')}</div><p class="quiz-explanation hidden" id="quizExplanation"></p><button class="primary-btn hidden" id="quizContinue">${activeQuizIndex === activeQuizQuestions.length - 1 ? 'عرض النتيجة' : 'السؤال التالي'}</button></article>`;
   host.querySelectorAll('[data-answer]').forEach(button => button.onclick = () => {
     if (host.dataset.answered === q.id) return;
     host.dataset.answered = q.id;
