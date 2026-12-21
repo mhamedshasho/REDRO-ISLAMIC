@@ -504,24 +504,14 @@ async function fetchPrayerTimes() {
       if (state.settings?.notifications) schedulePrayerNotifications();
       return;
     }
-    const isDefaultLocation = Math.abs(lat - DEFAULT_LOC.lat) < 0.001 && Math.abs(lng - DEFAULT_LOC.lng) < 0.001;
-    if (isDefaultLocation) {
-      state.prayerTimes = {
-        Fajr: '05:37', Sunrise: '07:15', Dhuhr: '12:18',
-        Asr: '15:01', Maghrib: '17:20', Isha: '18:48'
-      };
-      $('#hijriDate').textContent = 'التاريخ الهجري غير متاح دون إنترنت';
-      $('#gregorianDate').textContent = date.toLocaleDateString('ar') + ' · مواقيت تقريبية';
-      renderPrayerTimes();
-      startCountdown();
-    } else {
-      state.prayerTimes = null;
-      state.nextPrayer = null;
-      if (state.countdownInterval) clearInterval(state.countdownInterval);
-      $('#prayerTimesGrid').innerHTML = '<p class="prayer-offline-message">مواقيت الصلاة لهذا الموقع غير محفوظة. اتصل بالإنترنت لتحديثها.</p>';
-      $('#nextPrayerName').textContent = 'غير متاح';
-      $('#countdown').textContent = '--:--:--';
-    }
+    state.prayerTimes = null;
+    state.nextPrayer = null;
+    if (state.countdownInterval) clearInterval(state.countdownInterval);
+    $('#hijriDate').textContent = 'التاريخ الهجري غير متاح دون إنترنت';
+    $('#gregorianDate').textContent = date.toLocaleDateString('ar');
+    $('#prayerTimesGrid').innerHTML = '<p class="prayer-offline-message">لا توجد مواقيت محفوظة لهذا اليوم والموقع. اتصل بالإنترنت لتحديثها.</p>';
+    $('#nextPrayerName').textContent = 'غير متاح';
+    $('#countdown').textContent = '--:--:--';
   }
 }
 
