@@ -2422,3 +2422,34 @@ body { min-height:100dvh; }
 @media (max-width: 360px) {
   .my-activities-breakdown { grid-template-columns: 1fr; }
 }
+
+
+/* Repeatable Quran ayah reading points */
+.ayah-repeat-award {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  margin: 10px 0 2px;
+  padding: 6px 13px;
+  border: 1px solid rgba(22,163,74,.28);
+  border-radius: 11px;
+  background: rgba(22,163,74,.09);
+  color: var(--text);
+  font: 700 .78rem 'Cairo',sans-serif;
+  cursor: pointer;
+}
+.ayah-repeat-award span {
+  color: #15803d;
+  font-weight: 900;
+}
+.ayah-repeat-award small {
+  color: var(--text-muted);
+  font-size: .68rem;
+}
+.ayah-repeat-award:active { transform: scale(.97); }
+.ayah-repeat-award:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
