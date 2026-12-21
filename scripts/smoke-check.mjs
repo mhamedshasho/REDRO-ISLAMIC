@@ -47,6 +47,8 @@ assert.ok(offlineData.includes('function replaceSurahs(records)'), 'Offline Qura
 assert.ok(offlineData.includes('store.clear()') && offlineData.includes('store.put(record)'), 'Atomic Quran batch writes must use one IndexedDB transaction');
 assert.ok(app.includes('RedroOffline.replaceSurahs(backup.surahs)'), 'Backup import must use atomic Quran batch writes when available');
 assert.ok(app.includes('cached.date === dateKey'), 'Prayer cache must be limited to the current local date');
+assert.ok(app.includes('let prayerTimesRequestToken = 0;'), 'Prayer requests must have a monotonic freshness token');
+assert.ok(app.includes('requestToken !== prayerTimesRequestToken') && app.includes('state.location.lat !== lat') && app.includes('localDateKey() !== dateKey'), 'Stale prayer responses must not overwrite newer location or date state');
 assert.ok(!app.includes("Fajr: '05:37'"), 'Do not show hard-coded prayer times as current timings');
 assert.ok(app.includes('quizQuestionTitle') && app.includes('quizResultTitle'), 'Quiz must move keyboard focus to question and result headings');
 assert.ok(app.includes('aria-live="polite"'), 'Quiz feedback must be announced to assistive technology');
