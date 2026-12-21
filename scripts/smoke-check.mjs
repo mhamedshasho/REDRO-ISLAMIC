@@ -34,6 +34,8 @@ assert.ok(app.includes("title: 'تكرار قراءة الآيات'"), 'Repeat-r
 assert.ok(app.includes('function validateOfflineBackup('), 'Backup validator is required');
 assert.ok(app.includes('REDRO_BACKUP_KEYS'), 'Backup import must use an allowlist');
 assert.ok(app.includes('escapeActivityText(a.text)'), 'Quran text must be escaped before HTML rendering');
+assert.ok(app.includes('let audioPlaybackToken = 0;') && app.includes('playbackToken !== audioPlaybackToken'), 'Stopped Quran audio must not restart after an asynchronous cache lookup');
+assert.ok(app.includes('if (cachedObjectUrl) URL.revokeObjectURL(cachedObjectUrl);'), 'Stale cached audio object URLs must be released');
 assert.ok(app.includes('redro_prayer_times_cache_v1'), 'Prayer-time cache must be persisted');
 assert.ok(app.includes('data-ayah-repeat='), 'Every rendered Quran ayah must expose the repeat-reading action');
 assert.ok(app.includes('completed[String(number)]'), 'Surah completion must remain one-time');
