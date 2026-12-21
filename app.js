@@ -994,10 +994,11 @@ function renderAyahs() {
     html += `<div class="bismillah">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>`;
   }
   state.currentAyahs.forEach(a => {
+    const repeatCount = getQuranAyahRepeatCount(num, a.numberInSurah);
     html += `<div class="ayah" data-ayah="${a.numberInSurah}">
-      <span class="ayah-number">${a.numberInSurah}</span> ${a.text}
-      ${state.showTranslation && a.translation ? `<span class="ayah-trans">${a.translation}</span>` : ''}
-      <button class="ayah-repeat-award" type="button" data-ayah-repeat="${a.numberInSurah}" data-repeat-count="${getQuranAyahRepeatCount(num, a.numberInSurah)}" aria-label="تسجيل قراءة الآية ${a.numberInSurah} ومنح نقطة">قرأت الآية <span>+1</span>${getQuranAyahRepeatCount(num, a.numberInSurah) ? ` <small>×${getQuranAyahRepeatCount(num, a.numberInSurah)}</small>` : ''}</button>
+      <span class="ayah-number">${a.numberInSurah}</span> ${escapeActivityText(a.text)}
+      ${state.showTranslation && a.translation ? `<span class="ayah-trans">${escapeActivityText(a.translation)}</span>` : ''}
+      <button class="ayah-repeat-award" type="button" data-ayah-repeat="${a.numberInSurah}" data-repeat-count="${repeatCount}" aria-label="تسجيل قراءة الآية ${a.numberInSurah} ومنح نقطة">قرأت الآية <span>+1</span>${repeatCount ? ` <small>×${repeatCount}</small>` : ''}</button>
     </div>`;
   });
   // Closing devotional phrase is displayed separately and is never part of an ayah.
@@ -1072,22 +1073,82 @@ async function downloadCurrentAudio() {
     setOfflineProgress(100, 'تم تنزيل صوت السورة للقارئ المختار.');
   } catch (error) { console.error('Offline audio download error', error); setOfflineProgress(0, 'تعذر تنزيل الصوت. تحقق من الإنترنت ثم أعد المحاولة.'); }
 }
+const REDRO_BACKUP_KEYS = new Set([
+  'redro_deeds', 'redro_sebha', 'redro_azkar', 'redro_favorites',
+  'redro_fasting', 'redro_settings', 'redro_location', 'redro_notifications',
+  'redro_permission_setup_done', 'redro_quran_reciter', 'redro_reciter',
+  'redro_sound', 'redro_theme', 'redro_vibration', 'redro_activity_scoring_v2',
+  MY_ACTIVITY_KEY, QURAN_COMPLETIONS_KEY
+]);
+function validateOfflineBackup(backup) {
+  if (!backup || typeof backup !== 'object' || backup.version !== 1) throw new Error('unsupported-backup-version');
+  if (!backup.localStorage || typeof backup.localStorage !== 'object' || Array.isArray(backup.localStorage)) throw new Error('invalid-backup-storage');
+  const keys = Object.keys(backup.localStorage);
+  if (keys.length > REDRO_BACKUP_KEYS.size) throw new Error('too-many-backup-keys');
+  let totalBytes = 0;
+  keys.forEach(key => {
+    const value = backup.localStorage[key];
+    if (!REDRO_BACKUP_KEYS.has(key) || typeof value !== 'string') throw new Error('invalid-backup-entry');
+    totalBytes += key.length + value.length;
+    if (totalBytes > 20 * 1024 * 1024) throw new Error('backup-too-large');
+  });
+  const surahs = backup.surahs === undefined ? [] : backup.surahs;
+  if (!Array.isArray(surahs) || surahs.length > 114) throw new Error('invalid-backup-surahs');
+  surahs.forEach(surah => {
+    if (!surah || !Number.isInteger(surah.number) || surah.number < 1 || surah.number > 114 ||
+        !Array.isArray(surah.ayahs) || surah.ayahs.length < 1 || surah.ayahs.length > 300 ||
+        surah.ayahs.some(ayah => !ayah || typeof ayah.text !== 'string' || ayah.text.length > 5000)) {
+      throw new Error('invalid-backup-surah');
+    }
+  });
+  return { storage: backup.localStorage, surahs };
+}
 async function exportOfflineBackup() {
-  const surahs = window.RedroOffline ? await RedroOffline.getAllSurahs() : [];
-  const backup = { version: 1, exportedAt: new Date().toISOString(), localStorage: {}, surahs: surahs };
-  for (let i = 0; i < localStorage.length; i += 1) { const key = localStorage.key(i); backup.localStorage[key] = localStorage.getItem(key); }
-  const blob = new Blob([JSON.stringify(backup)], { type: 'application/json' }); const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob); link.download = `redro-islamic-backup-${Date.now()}.json`; link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000); setOfflineProgress(100, 'تم تصدير النسخة الاحتياطية. الصوت لا يُضمّن لصغر حجم الملف.');
+  try {
+    const surahs = window.RedroOffline ? await RedroOffline.getAllSurahs() : [];
+    const storage = {};
+    REDRO_BACKUP_KEYS.forEach(key => {
+      const value = localStorage.getItem(key);
+      if (value !== null) storage[key] = value;
+    });
+    const backup = { version: 1, exportedAt: new Date().toISOString(), localStorage: storage, surahs };
+    const blob = new Blob([JSON.stringify(backup)], { type: 'application/json' });
+    const link = document.createElement('a');
+    const objectUrl = URL.createObjectURL(blob);
+    link.href = objectUrl;
+    link.download = `redro-islamic-backup-${Date.now()}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    setOfflineProgress(100, 'تم تصدير النسخة الاحتياطية. الصوت لا يُضمّن لصغر حجم الملف.');
+  } catch (error) {
+    console.error('Backup export error', error);
+    setOfflineProgress(0, 'تعذر تصدير النسخة الاحتياطية. تحقق من مساحة التخزين ثم أعد المحاولة.');
+  }
 }
 async function importOfflineBackup(file) {
   try {
-    const text = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsText(file); });
-    const backup = JSON.parse(text);
-    Object.keys(backup.localStorage || {}).forEach(key => localStorage.setItem(key, backup.localStorage[key]));
-    if (window.RedroOffline) for (let i = 0; i < (backup.surahs || []).length; i += 1) await RedroOffline.putSurah(backup.surahs[i]);
-    loadState(); setupQuranReciter(); refreshOfflineStatus(); setOfflineProgress(100, 'تم استيراد النسخة الاحتياطية.');
-  } catch (error) { console.error('Backup import error', error); setOfflineProgress(0, 'ملف النسخة الاحتياطية غير صالح.'); }
+    if (!file || file.size > 25 * 1024 * 1024) throw new Error('backup-file-too-large');
+    const text = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error || new Error('backup-read-failed'));
+      reader.readAsText(file);
+    });
+    const parsed = JSON.parse(text);
+    const backup = validateOfflineBackup(parsed);
+    for (const [key, value] of Object.entries(backup.storage)) localStorage.setItem(key, value);
+    if (window.RedroOffline) {
+      for (let i = 0; i < backup.surahs.length; i += 1) await RedroOffline.putSurah(backup.surahs[i]);
+    }
+    loadState();
+    setupQuranReciter();
+    refreshOfflineStatus();
+    renderMyActivities();
+    setOfflineProgress(100, 'تم استيراد النسخة الاحتياطية بنجاح.');
+  } catch (error) {
+    console.error('Backup import error', error);
+    setOfflineProgress(0, 'ملف النسخة الاحتياطية غير صالح أو يتجاوز الحجم المسموح. لم يتم استيراد بياناته.');
+  }
 }
 function playSurahAudio() {
   if (!state.currentAyahs.length) return;
