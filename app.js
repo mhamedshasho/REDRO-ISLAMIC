@@ -498,18 +498,18 @@ function startCountdown() {
 // Curated, reviewed starter bank. The adapter is API-shaped so a trusted remote
 // source can be added later without making the quiz depend on internet access.
 const ISLAMIC_QUIZ_BANK = [
-  { id:'q1', category:'quran', question:'ما هي السورة التي تُفتتح بها المصاحف؟', options:['سورة البقرة','سورة الفاتحة','سورة الإخلاص','سورة الناس'], answer:1, explanation:'سورة الفاتحة هي أول سورة في ترتيب المصحف.' },
-  { id:'q2', category:'quran', question:'ما أطول سورة في القرآن الكريم؟', options:['آل عمران','النساء','البقرة','المائدة'], answer:2, explanation:'سورة البقرة هي أطول سور القرآن الكريم.' },
-  { id:'q3', category:'quran', question:'كم عدد سور القرآن الكريم؟', options:['110','112','114','120'], answer:2, explanation:'عدد سور القرآن الكريم 114 سورة.' },
-  { id:'q4', category:'quran', question:'في أي سورة توجد آية الكرسي؟', options:['آل عمران','البقرة','الرحمن','يس'], answer:1, explanation:'آية الكرسي هي الآية 255 من سورة البقرة.' },
-  { id:'q5', category:'quran', question:'ما أول ما نزل من القرآن؟', options:['أول آيات سورة العلق','سورة الفاتحة كاملة','سورة المدثر كاملة','آية الكرسي'], answer:0, explanation:'أول ما نزل صدر سورة العلق: اقرأ باسم ربك الذي خلق.' },
-  { id:'q6', category:'seerah', question:'أين وُلد النبي محمد ﷺ؟', options:['المدينة المنورة','الطائف','مكة المكرمة','بيت المقدس'], answer:2, explanation:'وُلد النبي ﷺ في مكة المكرمة.' },
-  { id:'q7', category:'seerah', question:'إلى أين كانت هجرة النبي ﷺ؟', options:['الطائف','المدينة المنورة','اليمن','الشام'], answer:1, explanation:'هاجر النبي ﷺ من مكة إلى المدينة المنورة.' },
-  { id:'q8', category:'seerah', question:'ما اسم الغار الذي نزل فيه الوحي أول مرة؟', options:['غار ثور','غار حراء','غار أحد','غار بدر'], answer:1, explanation:'كان النبي ﷺ يتعبد في غار حراء.' },
-  { id:'q9', category:'seerah', question:'من أول زوجات النبي ﷺ؟', options:['عائشة رضي الله عنها','حفصة رضي الله عنها','خديجة رضي الله عنها','زينب رضي الله عنها'], answer:2, explanation:'أول زوجات النبي ﷺ هي خديجة بنت خويلد رضي الله عنها.' },
-  { id:'q10', category:'azkar', question:'متى تُقرأ أذكار الصباح والمساء؟', options:['الصباح والمساء','مرة واحدة في الأسبوع','بعد صلاة الجمعة فقط','في رمضان فقط'], answer:0, explanation:'للمسلم أذكار يحافظ عليها في الصباح والمساء.' },
-  { id:'q11', category:'azkar', question:'ما الذكر الذي يبدأ به المسلم عند تناول الطعام؟', options:['سبحان الله','بسم الله','الحمد لله','أستغفر الله'], answer:1, explanation:'يسمي المسلم الله قبل الطعام.' },
-  { id:'q12', category:'azkar', question:'أي آية يُستحب قراءتها قبل النوم كما ورد في الحديث؟', options:['آية الكرسي','آية الدين','آخر آية من الفاتحة','آية النور فقط'], answer:0, explanation:'ورد فضل قراءة آية الكرسي عند النوم.' }
+  { id:'q1', source:'ترتيب المصحف الشريف', category:'quran', question:'ما هي السورة التي تُفتتح بها المصاحف؟', options:['سورة البقرة','سورة الفاتحة','سورة الإخلاص','سورة الناس'], answer:1, explanation:'سورة الفاتحة هي أول سورة في ترتيب المصحف.' },
+  { id:'q2', source:'سورة البقرة وعدد آياتها', category:'quran', question:'ما أطول سورة في القرآن الكريم؟', options:['آل عمران','النساء','البقرة','المائدة'], answer:2, explanation:'سورة البقرة هي أطول سور القرآن الكريم.' },
+  { id:'q3', source:'عدد سور المصحف الشريف', category:'quran', question:'كم عدد سور القرآن الكريم؟', options:['110','112','114','120'], answer:2, explanation:'عدد سور القرآن الكريم 114 سورة.' },
+  { id:'q4', source:'سورة البقرة، الآية 255', category:'quran', question:'في أي سورة توجد آية الكرسي؟', options:['آل عمران','البقرة','الرحمن','يس'], answer:1, explanation:'آية الكرسي هي الآية 255 من سورة البقرة.' },
+  { id:'q5', source:'صحيح البخاري، بدء الوحي؛ سورة العلق 1–5', category:'quran', question:'ما أول ما نزل من القرآن؟', options:['أول آيات سورة العلق','سورة الفاتحة كاملة','سورة المدثر كاملة','آية الكرسي'], answer:0, explanation:'أول ما نزل صدر سورة العلق: اقرأ باسم ربك الذي خلق.' },
+  { id:'q6', source:'كتب السيرة النبوية', category:'seerah', question:'أين وُلد النبي محمد ﷺ؟', options:['المدينة المنورة','الطائف','مكة المكرمة','بيت المقدس'], answer:2, explanation:'وُلد النبي ﷺ في مكة المكرمة.' },
+  { id:'q7', source:'كتب السيرة النبوية', category:'seerah', question:'إلى أين كانت هجرة النبي ﷺ؟', options:['الطائف','المدينة المنورة','اليمن','الشام'], answer:1, explanation:'هاجر النبي ﷺ من مكة إلى المدينة المنورة.' },
+  { id:'q8', source:'صحيح البخاري، بدء الوحي', category:'seerah', question:'ما اسم الغار الذي نزل فيه الوحي أول مرة؟', options:['غار ثور','غار حراء','غار أحد','غار بدر'], answer:1, explanation:'كان النبي ﷺ يتعبد في غار حراء.' },
+  { id:'q9', source:'صحيح البخاري، بدء الوحي', category:'seerah', question:'من أول زوجات النبي ﷺ؟', options:['عائشة رضي الله عنها','حفصة رضي الله عنها','خديجة رضي الله عنها','زينب رضي الله عنها'], answer:2, explanation:'أول زوجات النبي ﷺ هي خديجة بنت خويلد رضي الله عنها.' },
+  { id:'q10', source:'القرآن الكريم: الأحزاب 41؛ الروم 17–18', category:'azkar', question:'متى تُقرأ أذكار الصباح والمساء؟', options:['الصباح والمساء','مرة واحدة في الأسبوع','بعد صلاة الجمعة فقط','في رمضان فقط'], answer:0, explanation:'للمسلم أذكار يحافظ عليها في الصباح والمساء.' },
+  { id:'q11', source:'صحيح البخاري وصحيح مسلم، كتاب الأطعمة', category:'azkar', question:'ما الذكر الذي يبدأ به المسلم عند تناول الطعام؟', options:['سبحان الله','بسم الله','الحمد لله','أستغفر الله'], answer:1, explanation:'يسمي المسلم الله قبل الطعام.' },
+  { id:'q12', source:'صحيح البخاري، حديث 2311', category:'azkar', question:'أي آية يُستحب قراءتها قبل النوم كما ورد في الحديث؟', options:['آية الكرسي','آية الدين','آخر آية من الفاتحة','آية النور فقط'], answer:0, explanation:'ورد فضل قراءة آية الكرسي عند النوم.' }
 ];
 async function fetchIslamicQuizQuestions(category = 'all') {
   // Local API adapter: offline-first and deterministic source attribution.
@@ -570,7 +570,7 @@ function renderQuizQuestion() {
       else if (index === selected) option.classList.add('incorrect');
     });
     const explanation = document.getElementById('quizExplanation');
-    explanation.textContent = (correct ? 'إجابة صحيحة. ' : 'ليست الإجابة الصحيحة. ') + q.explanation;
+    explanation.textContent = (correct ? 'إجابة صحيحة. ' : 'ليست الإجابة الصحيحة. ') + q.explanation + (q.source ? ' المصدر: ' + q.source : '');
     explanation.classList.remove('hidden');
     const next = document.getElementById('quizContinue');
     next.classList.remove('hidden');
