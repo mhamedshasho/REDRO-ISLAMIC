@@ -32,6 +32,15 @@ assert.ok(app.includes('function validateOfflineBackup('), 'Backup validator is 
 assert.ok(app.includes('REDRO_BACKUP_KEYS'), 'Backup import must use an allowlist');
 assert.ok(app.includes('escapeActivityText(a.text)'), 'Quran text must be escaped before HTML rendering');
 assert.ok(app.includes('redro_prayer_times_cache_v1'), 'Prayer-time cache must be persisted');
+assert.ok(app.includes('data-ayah-repeat='), 'Every rendered Quran ayah must expose the repeat-reading action');
+assert.ok(app.includes('completed[String(number)]'), 'Surah completion must remain one-time');
+assert.ok(app.includes('file.size > 25 * 1024 * 1024'), 'Backup import must reject oversized files');
+assert.ok(app.includes('seenSurahNumbers'), 'Backup import must reject duplicate Surahs');
+assert.ok(app.includes('previousStorage'), 'Backup restore must preserve local storage if a write fails');
+assert.ok(app.includes('cached.date === dateKey'), 'Prayer cache must be limited to the current local date');
+assert.ok(app.includes('Math.abs(Number(cached.lat) - lat) < 0.001'), 'Prayer cache must match the saved location');
+assert.ok(app.includes("window.addEventListener('online', () => fetchPrayerTimes())"), 'Prayer times must refresh when connectivity returns');
+assert.ok(app.includes('escapeActivityText(a.translation)'), 'Quran translations must be escaped before HTML rendering');
 assert.ok(packageJson.scripts.build.includes('quran-typography.css'), 'Build must package Quran typography CSS');
 assert.ok(packageJson.scripts.build.includes('quiz/questions.json'), 'Build must package the offline quiz bank');
 assert.ok(serviceWorker.includes("'./quran-typography.css'"), 'Service worker must precache Quran typography');
