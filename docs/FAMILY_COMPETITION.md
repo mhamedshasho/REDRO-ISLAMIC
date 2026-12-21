@@ -33,15 +33,17 @@ A trusted server API must:
 7. Use idempotency keys to prevent duplicate score submissions.
 8. Keep a clear privacy notice and deletion flow.
 
-## Demo scoring policy (not religious reward)
-Suggested fixed values for fair, predictable competition:
-- Prayer checklist completion: 10 points per marked prayer, maximum 50/day.
-- Morning adhkar completion: 10/day.
-- Evening adhkar completion: 10/day.
-- Daily deeds checklist: 5/day per configured task, with a daily cap.
-- Quran reading session: 5/session, capped at 10/day.
+## Randomized demo scoring policy (not religious reward)
+Points are intentionally randomized by the trusted server within small configured ranges to make the family game playful. The server must apply daily caps and prevent repeated submissions from farming points:
+- Marking a prayer complete: random 5–15 points per prayer, maximum five entries/day.
+- Completing morning adhkar: random 5–12 points, once/day.
+- Completing evening adhkar: random 5–12 points, once/day.
+- Completing a configured daily deed: random 1–8 points per task, with a daily cap.
+- Quran reading session: random 2–8 points, capped at two sessions/day.
 
-The UI must always display: **"النقاط افتراضية للتنافس فقط، وليست مقياساً للحسنات أو الثواب عند الله."**
+The random values are game mechanics only. They must be generated server-side and stored with each activity event so that scores cannot be changed by the client.
+
+The UI must always display: **"النقاط افتراضية وعشوائية للتنافس فقط، وليست مقياساً للحسنات أو الثواب عند الله."**
 These are game mechanics, not religious rulings. Do not rank users' faith or worth.
 
 ## Remaining deployment configuration
