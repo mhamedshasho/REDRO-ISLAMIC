@@ -1,50 +1,33 @@
-# Redro Islamic — Family Competition
+# Redro Islamic — Local Progress and Family Competition
 
-## Product rules
-- The app remains usable without signing in. Google sign-in is optional and is only needed for family groups and cross-device sync.
-- Existing local progress is never deleted or replaced during sign-in. Merge is additive and idempotent.
+## Current product rules
+- The app works without an account or sign-in.
+- Google sign-in and Google OAuth are out of scope. Do not add a Google sign-in button, credentials, or setup steps.
+- Current activity history and demo points remain local to the device.
+- Family cloud sync is deferred until a separate, low-effort authentication decision is made.
 - Family activity is self-reported. Do not describe it as verified proof of worship.
-- Points are fictional game points for friendly motivation only. They are not hasanat, reward, or a religious measurement. Never call them "actual hasanat".
-- No public/global leaderboard. Scores are visible only to members of the same family group.
-- Users can leave a family group and request account/data deletion.
+- Points are fictional game points for friendly motivation only. They are not hasanat, reward, or a religious measurement.
+- No public/global leaderboard. Scores must never rank users' faith or worth.
 
 ## Current database
-The dedicated Neon project is **Redro Islamic**, PostgreSQL 18, default branch **production**. It is separate from Redro Aleppo Center Cash.
+The dedicated Neon project **Redro Islamic** is retained for possible future family features. It is separate from Redro Aleppo Center Cash.
 
-Schema:
-- app_users: Google subject identifier and public profile fields.
-- family_groups: family group and hashed invitation code.
-- family_members: membership and role.
-- activity_events: idempotent, dated activity records and demo points.
-- daily_score_summaries: daily totals for efficient leaderboards.
+Schema currently reserved for future use:
+- app_users
+- family_groups
+- family_members
+- activity_events
+- daily_score_summaries
+
+These tables are not connected to the shipped app. The app must not require them for local use.
 
 Migration source: `database/migrations/001_family_competition.sql`.
 
-## Security requirements before enabling Google sign-in
-Neon is a database, not an identity provider. The Android/web client MUST NOT receive a Neon connection string, database password, or unrestricted SQL endpoint.
+## Local demo scoring
+Points shown in the app are randomized game points only. Keep the disclaimer visible:
+**"النقاط افتراضية وعشوائية للتنافس فقط، وليست مقياساً للحسنات أو الثواب عند الله."**
 
-A trusted server API must:
-1. Verify Google ID tokens server-side against the configured OAuth client audience and issuer.
-2. Use server-only DATABASE_URL and keep it out of all `NEXT_PUBLIC_*` variables and APK assets.
-3. Derive user identity from the verified token, never from a client-supplied user ID.
-4. Enforce family membership on every read/write; owners alone may manage group settings/invitations.
-5. Hash invite codes at rest, rate-limit join attempts, and use short-lived/rotatable invitations.
-6. Assign points on the server from a versioned allowlist. Reject client-supplied point values.
-7. Use idempotency keys to prevent duplicate score submissions.
-8. Keep a clear privacy notice and deletion flow.
+Local activity history is stored on the device and included in the existing offline backup. Do not describe local scores as synced or verified.
 
-## Randomized demo scoring policy (not religious reward)
-Points are intentionally randomized by the trusted server within small configured ranges to make the family game playful. The server must apply daily caps and prevent repeated submissions from farming points:
-- Marking a prayer complete: random 5–15 points per prayer, maximum five entries/day.
-- Completing morning adhkar: random 5–12 points, once/day.
-- Completing evening adhkar: random 5–12 points, once/day.
-- Completing a configured daily deed: random 1–8 points per task, with a daily cap.
-- Quran reading session: random 2–8 points, capped at two sessions/day.
-
-The random values are game mechanics only. They must be generated server-side and stored with each activity event so that scores cannot be changed by the client.
-
-The UI must always display: **"النقاط افتراضية وعشوائية للتنافس فقط، وليست مقياساً للحسنات أو الثواب عند الله."**
-These are game mechanics, not religious rulings. Do not rank users' faith or worth.
-
-## Remaining deployment configuration
-Google OAuth Web client ID, Android OAuth client/package + SHA fingerprints, trusted API deployment, and server-side Neon connection secret are not configured in this repository yet. Do not ship a sign-in button that appears functional until these are configured and tested.
+## Future work
+Any future family sync must be optional, must not block core app use, and must not introduce Google sign-in without a new explicit product decision. Keep all database credentials on a trusted server; never bundle secrets into the APK.
