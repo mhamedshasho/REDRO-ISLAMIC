@@ -33,7 +33,8 @@ public class RedroAdhanPlugin extends Plugin {
                     .setUsage(AudioAttributes.USAGE_ALARM)
                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                     .build();
-                player.setAudioAttributes(attributes);\n                player.setVolume(1.0f, 1.0f);
+                player.setAudioAttributes(attributes);
+                player.setVolume(1.0f, 1.0f);
                 player.setDataSource(getContext(), Uri.parse(url));
                 player.setOnPreparedListener(mp -> {
                     mp.start();
