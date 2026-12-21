@@ -563,21 +563,33 @@ let activeQuizQuestions = [];
 let activeQuizIndex = 0;
 let activeQuizCorrect = 0;
 let activeQuizCategory = 'all';
+function hasPlayedQuizToday(category) {
+  const today = new Date().toLocaleDateString('en-CA');
+  return getMyActivityLog().some(item => item.eventKey === `${today}:quiz-${category}`);
+}
 function renderQuizHome() {
   const host = document.getElementById('quizContent');
   if (!host) return;
+  const categories = [
+    { id:'all', icon:'fa-shapes', title:'تحدي متنوع', subtitle:'5 أسئلة' },
+    { id:'quran', icon:'fa-book-quran', title:'القرآن الكريم', subtitle:'أسئلة قرآنية' },
+    { id:'seerah', icon:'fa-mosque', title:'السيرة النبوية', subtitle:'معلومات من السيرة' },
+    { id:'azkar', icon:'fa-hands-praying', title:'الأذكار', subtitle:'آداب وأذكار' }
+  ];
   host.innerHTML = `
     <div class="quiz-intro card"><span class="quiz-icon"><i class="fas fa-brain"></i></span><h3>اختبر معلوماتك الإسلامية</h3><p>أسئلة قصيرة من القرآن الكريم والسيرة والأذكار. تعمل دون إنترنت.</p></div>
-    <div class="quiz-categories">
-      <button class="quiz-category" data-quiz-category="all"><i class="fas fa-shapes"></i><strong>تحدي متنوع</strong><small>5 أسئلة</small></button>
-      <button class="quiz-category" data-quiz-category="quran"><i class="fas fa-book-quran"></i><strong>القرآن الكريم</strong><small>أسئلة قرآنية</small></button>
-      <button class="quiz-category" data-quiz-category="seerah"><i class="fas fa-mosque"></i><strong>السيرة النبوية</strong><small>معلومات من السيرة</small></button>
-      <button class="quiz-category" data-quiz-category="azkar"><i class="fas fa-hands-praying"></i><strong>الأذكار</strong><small>آداب وأذكار</small></button>
-    </div>
-    <p class="quiz-note">النقاط هنا نقاط لعبة افتراضية للتحفيز فقط، وليست ثواباً أو حسنات. كل مجموعة أسئلة تمنح نقاطها مرة واحدة في اليوم.</p>`;
-  host.querySelectorAll('[data-quiz-category]').forEach(button => button.onclick = () => startIslamicQuiz(button.dataset.quizCategory));
+    <div class="quiz-categories">${categories.map(item => {
+      const played = hasPlayedQuizToday(item.id);
+      return `<button class="quiz-category${played ? ' is-completed' : ''}" data-quiz-category="${item.id}" ${played ? 'disabled' : ''}><i class="fas ${item.icon}"></i><strong>${item.title}</strong><small>${played ? 'أنهيت تحدي اليوم' : item.subtitle}</small></button>`;
+    }).join('')}</div>
+    <p class="quiz-note">لكل تصنيف محاولة واحدة يومياً. بعد إنهاء التحدي لن تتمكن من إعادته حتى اليوم التالي. النقاط افتراضية للتحفيز وليست ثواباً أو حسنات.</p>`;
+  host.querySelectorAll('[data-quiz-category]:not(:disabled)').forEach(button => button.onclick = () => startIslamicQuiz(button.dataset.quizCategory));
 }
 async function startIslamicQuiz(category) {
+  if (hasPlayedQuizToday(category)) {
+    renderQuizHome();
+    return;
+  }
   activeQuizCategory = category;
   activeQuizQuestions = await fetchIslamicQuizQuestions(category);
   activeQuizIndex = 0;
