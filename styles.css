@@ -2213,3 +2213,23 @@ button { touch-action: manipulation; }
     transition-duration: .01ms !important;
   }
 }
+
+
+/* My Activities */
+.my-activities-hero { padding: 24px; border-radius: 22px; color: #fff; background: linear-gradient(135deg,#14532d,#15803d 58%,#b48b35); box-shadow: 0 12px 30px rgba(20,83,45,.2); display:flex; flex-direction:column; align-items:center; gap:7px; margin-bottom:14px; }
+.my-activities-label { display:flex; align-items:center; gap:8px; font-size:.9rem; opacity:.92; }
+.my-activities-hero strong { font-size:2.8rem; line-height:1.15; font-weight:900; }
+.my-activities-hero > span { font-size:.78rem; opacity:.86; }
+.my-activities-summary { display:flex; justify-content:space-between; align-items:center; }
+.my-activities-summary strong { color:var(--primary); font-size:1.2rem; }
+.my-activities-notice { padding:12px 14px; border-radius:13px; background:rgba(180,139,53,.12); color:var(--text-muted); font-size:.78rem; line-height:1.8; margin:0 0 20px; }
+.my-activities-list { display:flex; flex-direction:column; gap:9px; }
+.my-activity-row { display:flex; align-items:center; gap:11px; padding:13px; background:var(--card); border:1px solid rgba(148,163,184,.16); border-radius:15px; box-shadow:var(--shadow); }
+.my-activity-icon { display:grid; place-items:center; flex:0 0 36px; width:36px; height:36px; border-radius:12px; color:#15803d; background:rgba(22,163,74,.12); }
+.my-activity-copy { display:flex; flex:1; min-width:0; flex-direction:column; gap:4px; }
+.my-activity-copy strong { font-size:.86rem; }
+.my-activity-copy small { color:var(--text-muted); font-size:.69rem; line-height:1.5; }
+.my-activity-row > b { color:#15803d; font-size:.88rem; white-space:nowrap; }
+.my-activity-empty { display:flex; flex-direction:column; align-items:center; gap:9px; padding:32px 16px; text-align:center; background:var(--card); border-radius:16px; color:var(--text-muted); }
+.my-activity-empty i { font-size:1.8rem; color:var(--primary); }
+.my-activity-empty strong { color:var(--text); }
