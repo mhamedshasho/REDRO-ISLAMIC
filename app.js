@@ -1083,6 +1083,7 @@ function toggleFavorite() {
 }
 
 let currentAudioIndex = 0;
+let audioPlaybackToken = 0;
 async function downloadCurrentAudio() {
   if (!state.currentAyahs.length) { setOfflineProgress(0, 'افتح سورة أولًا ثم اختر تنزيل صوت السورة.'); return; }
   if (!window.RedroOffline) { setOfflineProgress(0, 'التخزين الصوتي غير متاح على هذا الجهاز.'); return; }
@@ -1215,16 +1216,22 @@ async function playNextAyah() {
     stopAudio();
     return;
   }
+  const playbackToken = audioPlaybackToken;
   const ayah = state.currentAyahs[currentAudioIndex];
   const reader = (state.settings && state.settings.quranReciter) || 'ar.alafasy';
   const audioUrl = `https://cdn.islamic.network/quran/audio/128/${reader}/${ayah.number}.mp3`;
   const audioIndex = currentAudioIndex;
   let playableUrl = audioUrl;
+  let cachedObjectUrl = null;
   if (window.RedroOffline) {
-    const cachedUrl = await RedroOffline.getCachedAudio(audioUrl).catch(() => null);
-    if (cachedUrl) { playableUrl = cachedUrl; state.audioObjectUrl = cachedUrl; }
+    cachedObjectUrl = await RedroOffline.getCachedAudio(audioUrl).catch(() => null);
+    if (cachedObjectUrl) playableUrl = cachedObjectUrl;
   }
-  if (audioIndex !== currentAudioIndex) return;
+  if (playbackToken !== audioPlaybackToken || audioIndex !== currentAudioIndex) {
+    if (cachedObjectUrl) URL.revokeObjectURL(cachedObjectUrl);
+    return;
+  }
+  if (cachedObjectUrl) state.audioObjectUrl = cachedObjectUrl;
   state.audio = new Audio(playableUrl);
   $('#audioStatus').textContent = `جاري تشغيل الآية ${ayah.numberInSurah}...`;
   state.audio.play().catch(() => {
@@ -1237,6 +1244,7 @@ async function playNextAyah() {
 }
 
 function stopAudio() {
+  audioPlaybackToken++;
   if (state.audio) {
     state.audio.pause();
     state.audio = null;
