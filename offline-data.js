@@ -18,6 +18,8 @@
     });
   }
   function putSurah(record) {
+    try { validateSurahBatch([record]); }
+    catch (error) { return Promise.reject(error); }
     return openDb().then(function (db) {
       return new Promise(function (resolve, reject) {
         var tx = db.transaction(SURAH_STORE, 'readwrite');
