@@ -2328,3 +2328,22 @@ body { min-height:100dvh; }
   .top-header { padding-inline:10px; }
   .app-title { font-size:1rem; }
 }
+
+
+/* Reading transitions and keyboard accessibility */
+.azkar-reader-card { animation:azkarCardEnter .18s ease-out both; }
+@keyframes azkarCardEnter {
+  from { opacity:0; transform:translateX(-8px); }
+  to { opacity:1; transform:translateX(0); }
+}
+.reader-action:focus-visible,
+.quran-surah-nav-btn:focus-visible,
+.ctrl-btn:focus-visible,
+.back-btn:focus-visible {
+  outline:3px solid var(--accent);
+  outline-offset:3px;
+}
+@media(prefers-reduced-motion:reduce) {
+  .azkar-reader-card { animation:none; }
+  .azkar-reader-progress-track span { transition:none; }
+}
