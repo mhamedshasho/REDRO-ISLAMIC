@@ -1,0 +1,41 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+
+const app = fs.readFileSync('app.js', 'utf8');
+const packageJson = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+const serviceWorker = fs.readFileSync('sw.js', 'utf8');
+const questionsPayload = JSON.parse(fs.readFileSync('quiz/questions.json', 'utf8'));
+const questions = questionsPayload.questions;
+
+const syntax = spawnSync(process.execPath, ['--check', 'app.js'], { encoding: 'utf8' });
+assert.equal(syntax.status, 0, syntax.stderr || 'app.js syntax check failed');
+
+assert.ok(Array.isArray(questions), 'Quiz bank must be an array');
+assert.equal(questions.length, 24, 'Expected 24 curated quiz questions');
+assert.equal(new Set(questions.map(question => question.id)).size, questions.length, 'Question IDs must be unique');
+
+const counts = { quran: 0, seerah: 0, azkar: 0 };
+for (const question of questions) {
+  assert.ok(Object.hasOwn(counts, question.category), 'Question category must be supported');
+  counts[question.category]++;
+  assert.equal(question.options.length, 4, 'Each question must have exactly four options');
+  assert.ok(Number.isInteger(question.answer) && question.answer >= 0 && question.answer < 4, 'Answer index must be valid');
+  assert.ok(question.question.trim() && question.explanation.trim() && question.source.trim(), 'Question, explanation and source are required');
+}
+assert.deepEqual(counts, { quran: 9, seerah: 8, azkar: 7 });
+
+assert.ok(app.includes('function recordQuranAyahRepeat('), 'Repeat-reading scoring helper is required');
+assert.ok(app.includes('existing.points = (Number(existing.points) || 0) + 1;'), 'Repeat readings must accumulate points');
+assert.ok(app.includes("title: 'تكرار قراءة الآيات'"), 'Repeat-reading points must appear in activity breakdown');
+assert.ok(app.includes('function validateOfflineBackup('), 'Backup validator is required');
+assert.ok(app.includes('REDRO_BACKUP_KEYS'), 'Backup import must use an allowlist');
+assert.ok(app.includes('escapeActivityText(a.text)'), 'Quran text must be escaped before HTML rendering');
+assert.ok(app.includes('redro_prayer_times_cache_v1'), 'Prayer-time cache must be persisted');
+assert.ok(packageJson.scripts.build.includes('quran-typography.css'), 'Build must package Quran typography CSS');
+assert.ok(packageJson.scripts.build.includes('quiz/questions.json'), 'Build must package the offline quiz bank');
+assert.ok(serviceWorker.includes("'./quran-typography.css'"), 'Service worker must precache Quran typography');
+assert.ok(serviceWorker.includes("'./quiz/questions.json'"), 'Service worker must precache quiz questions');
+
+console.log('Redro Islamic smoke checks passed.');
+console.log('Quiz bank:', questions.length, 'questions; category distribution:', counts);
