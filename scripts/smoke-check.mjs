@@ -26,6 +26,8 @@ for (const question of questions) {
 assert.deepEqual(counts, { quran: 9, seerah: 8, azkar: 7 });
 
 assert.ok(app.includes('function recordQuranAyahRepeat('), 'Repeat-reading scoring helper is required');
+assert.ok(!app.includes("toLocaleDateString('en-CA')"), 'Activity and quiz date keys must not depend on locale formatting');
+assert.ok((app.match(/const today = localDateKey\(\);/g) || []).length >= 5, 'Activity, Quran repeat, and quiz scoring must use the shared local date key');
 assert.ok(app.includes('existing.points = (Number(existing.points) || 0) + 1;'), 'Repeat readings must accumulate points');
 assert.ok(app.includes("title: 'تكرار قراءة الآيات'"), 'Repeat-reading points must appear in activity breakdown');
 assert.ok(app.includes('function validateOfflineBackup('), 'Backup validator is required');
