@@ -816,7 +816,7 @@ async function downloadQuranText() {
     for (let i = 0; i < SURAH_NAMES.length; i += 1) {
       const num = SURAH_NAMES[i].number;
       const [arRes, enRes] = await Promise.all([
-        fetch(`https://api.alquran.cloud/v1/surah/${num}/quran-uthmani'),
+        fetch(`https://api.alquran.cloud/v1/surah/${num}/quran-uthmani`),
         fetch(`https://api.alquran.cloud/v1/surah/${num}/en.sahih`)
       ]);
       if (!arRes.ok) throw new Error('quran-arabic-http-' + arRes.status);
