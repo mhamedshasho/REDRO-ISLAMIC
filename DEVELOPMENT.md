@@ -35,7 +35,7 @@ cd android
 ## Local data and offline behavior
 Activity points, Quran completion records, preferences, and prayer-time cache remain on-device. Quran ayah repeat points are explicit self-reports and are not proof of recitation. Offline backup export includes only known Redro storage keys and cached Quran text; import validates the file, applies a key allowlist, and rejects oversized or malformed data. Audio is not included in the backup.
 
-The current prayer-time cache is location- and local-date-specific. If no current cache exists, the default Aleppo fallback is explicitly labelled approximate; a different location is not silently assigned Aleppo times. The service worker precaches the Quran typography stylesheet and the local quiz bank.
+The current prayer-time cache is location- and local-date-specific. If no current cache exists, the app clearly reports that current timings are unavailable instead of displaying hard-coded or stale times. The cache refreshes when connectivity returns. The service worker precaches the Quran typography stylesheet and the local quiz bank.
 
 ## Release process
 Pushing to `main` starts the Android workflow. With all Android signing secrets configured, the workflow publishes a signed APK to GitHub Releases. Without signing secrets, it publishes a prerelease debug APK. Keep the signing keystore and passwords only in GitHub Actions Secrets; never commit them.
