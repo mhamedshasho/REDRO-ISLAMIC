@@ -726,7 +726,7 @@ async function downloadCurrentAudio() {
     setOfflineProgress(100, 'تم تنزيل صوت السورة للقارئ المختار.');
   } catch (error) { console.error('Offline audio download error', error); setOfflineProgress(0, 'تعذر تنزيل الصوت. تحقق من الإنترنت ثم أعد المحاولة.'); }
 }
-async async function exportOfflineBackup() {
+async function exportOfflineBackup() {
   const surahs = window.RedroOffline ? await RedroOffline.getAllSurahs() : [];
   const backup = { version: 1, exportedAt: new Date().toISOString(), localStorage: {}, surahs: surahs };
   for (let i = 0; i < localStorage.length; i += 1) { const key = localStorage.key(i); backup.localStorage[key] = localStorage.getItem(key); }
@@ -734,7 +734,7 @@ async async function exportOfflineBackup() {
   link.href = URL.createObjectURL(blob); link.download = `redro-islamic-backup-${Date.now()}.json`; link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000); setOfflineProgress(100, 'تم تصدير النسخة الاحتياطية. الصوت لا يُضمّن لصغر حجم الملف.');
 }
-async async function importOfflineBackup(file) {
+async function importOfflineBackup(file) {
   try {
     const text = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsText(file); });
     const backup = JSON.parse(text);
@@ -854,7 +854,7 @@ function renderAzkarCategories() {
     btn.innerHTML = featuredMode
       ? `<span class="azkar-featured-icon"><i class="fas ${cat.icon}"></i></span><span class="azkar-card-copy"><strong>${cat.title}</strong><small>${cat.items.length} أذكار</small></span><i class="fas fa-chevron-left azkar-arrow"></i>`
       : `<span class="azkar-list-icon"><i class="fas ${cat.icon}"></i></span><span><strong>${cat.title}</strong><small>${cat.items.length} أذكار</small></span><i class="fas fa-chevron-left azkar-arrow"></i>`;
-    btn.onclick = () => showAzkarList(key);
+    btn.onclick = () => { state.azkarReaderIndex = 0; showAzkarList(key); };
     return btn;
   };
   featuredKeys.forEach(key => featured.appendChild(makeButton(key, true)));
@@ -876,6 +876,8 @@ function renderAzkarCategories() {
 
 function showAzkarList(key) {
   const cat = AZKAR_DATA[key];
+  if (!cat || !Array.isArray(cat.items) || !cat.items.length) return;
+  if (state.azkarCategory !== key) state.azkarReaderIndex = 0;
   state.azkarCategory = key;
   if (!Number.isInteger(state.azkarReaderIndex)) state.azkarReaderIndex = 0;
   $('#azkarCatTitle').textContent = cat.title;
@@ -898,7 +900,7 @@ function showAzkarList(key) {
   const div = document.createElement('article');
   div.className = 'azkar-reader-card';
   div.innerHTML = `
-    <div class="azkar-reader-progress">${state.azkarReaderIndex + 1} / ${visibleItems.length}</div>
+    <div class="azkar-reader-progress"><span>الذكر ${state.azkarReaderIndex + 1} من ${visibleItems.length}</span><span>${Math.round(((state.azkarReaderIndex + 1) / visibleItems.length) * 100)}%</span></div><div class="azkar-reader-progress-track"><span style="width:${((state.azkarReaderIndex + 1) / visibleItems.length) * 100}%"></span></div>
     <div class="azkar-text">${item.text}</div>
     <button class="evidence-toggle" type="button" aria-expanded="true"><i class="fas fa-chevron-up"></i> إخفاء الدليل</button>
     <div class="azkar-evidence"><i class="fas fa-book-open"></i> ${evidence}<br>${sourceLink}</div>
@@ -908,8 +910,8 @@ function showAzkarList(key) {
       <div class="azkar-repeat"><span>عدد مرات الذكر</span><strong>${item.count}</strong></div>
     </div>
     <div class="azkar-reader-actions">
-      <button class="reader-action" data-action="prev"><i class="fas fa-chevron-right"></i><span>السابق</span></button>
-      <button class="reader-action primary" data-action="next"><i class="fas fa-chevron-left"></i><span>التالي</span></button>
+      <button class="reader-action" data-action="prev" ${state.azkarReaderIndex === 0 ? "disabled" : ""}><i class="fas fa-backward-step"></i><span>السابق</span></button>
+      <button class="reader-action primary" data-action="next" ${state.azkarReaderIndex === visibleItems.length - 1 ? "disabled" : ""}><i class="fas fa-forward-step"></i><span>التالي</span></button>
       <button class="reader-action" data-action="reset"><i class="fas fa-rotate-left"></i><span>إعادة</span></button>
       <button class="reader-action" data-action="complete"><i class="fas fa-check"></i><span>إكمال</span></button>
     </div>
@@ -942,13 +944,24 @@ function showAzkarList(key) {
   });
 
   let startX = null;
-  items.ontouchstart = (e) => { if (e.touches.length === 1) startX = e.touches[0].clientX; };
+  let startY = null;
+  items.ontouchstart = (e) => {
+    if (e.touches.length !== 1) { startX = null; startY = null; return; }
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+  };
   items.ontouchend = (e) => {
-    if (startX === null) return;
-    const delta = e.changedTouches[0].clientX - startX;
+    if (startX === null || startY === null || !e.changedTouches.length) return;
+    const deltaX = e.changedTouches[0].clientX - startX;
+    const deltaY = e.changedTouches[0].clientY - startY;
     startX = null;
-    if (Math.abs(delta) < 45) return;
-    state.azkarReaderIndex = Math.max(0, Math.min(visibleItems.length - 1, state.azkarReaderIndex + (delta < 0 ? 1 : -1)));
+    startY = null;
+    if (Math.abs(deltaX) < 55 || Math.abs(deltaX) < Math.abs(deltaY) * 1.2) return;
+    // In the RTL reader: swipe left = next, swipe right = previous.
+    const direction = deltaX < 0 ? 1 : -1;
+    const nextIndex = Math.max(0, Math.min(visibleItems.length - 1, state.azkarReaderIndex + direction));
+    if (nextIndex === state.azkarReaderIndex) return;
+    state.azkarReaderIndex = nextIndex;
     showAzkarList(key);
   };
 }
@@ -1280,18 +1293,21 @@ function init() {
   };
 
   $('#backToAzkarCats').onclick = () => {
+    state.azkarReaderIndex = 0;
     $('#azkarListView').classList.add('hidden');
     $('#azkarCategories').classList.remove('hidden');
     $('#azkar').classList.remove('azkar-reading-active');
   };
 
   $('#azkarFullTab').onclick = () => {
+    state.azkarReaderIndex = 0;
     state.azkarViewMode = 'full';
     $('#azkarFullTab').classList.add('active');
     $('#azkarShortTab').classList.remove('active');
     if (state.azkarCategory) showAzkarList(state.azkarCategory);
   };
   $('#azkarShortTab').onclick = () => {
+    state.azkarReaderIndex = 0;
     state.azkarViewMode = 'short';
     $('#azkarShortTab').classList.add('active');
     $('#azkarFullTab').classList.remove('active');
