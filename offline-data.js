@@ -27,6 +27,27 @@
       });
     });
   }
+  function putSurahs(records) {
+    if (!Array.isArray(records)) return Promise.reject(new Error('invalid-surah-batch'));
+    return openDb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx;
+        try {
+          tx = db.transaction(SURAH_STORE, 'readwrite');
+          var store = tx.objectStore(SURAH_STORE);
+          records.forEach(function (record) { store.put(record); });
+        } catch (error) {
+          if (tx) tx.abort();
+          db.close();
+          reject(error);
+          return;
+        }
+        tx.oncomplete = function () { db.close(); resolve(records.length); };
+        tx.onabort = function () { db.close(); reject(tx.error || new Error('indexeddb-batch-aborted')); };
+        tx.onerror = function () { db.close(); };
+      });
+    });
+  }
   function getSurah(number) {
     return openDb().then(function (db) {
       return new Promise(function (resolve, reject) {
@@ -80,6 +101,7 @@
   }
   window.RedroOffline = {
     putSurah: putSurah,
+    putSurahs: putSurahs,
     getSurah: getSurah,
     getAllSurahs: getAllSurahs,
     cacheAudio: cacheAudio,
