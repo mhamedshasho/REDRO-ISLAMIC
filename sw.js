@@ -1,8 +1,9 @@
-const CACHE_NAME = 'redro-islamic-v5';
+const CACHE_NAME = 'redro-islamic-v6';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
+  './quran-typography.css',
   './app.js',
   './adhkar-api-data.js',
   './manifest.json',
