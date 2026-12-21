@@ -2264,3 +2264,25 @@ button { touch-action: manipulation; }
 
 /* Quran reading: keep devotional closing text separate from Quranic ayat */
 .quran-closing { margin:22px 4px 12px; padding:16px 10px; text-align:center; font-family:'Amiri Quran','Amiri',serif; font-size:1.35rem; line-height:1.9; color:var(--primary-dark); border-top:1px solid rgba(148,163,184,.3); border-bottom:1px solid rgba(148,163,184,.3); background:rgba(148,163,184,.06); border-radius:14px; }
+
+
+/* Quran reader navigation and compact mobile controls */
+.ayah-view { min-width:0; }
+.ayah-header { position:sticky; top:0; z-index:3; padding:8px 0; background:var(--bg); }
+.ayah-header h3 { flex:1; min-width:0; text-align:center; }
+.ayah-controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.ayah-controls .quran-reciter { grid-column:1 / -1; }
+.ayah-controls .ctrl-btn { min-height:44px; justify-content:center; padding:9px 8px; white-space:normal; }
+.ayahs-container { max-height:min(66dvh,760px); overscroll-behavior:contain; scroll-behavior:smooth; }
+.ayah { font-family:'Amiri Quran','Amiri','Noto Naskh Arabic',serif; font-size:clamp(1.35rem,5vw,1.8rem); line-height:2.25; padding:14px 4px 20px; overflow-wrap:anywhere; }
+.ayah-trans { display:block; margin:14px 0 0; padding:12px 10px; border-radius:12px; background:rgba(148,163,184,.1); font-family:'Cairo',sans-serif; font-size:.9rem; line-height:1.9; text-align:left; direction:ltr; color:var(--text-muted); }
+.bismillah { font-family:'Amiri Quran','Amiri','Noto Naskh Arabic',serif; font-size:clamp(1.5rem,5.5vw,2rem); line-height:2.2; text-align:center; padding:12px 8px 18px; margin-bottom:16px; border-bottom:1px solid rgba(148,163,184,.25); }
+.quran-surah-navigation { display:grid; grid-template-columns:1fr auto 1fr; gap:8px; align-items:center; margin:14px 0 22px; padding:10px; border-radius:16px; background:var(--card); box-shadow:var(--shadow); }
+.quran-surah-nav-btn { min-height:46px; display:flex; align-items:center; justify-content:center; gap:6px; border:0; border-radius:12px; padding:8px 6px; background:rgba(220,38,38,.09); color:var(--primary-dark); font:700 .78rem 'Cairo',sans-serif; }
+.quran-surah-nav-btn:disabled { opacity:.35; }
+.quran-surah-position { font-size:.72rem; color:var(--text-muted); font-weight:700; white-space:nowrap; }
+@media(max-width:360px) {
+  .quran-surah-nav-btn { font-size:.68rem; gap:3px; }
+  .quran-surah-navigation { gap:4px; padding:7px; }
+  .quran-surah-position { font-size:.65rem; }
+}
