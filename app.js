@@ -1183,8 +1183,11 @@ async function importOfflineBackup(file) {
       REDRO_BACKUP_KEYS.forEach(key => localStorage.removeItem(key));
       for (const [key, value] of Object.entries(backup.storage)) localStorage.setItem(key, value);
       if (window.RedroOffline) {
-        if (typeof RedroOffline.putSurahs === 'function') await RedroOffline.putSurahs(backup.surahs);
-        else for (let i = 0; i < backup.surahs.length; i += 1) await RedroOffline.putSurah(backup.surahs[i]);
+        if (typeof RedroOffline.replaceSurahs === 'function') await RedroOffline.replaceSurahs(backup.surahs);
+        else {
+          await RedroOffline.clearOffline();
+          for (let i = 0; i < backup.surahs.length; i += 1) await RedroOffline.putSurah(backup.surahs[i]);
+        }
       }
     } catch (restoreError) {
       REDRO_BACKUP_KEYS.forEach(key => localStorage.removeItem(key));
