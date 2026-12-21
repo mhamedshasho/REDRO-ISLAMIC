@@ -1,10 +1,9 @@
--- Redro Islamic family competition schema
+-- Redro Islamic family competition schema (reserved; not connected to the local-only app)
 -- Run only against the dedicated Redro Islamic Neon project.
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 CREATE TABLE IF NOT EXISTS app_users (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  google_subject TEXT NOT NULL UNIQUE,
   display_name TEXT NOT NULL CHECK (char_length(display_name) BETWEEN 1 AND 80),
   avatar_url TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
