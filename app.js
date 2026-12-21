@@ -723,13 +723,15 @@ function renderQuizQuestion() {
     const awarded = !alreadyPlayed
       ? recordMyActivity(`quiz-${activeQuizCategory}`, 'تحدي المعلومات الإسلامية', `${activeQuizCorrect} من ${activeQuizQuestions.length} إجابات صحيحة`, points)
       : false;
-    host.innerHTML = `<div class="quiz-result card"><i class="fas fa-trophy"></i><h3>انتهى التحدي</h3><strong>${activeQuizCorrect} / ${activeQuizQuestions.length}</strong><p>${awarded ? 'تم تسجيل نتيجتك. افتح صفحة أعمالي لمراجعة رصيدك.' : alreadyPlayed ? 'أنهيت تحدي هذا التصنيف اليوم مسبقاً.' : 'لم يتم تسجيل محاولة جديدة.'}</p><button class="primary-btn" id="quizHomeAgain">العودة للأسئلة</button></div>`;
+    host.innerHTML = `<div class="quiz-result card" role="status" aria-live="polite"><i class="fas fa-trophy" aria-hidden="true"></i><h3 id="quizResultTitle" tabindex="-1">انتهى التحدي</h3><strong>${activeQuizCorrect} / ${activeQuizQuestions.length}</strong><p>${awarded ? 'تم تسجيل نتيجتك. افتح صفحة أعمالي لمراجعة رصيدك.' : alreadyPlayed ? 'أنهيت تحدي هذا التصنيف اليوم مسبقاً.' : 'لم يتم تسجيل محاولة جديدة.'}</p><button class="primary-btn" id="quizHomeAgain">العودة للأسئلة</button></div>`;
+    document.getElementById('quizResultTitle')?.focus({ preventScroll: true });
     document.getElementById('quizHomeAgain').onclick = renderQuizHome;
     renderMyActivities();
     return;
   }
   const q = activeQuizQuestions[activeQuizIndex];
-  host.innerHTML = `<div class="quiz-progress"><span>السؤال ${activeQuizIndex + 1} من ${activeQuizQuestions.length}</span><span>${Math.round(activeQuizIndex / activeQuizQuestions.length * 100)}%</span></div><div class="quiz-progress-track"><span style="width:${activeQuizIndex / activeQuizQuestions.length * 100}%"></span></div><article class="quiz-question card"><h3>${escapeActivityText(q.question)}</h3><div class="quiz-options">${q.options.map((option,index) => `<button class="quiz-option" data-answer="${index}">${escapeActivityText(option)}</button>`).join('')}</div><p class="quiz-explanation hidden" id="quizExplanation"></p><button class="primary-btn hidden" id="quizContinue">${activeQuizIndex === activeQuizQuestions.length - 1 ? 'عرض النتيجة' : 'السؤال التالي'}</button></article>`;
+  host.innerHTML = `<div class="quiz-progress" role="status" aria-label="تقدم المسابقة"><span>السؤال ${activeQuizIndex + 1} من ${activeQuizQuestions.length}</span><span>${Math.round(activeQuizIndex / activeQuizQuestions.length * 100)}%</span></div><div class="quiz-progress-track" aria-hidden="true"><span style="width:${activeQuizIndex / activeQuizQuestions.length * 100}%"></span></div><article class="quiz-question card"><h3 id="quizQuestionTitle" tabindex="-1">${escapeActivityText(q.question)}</h3><div class="quiz-options">${q.options.map((option,index) => `<button class="quiz-option" data-answer="${index}">${escapeActivityText(option)}</button>`).join('')}</div><p class="quiz-explanation hidden" id="quizExplanation" role="status" aria-live="polite"></p><button class="primary-btn hidden" id="quizContinue">${activeQuizIndex === activeQuizQuestions.length - 1 ? 'عرض النتيجة' : 'السؤال التالي'}</button></article>`;
+  document.getElementById('quizQuestionTitle')?.focus({ preventScroll: true });
   host.querySelectorAll('[data-answer]').forEach(button => button.onclick = () => {
     if (host.dataset.answered === q.id) return;
     host.dataset.answered = q.id;
