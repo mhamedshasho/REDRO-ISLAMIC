@@ -286,6 +286,48 @@ const SURAH_NAMES = [
 function $(sel) { return document.querySelector(sel); }
 function $$(sel) { return document.querySelectorAll(sel); }
 
+
+// ==================== My Activities (local-first history) ====================
+const MY_ACTIVITY_KEY = 'redro_my_activity_log_v1';
+function getMyActivityLog() {
+  try {
+    const value = JSON.parse(localStorage.getItem(MY_ACTIVITY_KEY) || '[]');
+    return Array.isArray(value) ? value : [];
+  } catch (_) { return []; }
+}
+function recordMyActivity(key, title, detail) {
+  const today = new Date().toLocaleDateString('en-CA');
+  const log = getMyActivityLog();
+  const eventKey = `${today}:${key}`;
+  if (log.some(item => item.eventKey === eventKey)) return false;
+  const points = 2 + Math.floor(Math.random() * 9);
+  log.unshift({ id: (window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`), eventKey, key, title, detail: detail || '', points, createdAt: new Date().toISOString(), date: today });
+  localStorage.setItem(MY_ACTIVITY_KEY, JSON.stringify(log.slice(0, 1500)));
+  return true;
+}
+function renderMyActivities() {
+  const log = getMyActivityLog();
+  const total = log.reduce((sum, item) => sum + (Number(item.points) || 0), 0);
+  const score = document.getElementById('myActivitiesScore');
+  const count = document.getElementById('myActivitiesCount');
+  const list = document.getElementById('myActivitiesList');
+  if (score) score.textContent = total.toLocaleString('ar');
+  if (count) count.textContent = log.length.toLocaleString('ar');
+  if (!list) return;
+  if (!log.length) {
+    list.innerHTML = '<div class="my-activity-empty"><i class="fas fa-seedling"></i><strong>لسه ما سجلنا أعمال</strong><span>لما تكمل مهمة أو ذكراً، رح يظهر هون سجل نشاطك.</span></div>';
+    return;
+  }
+  list.innerHTML = log.map(item => {
+    const date = new Date(item.createdAt);
+    const dateText = Number.isNaN(date.getTime()) ? item.date : date.toLocaleString('ar', { dateStyle: 'medium', timeStyle: 'short' });
+    return `<article class="my-activity-row"><span class="my-activity-icon"><i class="fas fa-check"></i></span><span class="my-activity-copy"><strong>${escapeActivityText(item.title)}</strong><small>${escapeActivityText(item.detail || '')} · ${escapeActivityText(dateText)}</small></span><b>+${Number(item.points) || 0}</b></article>`;
+  }).join('');
+}
+function escapeActivityText(value) {
+  return String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+}
+
 function saveState() {
   localStorage.setItem('redro_deeds', JSON.stringify(state.deeds));
   localStorage.setItem('redro_sebha', JSON.stringify(state.sebha));
@@ -472,6 +514,7 @@ function showSection(id) {
   }
   if (id === 'qibla') initQibla();
   if (id === 'ramadan') initRamadan();
+  if (id === 'my-activities') renderMyActivities();
   window.scrollTo(0, 0);
 }
 
@@ -587,6 +630,7 @@ function renderSurahList(filter = '') {
 }
 
 async function loadSurah(num, name) {
+  recordMyActivity(`quran-surah-${num}`, `قراءة سورة ${name}`, 'فتح السورة في المصحف');
   state.currentSurah = num;
   state.showTranslation = false;
   $('#tafsirBox').classList.add('hidden');
@@ -817,7 +861,11 @@ function renderAzkarCategories() {
   keys.filter(key => !featuredKeys.includes(key)).forEach(key => all.appendChild(makeButton(key, false)));
   $('#completeAllAzkar').onclick = () => {
     if (!window.confirm('تحديد جميع الأذكار في كل الأقسام كمكتملة؟')) return;
-    keys.forEach(key => AZKAR_DATA[key].items.forEach((item, idx) => { state.azkarProgress[`${key}_${idx}`] = item.count; }));
+    keys.forEach(key => {
+      const wasComplete = AZKAR_DATA[key].items.every((item, idx) => (state.azkarProgress[`${key}_${idx}`] || 0) >= item.count);
+      AZKAR_DATA[key].items.forEach((item, idx) => { state.azkarProgress[`${key}_${idx}`] = item.count; });
+      if (!wasComplete) recordMyActivity(`azkar-category-${key}`, AZKAR_DATA[key].title, 'إكمال باب الأذكار');
+    });
     saveState(); updateDailyProgress(); renderAzkarCategories();
   };
   $('#azkarCategorySearch').oninput = (event) => {
@@ -875,7 +923,9 @@ function showAzkarList(key) {
     evidenceBtn.innerHTML = hidden ? '<i class="fas fa-chevron-down"></i> إظهار الدليل' : '<i class="fas fa-chevron-up"></i> إخفاء الدليل';
   };
   div.querySelector('.reader-count-btn').onclick = () => {
+    const wasComplete = (state.azkarProgress[progKey] || 0) >= item.count;
     state.azkarProgress[progKey] = Math.min((state.azkarProgress[progKey] || 0) + 1, item.count);
+    if (!wasComplete && state.azkarProgress[progKey] >= item.count) recordMyActivity(`azkar-${key}-${idx}`, cat.title, 'إكمال ذكر');
     saveState(); updateDailyProgress(); showAzkarList(key);
   };
   div.querySelectorAll('.reader-action').forEach(btn => btn.onclick = () => {
@@ -883,7 +933,11 @@ function showAzkarList(key) {
     if (action === 'prev') state.azkarReaderIndex = Math.max(0, state.azkarReaderIndex - 1);
     if (action === 'next') state.azkarReaderIndex = Math.min(visibleItems.length - 1, state.azkarReaderIndex + 1);
     if (action === 'reset') state.azkarProgress[progKey] = 0;
-    if (action === 'complete') state.azkarProgress[progKey] = item.count;
+    if (action === 'complete') {
+      const wasComplete = (state.azkarProgress[progKey] || 0) >= item.count;
+      state.azkarProgress[progKey] = item.count;
+      if (!wasComplete) recordMyActivity(`azkar-${key}-${idx}`, cat.title, 'إكمال ذكر');
+    }
     saveState(); updateDailyProgress(); showAzkarList(key);
   });
 
@@ -1118,6 +1172,7 @@ function renderDeeds() {
     `;
     div.onclick = () => {
       state.deeds[i] = !state.deeds[i];
+      if (state.deeds[i]) recordMyActivity(`deed-${i}`, text, 'إكمال عمل اليوم');
       saveState();
       renderDeeds();
   renderKunuzList();
