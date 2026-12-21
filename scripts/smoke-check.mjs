@@ -53,6 +53,9 @@ assert.ok(app.includes('RedroOffline.replaceSurahs(backup.surahs)'), 'Backup imp
 assert.ok(app.includes('quran-arabic-response-invalid'), 'Offline Quran downloads must reject malformed Arabic API payloads');
 assert.ok(app.includes('quran-translation-count-mismatch'), 'Offline Quran downloads must reject mismatched translation counts');
 assert.ok(app.includes('quran-surah-number-mismatch'), 'Offline Quran downloads must reject a response for the wrong Surah');
+assert.ok(app.includes('const savedSurahs = await RedroOffline.getAllSurahs();'), 'Offline Quran downloads must inspect already saved Surahs before requesting data');
+assert.ok(app.includes('if (savedNumbers.has(num)) continue;'), 'Offline Quran downloads must skip Surahs already stored locally');
+assert.ok(app.includes('توقف التنزيل بعد حفظ ${completed} من ${SURAH_NAMES.length} سورة'), 'Interrupted Quran downloads must report retained progress for resuming');
 assert.ok(app.includes('cached.date === dateKey'), 'Prayer cache must be limited to the current local date');
 assert.ok(app.includes('let prayerTimesRequestToken = 0;'), 'Prayer requests must have a monotonic freshness token');
 assert.ok(app.includes('requestToken !== prayerTimesRequestToken') && app.includes('state.location.lat !== lat') && app.includes('localDateKey() !== dateKey'), 'Stale prayer responses must not overwrite newer location or date state');
