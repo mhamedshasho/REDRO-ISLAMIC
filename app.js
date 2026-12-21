@@ -827,7 +827,14 @@ async function downloadQuranText() {
       ]);
       if (!arRes.ok) throw new Error('quran-arabic-http-' + arRes.status);
       const arData = await arRes.json();
-      const enData = enRes.ok ? await enRes.json() : null;
+      let enData = null;
+      if (enRes.ok) {
+        try {
+          enData = await enRes.json();
+        } catch (_) {
+          enData = null;
+        }
+      }
       if (!arData || !arData.data || arData.data.number !== num) throw new Error('quran-surah-number-mismatch');
       await RedroOffline.putSurah({ number: num, name: SURAH_NAMES[i].name, ayahs: surahAyahsFromApi(arData, enData), downloadedAt: Date.now() });
       savedNumbers.add(num);
