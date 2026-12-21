@@ -334,6 +334,7 @@ function renderMyActivities() {
   const breakdown = document.getElementById('myActivitiesBreakdown');
   if (breakdown) {
     const groups = [
+      { id: 'quran-ayah-repeat-', title: 'تكرار قراءة الآيات', icon: 'fa-repeat' },
       { id: 'quran-complete-surah-', title: 'إكمال القرآن', icon: 'fa-book-quran' },
       { id: 'quiz-', title: 'المسابقات', icon: 'fa-brain' },
       { id: 'azkar-', title: 'الأذكار', icon: 'fa-hands-praying' },
@@ -966,6 +967,7 @@ function renderAyahs() {
     html += `<div class="ayah" data-ayah="${a.numberInSurah}">
       <span class="ayah-number">${a.numberInSurah}</span> ${a.text}
       ${state.showTranslation && a.translation ? `<span class="ayah-trans">${a.translation}</span>` : ''}
+      <button class="ayah-repeat-award" type="button" data-ayah-repeat="${a.numberInSurah}" aria-label="تسجيل قراءة الآية ${a.numberInSurah} ومنح نقطة">قرأت الآية <span>+1</span></button>
     </div>`;
   });
   // Closing devotional phrase is displayed separately and is never part of an ayah.
@@ -982,8 +984,26 @@ function renderAyahs() {
   if (navigation) navigation.classList.remove('hidden');
   observeQuranReading();
   document.getElementById('finishSurahReading').onclick = completeCurrentSurahReading;
+  container.querySelectorAll('.ayah-repeat-award').forEach(button => {
+    button.onclick = event => {
+      event.stopPropagation();
+      const ayahNumber = Number(button.dataset.ayahRepeat);
+      const surah = SURAH_NAMES.find(item => item.number === Number(state.currentSurah));
+      const title = surah ? surah.name : `رقم ${state.currentSurah}`;
+      const uniqueKey = `quran-ayah-repeat-${state.currentSurah}-${ayahNumber}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const saved = recordMyActivity(uniqueKey, `تكرار قراءة آية من سورة ${title}`, `الآية رقم ${ayahNumber} · تسجيل قراءة جديد`, 1);
+      if (saved) {
+        const previous = Number(button.dataset.repeatCount || 0) + 1;
+        button.dataset.repeatCount = String(previous);
+        button.innerHTML = `قرأت الآية <span>+1</span> <small>×${previous}</small>`;
+        button.setAttribute('aria-label', `تم تسجيل قراءة الآية ${ayahNumber} عدد ${previous} مرات في هذه الجلسة`);
+        if (typeof renderMyActivities === 'function') renderMyActivities();
+      }
+    };
+  });
   container.querySelectorAll('.ayah').forEach((element, index) => {
-    element.onclick = () => {
+    element.onclick = event => {
+      if (event.target.closest('.ayah-repeat-award')) return;
       stopAudio();
       currentAudioIndex = index;
       $('#playAudio').classList.add('hidden');
