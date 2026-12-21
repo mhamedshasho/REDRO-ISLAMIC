@@ -1128,12 +1128,23 @@ function validateOfflineBackup(backup) {
   });
   const surahs = backup.surahs === undefined ? [] : backup.surahs;
   if (!Array.isArray(surahs) || surahs.length > 114) throw new Error('invalid-backup-surahs');
+  const seenSurahNumbers = new Set();
   surahs.forEach(surah => {
     if (!surah || !Number.isInteger(surah.number) || surah.number < 1 || surah.number > 114 ||
-        !Array.isArray(surah.ayahs) || surah.ayahs.length < 1 || surah.ayahs.length > 300 ||
-        surah.ayahs.some(ayah => !ayah || typeof ayah.text !== 'string' || ayah.text.length > 5000)) {
+        seenSurahNumbers.has(surah.number) ||
+        typeof surah.name !== 'string' || surah.name.length > 100 ||
+        !Array.isArray(surah.ayahs) || surah.ayahs.length < 1 || surah.ayahs.length > 300) {
       throw new Error('invalid-backup-surah');
     }
+    seenSurahNumbers.add(surah.number);
+    surah.ayahs.forEach((ayah, index) => {
+      if (!ayah || ayah.numberInSurah !== index + 1 ||
+          typeof ayah.text !== 'string' || !ayah.text.trim() || ayah.text.length > 5000 ||
+          (ayah.translation !== undefined && (typeof ayah.translation !== 'string' || ayah.translation.length > 5000)) ||
+          (ayah.number !== undefined && (!Number.isInteger(ayah.number) || ayah.number < 1))) {
+        throw new Error('invalid-backup-ayah');
+      }
+    });
   });
   return { storage: backup.localStorage, surahs };
 }
