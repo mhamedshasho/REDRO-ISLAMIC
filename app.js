@@ -511,9 +511,22 @@ const ISLAMIC_QUIZ_BANK = [
   { id:'q11', source:'صحيح البخاري وصحيح مسلم، كتاب الأطعمة', category:'azkar', question:'ما الذكر الذي يبدأ به المسلم عند تناول الطعام؟', options:['سبحان الله','بسم الله','الحمد لله','أستغفر الله'], answer:1, explanation:'يسمي المسلم الله قبل الطعام.' },
   { id:'q12', source:'صحيح البخاري، حديث 2311', category:'azkar', question:'أي آية يُستحب قراءتها قبل النوم كما ورد في الحديث؟', options:['آية الكرسي','آية الدين','آخر آية من الفاتحة','آية النور فقط'], answer:0, explanation:'ورد فضل قراءة آية الكرسي عند النوم.' }
 ];
+let quizQuestionBankCache = null;
 async function fetchIslamicQuizQuestions(category = 'all') {
-  // Local API adapter: offline-first and deterministic source attribution.
-  const pool = category === 'all' ? ISLAMIC_QUIZ_BANK : ISLAMIC_QUIZ_BANK.filter(q => q.category === category);
+  // Load the bundled JSON question API first; keep the in-code bank as offline fallback.
+  if (!quizQuestionBankCache) {
+    try {
+      const response = await fetch('./quiz/questions.json', { cache: 'no-cache' });
+      if (!response.ok) throw new Error('quiz-bank-unavailable');
+      const payload = await response.json();
+      quizQuestionBankCache = Array.isArray(payload.questions) && payload.questions.length
+        ? payload.questions
+        : ISLAMIC_QUIZ_BANK;
+    } catch (_) {
+      quizQuestionBankCache = ISLAMIC_QUIZ_BANK;
+    }
+  }
+  const pool = category === 'all' ? quizQuestionBankCache : quizQuestionBankCache.filter(q => q.category === category);
   return pool.slice().sort(() => Math.random() - 0.5).slice(0, Math.min(5, pool.length));
 }
 let activeQuizQuestions = [];
