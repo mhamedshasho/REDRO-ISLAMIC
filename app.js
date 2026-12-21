@@ -483,7 +483,7 @@ async function fetchPrayerTimes() {
     $('#gregorianDate').textContent = readableDate;
     localStorage.setItem('redro_prayer_times_cache_v1', JSON.stringify({
       date: dateKey, lat, lng, timings: state.prayerTimes,
-      hijriText, readableDate, savedAt: new Date().toISOString()
+      hijriText, hijri, readableDate, savedAt: new Date().toISOString()
     }));
     applySeasonalTheme(hijri);
     renderPrayerTimes();
@@ -498,6 +498,7 @@ async function fetchPrayerTimes() {
       state.prayerTimes = cached.timings;
       $('#hijriDate').textContent = cached.hijriText || 'التاريخ الهجري غير متاح';
       $('#gregorianDate').textContent = cached.readableDate || date.toLocaleDateString('ar');
+      if (cached.hijri) applySeasonalTheme(cached.hijri);
       renderPrayerTimes();
       startCountdown();
       if (state.settings?.notifications) schedulePrayerNotifications();
@@ -510,7 +511,7 @@ async function fetchPrayerTimes() {
         Asr: '15:01', Maghrib: '17:20', Isha: '18:48'
       };
       $('#hijriDate').textContent = 'التاريخ الهجري غير متاح دون إنترنت';
-      $('#gregorianDate').textContent = date.toLocaleDateString('ar');
+      $('#gregorianDate').textContent = date.toLocaleDateString('ar') + ' · مواقيت تقريبية';
       renderPrayerTimes();
       startCountdown();
     } else {
