@@ -787,12 +787,27 @@ function setOfflineProgress(percent, message) {
   if (status && message) status.textContent = message;
 }
 function surahAyahsFromApi(arData, enData) {
-  return arData.data.ayahs.map((a, i) => ({
-    numberInSurah: a.numberInSurah,
-    number: a.number,
-    text: a.text,
-    translation: enData && enData.code === 200 && enData.data.ayahs[i] ? enData.data.ayahs[i].text : ''
-  }));
+  if (!arData || arData.code !== 200 || !arData.data || !Array.isArray(arData.data.ayahs) || !arData.data.ayahs.length) {
+    throw new Error('quran-arabic-response-invalid');
+  }
+  const arabicAyahs = arData.data.ayahs;
+  const englishAyahs = enData && enData.code === 200 && enData.data && Array.isArray(enData.data.ayahs)
+    ? enData.data.ayahs
+    : [];
+  if (englishAyahs.length && englishAyahs.length !== arabicAyahs.length) throw new Error('quran-translation-count-mismatch');
+  return arabicAyahs.map((ayah, index) => {
+    if (!ayah || ayah.numberInSurah !== index + 1 || typeof ayah.text !== 'string' || !ayah.text.trim()) {
+      throw new Error('quran-arabic-ayah-invalid');
+    }
+    const translation = englishAyahs[index] && englishAyahs[index].text;
+    if (translation !== undefined && typeof translation !== 'string') throw new Error('quran-translation-invalid');
+    return {
+      numberInSurah: ayah.numberInSurah,
+      number: ayah.number,
+      text: ayah.text,
+      translation: translation || ''
+    };
+  });
 }
 async function downloadQuranText() {
   if (!window.RedroOffline) return setOfflineProgress(0, 'التخزين غير المتصل غير متاح على هذا المتصفح.');
@@ -801,12 +816,13 @@ async function downloadQuranText() {
     for (let i = 0; i < SURAH_NAMES.length; i += 1) {
       const num = SURAH_NAMES[i].number;
       const [arRes, enRes] = await Promise.all([
-        fetch(`https://api.alquran.cloud/v1/surah/${num}/quran-uthmani`),
+        fetch(`https://api.alquran.cloud/v1/surah/${num}/quran-uthmani'),
         fetch(`https://api.alquran.cloud/v1/surah/${num}/en.sahih`)
       ]);
+      if (!arRes.ok) throw new Error('quran-arabic-http-' + arRes.status);
       const arData = await arRes.json();
-      const enData = await enRes.json();
-      if (arData.code !== 200) throw new Error('quran-download-failed');
+      const enData = enRes.ok ? await enRes.json() : null;
+      if (!arData || !arData.data || arData.data.number !== num) throw new Error('quran-surah-number-mismatch');
       await RedroOffline.putSurah({ number: num, name: SURAH_NAMES[i].name, ayahs: surahAyahsFromApi(arData, enData), downloadedAt: Date.now() });
       setOfflineProgress(((i + 1) / SURAH_NAMES.length) * 100, `تم تنزيل ${i + 1} من ${SURAH_NAMES.length} سورة`);
     }
