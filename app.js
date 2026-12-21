@@ -539,6 +539,8 @@ async function startIslamicQuiz(category) {
   activeQuizQuestions = await fetchIslamicQuizQuestions(category);
   activeQuizIndex = 0;
   activeQuizCorrect = 0;
+  const host = document.getElementById('quizContent');
+  if (host) host.dataset.answered = '';
   renderQuizQuestion();
 }
 function renderQuizQuestion() {
