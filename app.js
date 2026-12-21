@@ -462,32 +462,65 @@ function formatTime(t) {
 }
 
 // ==================== Prayer Times ====================
+function localDateKey(date = new Date()) {
+  return date.getFullYear() + '-' + String(date.getMonth()+1).padStart(2,'0') + '-' + String(date.getDate()).padStart(2,'0');
+}
 async function fetchPrayerTimes() {
   const { lat, lng } = state.location;
   const date = new Date();
-  const dateStr = `${date.getDate().toString().padStart(2,'0')}-${(date.getMonth()+1).toString().padStart(2,'0')}-${date.getFullYear()}`;
+  const dateKey = localDateKey(date);
+  const dateStr = String(date.getDate()).padStart(2,'0') + '-' + String(date.getMonth()+1).padStart(2,'0') + '-' + date.getFullYear();
   try {
-    const res = await fetch(`https://api.aladhan.com/v1/timings/${dateStr}?latitude=${lat}&longitude=${lng}&method=4`);
+    const res = await fetch('https://api.aladhan.com/v1/timings/' + dateStr + '?latitude=' + lat + '&longitude=' + lng + '&method=4');
+    if (!res.ok) throw new Error('prayer-api-http-' + res.status);
     const data = await res.json();
-    if (data.code === 200) {
-      state.prayerTimes = data.data.timings;
-      const hijri = data.data.date.hijri;
-      $('#hijriDate').textContent = `${hijri.day} ${hijri.month.ar} ${hijri.year} هـ`;
-      $('#gregorianDate').textContent = data.data.date.readable;
-      applySeasonalTheme(hijri);
-      renderPrayerTimes();
-      startCountdown();
-      if (state.settings?.notifications) schedulePrayerNotifications();
-    }
-  } catch (e) {
-    console.error('Prayer times error', e);
-    // Fallback approximate for Aleppo
-    state.prayerTimes = {
-      Fajr: '05:37', Sunrise: '07:15', Dhuhr: '12:18', Asr: '15:01', Maghrib: '17:20', Isha: '18:48'
-    };
+    if (data.code !== 200 || !data.data || !data.data.timings) throw new Error('prayer-api-invalid-response');
+    state.prayerTimes = data.data.timings;
+    const hijri = data.data.date.hijri;
+    const hijriText = hijri ? hijri.day + ' ' + hijri.month.ar + ' ' + hijri.year + ' هـ' : '';
+    const readableDate = data.data.date.readable || date.toLocaleDateString('ar');
+    $('#hijriDate').textContent = hijriText;
+    $('#gregorianDate').textContent = readableDate;
+    localStorage.setItem('redro_prayer_times_cache_v1', JSON.stringify({
+      date: dateKey, lat, lng, timings: state.prayerTimes,
+      hijriText, readableDate, savedAt: new Date().toISOString()
+    }));
+    applySeasonalTheme(hijri);
     renderPrayerTimes();
     startCountdown();
     if (state.settings?.notifications) schedulePrayerNotifications();
+  } catch (e) {
+    console.error('Prayer times error', e);
+    let cached = null;
+    try { cached = JSON.parse(localStorage.getItem('redro_prayer_times_cache_v1') || 'null'); } catch (_) {}
+    const sameLocation = cached && Math.abs(Number(cached.lat) - lat) < 0.001 && Math.abs(Number(cached.lng) - lng) < 0.001;
+    if (cached && cached.date === dateKey && sameLocation && cached.timings) {
+      state.prayerTimes = cached.timings;
+      $('#hijriDate').textContent = cached.hijriText || 'التاريخ الهجري غير متاح';
+      $('#gregorianDate').textContent = cached.readableDate || date.toLocaleDateString('ar');
+      renderPrayerTimes();
+      startCountdown();
+      if (state.settings?.notifications) schedulePrayerNotifications();
+      return;
+    }
+    const isDefaultLocation = Math.abs(lat - DEFAULT_LOC.lat) < 0.001 && Math.abs(lng - DEFAULT_LOC.lng) < 0.001;
+    if (isDefaultLocation) {
+      state.prayerTimes = {
+        Fajr: '05:37', Sunrise: '07:15', Dhuhr: '12:18',
+        Asr: '15:01', Maghrib: '17:20', Isha: '18:48'
+      };
+      $('#hijriDate').textContent = 'التاريخ الهجري غير متاح دون إنترنت';
+      $('#gregorianDate').textContent = date.toLocaleDateString('ar');
+      renderPrayerTimes();
+      startCountdown();
+    } else {
+      state.prayerTimes = null;
+      state.nextPrayer = null;
+      if (state.countdownInterval) clearInterval(state.countdownInterval);
+      $('#prayerTimesGrid').innerHTML = '<p class="prayer-offline-message">مواقيت الصلاة لهذا الموقع غير محفوظة. اتصل بالإنترنت لتحديثها.</p>';
+      $('#nextPrayerName').textContent = 'غير متاح';
+      $('#countdown').textContent = '--:--:--';
+    }
   }
 }
 
@@ -1077,7 +1110,7 @@ const REDRO_BACKUP_KEYS = new Set([
   'redro_deeds', 'redro_sebha', 'redro_azkar', 'redro_favorites',
   'redro_fasting', 'redro_settings', 'redro_location', 'redro_notifications',
   'redro_permission_setup_done', 'redro_quran_reciter', 'redro_reciter',
-  'redro_sound', 'redro_theme', 'redro_vibration', 'redro_activity_scoring_v2',
+  'redro_sound', 'redro_theme', 'redro_vibration', 'redro_activity_scoring_v2', 'redro_prayer_times_cache_v1',
   MY_ACTIVITY_KEY, QURAN_COMPLETIONS_KEY
 ]);
 function validateOfflineBackup(backup) {
