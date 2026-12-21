@@ -18,11 +18,11 @@
 - Completing a daily deed: 2 points.
 - Quiz: 2 points per correct answer; one recorded attempt per quiz category per day, including a zero-score attempt.
 - Quran completion is awarded once per Surah on this device. The completion action appears after the reader has scrolled through all ayat and reached the end of the reading area.
-- Points and award values are shown in **أعمالي**, not on the Quran reading screen.
-- Keep this disclaimer visible: **"النقاط افتراضية وعشوائية للتنافس والتحفيز فقط، وليست مقياساً للحسنات أو الثواب عند الله."** (The historical wording may be updated to clarify that current awards are fixed, not random.)
+- Points and award values are shown in **أعمالي**, not on the Quran reading or quiz question screens. The page includes a breakdown for Quran completion, quizzes, adhkar and daily deeds.
+- Keep this disclaimer visible: **"النقاط افتراضية ومحددة للتنافس والتحفيز فقط، وليست مقياساً للحسنات أو الثواب عند الله."**
 
 ## Quiz question source
-The initial quiz uses a bundled JSON question API at `quiz/questions.json`, covering Quran, Seerah and adhkar. Each answer includes a short explanation and source note. The app loads this bundled data asynchronously and falls back to the in-code question bank if the JSON request is unavailable. This is a local/offline content API, not a third-party hosted quiz service; no external API key or user setup is required.
+The initial quiz uses a bundled JSON question API at `quiz/questions.json`, covering Quran, Seerah and adhkar. Each answer includes a short explanation and source note. The app loads this bundled data asynchronously, validates its schema and field lengths, safely escapes question and answer text before rendering, and falls back to the in-code question bank if the JSON request is unavailable. This is a local/offline content API, not a third-party hosted quiz service; no external API key or user setup is required.
 
 ## Anti-cheat limitations
 The local app prevents accidental repeat awards by storing completed Surahs and quiz attempts. This is a fairness measure, **not server-enforced anti-cheat**: a user with control of the device can modify or clear local storage. Secure family competition requires authenticated identities and server-side validation. Do not claim that local-only scores are tamper-proof.
