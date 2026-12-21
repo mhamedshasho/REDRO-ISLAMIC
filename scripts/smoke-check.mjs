@@ -44,6 +44,7 @@ assert.ok(app.includes('file.size > 25 * 1024 * 1024'), 'Backup import must reje
 assert.ok(app.includes('seenSurahNumbers'), 'Backup import must reject duplicate Surahs');
 assert.ok(app.includes('previousStorage'), 'Backup restore must preserve local storage if a write fails');
 assert.ok(offlineData.includes('function validateSurahBatch(records)'), 'Offline Quran batch writes must validate records before opening a transaction');
+assert.ok(offlineData.includes('try { validateSurahBatch([record]); }'), 'Single offline Surah writes must validate records before opening a transaction');
 assert.ok(offlineData.includes('seen[record.number]'), 'Offline Quran batch writes must reject duplicate Surah numbers');
 assert.ok(offlineData.includes('ayah.numberInSurah !== index + 1'), 'Offline Quran batch writes must reject malformed ayah order');
 assert.ok(offlineData.includes('function replaceSurahs(records)'), 'Offline Quran backups must support atomic batch writes');
