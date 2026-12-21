@@ -22,7 +22,7 @@
 - Keep this disclaimer visible: **"النقاط افتراضية وعشوائية للتنافس والتحفيز فقط، وليست مقياساً للحسنات أو الثواب عند الله."** (The historical wording may be updated to clarify that current awards are fixed, not random.)
 
 ## Quiz question source
-The initial quiz uses a small curated offline question bank covering Quran, Seerah and adhkar. Each answer includes a short explanation and source note. The async `fetchIslamicQuizQuestions` adapter is intentionally replaceable with a trusted remote API later, but no third-party quiz API is configured today. The quiz remains usable offline and does not depend on external credentials.
+The initial quiz uses a bundled JSON question API at `quiz/questions.json`, covering Quran, Seerah and adhkar. Each answer includes a short explanation and source note. The app loads this bundled data asynchronously and falls back to the in-code question bank if the JSON request is unavailable. This is a local/offline content API, not a third-party hosted quiz service; no external API key or user setup is required.
 
 ## Anti-cheat limitations
 The local app prevents accidental repeat awards by storing completed Surahs and quiz attempts. This is a fairness measure, **not server-enforced anti-cheat**: a user with control of the device can modify or clear local storage. Secure family competition requires authenticated identities and server-side validation. Do not claim that local-only scores are tamper-proof.
