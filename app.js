@@ -323,6 +323,12 @@ function recordMyActivity(key, title, detail, points = 1, options = {}) {
   localStorage.setItem(MY_ACTIVITY_KEY, JSON.stringify(log.slice(0, 1500)));
   return true;
 }
+function getQuranAyahRepeatCount(surahNumber, ayahNumber) {
+  const today = new Date().toLocaleDateString('en-CA');
+  const key = `quran-ayah-repeat-${surahNumber}-${ayahNumber}`;
+  const item = getMyActivityLog().find(entry => entry.eventKey === `${today}:${key}`);
+  return Math.max(0, Number(item?.points) || 0);
+}
 function recordQuranAyahRepeat(surahNumber, ayahNumber, surahName) {
   const today = new Date().toLocaleDateString('en-CA');
   const key = `quran-ayah-repeat-${surahNumber}-${ayahNumber}`;
@@ -991,7 +997,7 @@ function renderAyahs() {
     html += `<div class="ayah" data-ayah="${a.numberInSurah}">
       <span class="ayah-number">${a.numberInSurah}</span> ${a.text}
       ${state.showTranslation && a.translation ? `<span class="ayah-trans">${a.translation}</span>` : ''}
-      <button class="ayah-repeat-award" type="button" data-ayah-repeat="${a.numberInSurah}" aria-label="تسجيل قراءة الآية ${a.numberInSurah} ومنح نقطة">قرأت الآية <span>+1</span></button>
+      <button class="ayah-repeat-award" type="button" data-ayah-repeat="${a.numberInSurah}" data-repeat-count="${getQuranAyahRepeatCount(num, a.numberInSurah)}" aria-label="تسجيل قراءة الآية ${a.numberInSurah} ومنح نقطة">قرأت الآية <span>+1</span>${getQuranAyahRepeatCount(num, a.numberInSurah) ? ` <small>×${getQuranAyahRepeatCount(num, a.numberInSurah)}</small>` : ''}</button>
     </div>`;
   });
   // Closing devotional phrase is displayed separately and is never part of an ayah.
