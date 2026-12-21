@@ -1,33 +1,35 @@
-# Redro Islamic — Local Progress and Family Competition
+# Redro Islamic — Local Progress, Quran Completion and Quiz
 
-## Current product rules
+## Product rules
 - The app works without an account or sign-in.
-- Google sign-in and Google OAuth are out of scope. Do not add a Google sign-in button, credentials, or setup steps.
-- Current activity history and demo points remain local to the device.
-- Family cloud sync is deferred until a separate, low-effort authentication decision is made.
-- Family activity is self-reported. Do not describe it as verified proof of worship.
+- Google sign-in and Google OAuth are out of scope. Do not add Google sign-in buttons, credentials, or setup steps.
+- Current activity history, Quran completion markers, quiz attempts and demo points remain local to the device.
+- Family cloud sync and verified cross-device scoring are deferred.
+- Family activity is self-reported and local markers are not proof that someone actually read or completed an activity.
 - Points are fictional game points for friendly motivation only. They are not hasanat, reward, or a religious measurement.
-- No public/global leaderboard. Scores must never rank users' faith or worth.
+- Do not rank users' faith or worth.
 
-## Current database
-The dedicated Neon project **Redro Islamic** is retained for possible future family features. It is separate from Redro Aleppo Center Cash.
+## Current scoring rules
+- Opening a Surah gives **0 points**.
+- Completing Al-Fatiha: **5 points**.
+- Completing another Surah: `round(number of ayat × 0.55)`, minimum 5, maximum 180.
+- Each completed individual dhikr: 1 point.
+- Completing a full adhkar category: 5 points.
+- Completing a daily deed: 2 points.
+- Quiz: 2 points per correct answer; one recorded attempt per quiz category per day, including a zero-score attempt.
+- Quran completion is awarded once per Surah on this device. The completion action appears after the reader has scrolled through all ayat and reached the end of the reading area.
+- Points and award values are shown in **أعمالي**, not on the Quran reading screen.
+- Keep this disclaimer visible: **"النقاط افتراضية وعشوائية للتنافس والتحفيز فقط، وليست مقياساً للحسنات أو الثواب عند الله."** (The historical wording may be updated to clarify that current awards are fixed, not random.)
 
-Schema currently reserved for future use:
-- app_users
-- family_groups
-- family_members
-- activity_events
-- daily_score_summaries
+## Quiz question source
+The initial quiz uses a small curated offline question bank covering Quran, Seerah and adhkar. Each answer includes a short explanation and source note. The async `fetchIslamicQuizQuestions` adapter is intentionally replaceable with a trusted remote API later, but no third-party quiz API is configured today. The quiz remains usable offline and does not depend on external credentials.
 
-These tables are not connected to the shipped app. The app must not require them for local use.
+## Anti-cheat limitations
+The local app prevents accidental repeat awards by storing completed Surahs and quiz attempts. This is a fairness measure, **not server-enforced anti-cheat**: a user with control of the device can modify or clear local storage. Secure family competition requires authenticated identities and server-side validation. Do not claim that local-only scores are tamper-proof.
+
+## Database
+The dedicated Neon project **Redro Islamic** is separate from Redro Aleppo Center Cash. Its family tables are reserved for a future optional server-backed feature and are not required by the app. No Google-specific identity field is used by the current product design.
 
 Migration source: `database/migrations/001_family_competition.sql`.
 
-## Local demo scoring
-Points shown in the app are randomized game points only. Keep the disclaimer visible:
-**"النقاط افتراضية وعشوائية للتنافس فقط، وليست مقياساً للحسنات أو الثواب عند الله."**
-
-Local activity history is stored on the device and included in the existing offline backup. Do not describe local scores as synced or verified.
-
-## Future work
-Any future family sync must be optional, must not block core app use, and must not introduce Google sign-in without a new explicit product decision. Keep all database credentials on a trusted server; never bundle secrets into the APK.
+Never bundle database credentials or private API keys into the Android APK.
