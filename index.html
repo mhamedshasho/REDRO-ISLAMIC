@@ -135,12 +135,17 @@
           <div class="ayah-controls">
             <select id="quranReciter" class="settings-select quran-reciter" aria-label="اختيار قارئ القرآن"></select>
             <button id="playAudio" class="ctrl-btn"><i class="fas fa-play"></i> استماع</button>
-            <button id="toggleTranslation" class="ctrl-btn"><i class="fas fa-language"></i> ترجمة</button>
+            <button id="toggleTranslation" class="ctrl-btn" aria-pressed="false"><i class="fas fa-language"></i> ترجمة إنجليزية</button>
             <button id="showTafsir" class="ctrl-btn"><i class="fas fa-book"></i> تفسير</button>
             <button id="stopAudio" class="ctrl-btn hidden"><i class="fas fa-stop"></i> إيقاف</button>
           </div>
           <div id="audioStatus" class="audio-status hidden">جاري التشغيل...</div>
           <div class="ayahs-container" id="ayahsContainer"></div>
+          <div id="quranSurahNavigation" class="quran-surah-navigation hidden" dir="rtl">
+            <button type="button" id="quranPrevSurah" class="quran-surah-nav-btn"><i class="fas fa-chevron-right"></i><span>السورة السابقة</span></button>
+            <span id="quranSurahPosition" class="quran-surah-position">السورة 1 من 114</span>
+            <button type="button" id="quranNextSurah" class="quran-surah-nav-btn"><span>السورة التالية</span><i class="fas fa-chevron-left"></i></button>
+          </div>
           <div id="tafsirBox" class="tafsir-box hidden"></div>
         </div>
       </section>
