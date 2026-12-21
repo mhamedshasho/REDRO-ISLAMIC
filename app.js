@@ -637,6 +637,13 @@ async function loadSurah(num, name) {
   recordMyActivity(`quran-surah-${num}`, `قراءة سورة ${name}`, 'فتح السورة في المصحف');
   state.currentSurah = num;
   state.showTranslation = false;
+  const translationButton = document.getElementById('toggleTranslation');
+  if (translationButton) {
+    translationButton.setAttribute('aria-pressed', 'false');
+    translationButton.innerHTML = '<i class="fas fa-language"></i> ترجمة إنجليزية';
+  }
+  const navigation = document.getElementById('quranSurahNavigation');
+  if (navigation) navigation.classList.add('hidden');
   $('#tafsirBox').classList.add('hidden');
   $('#currentSurahName').textContent = `سورة ${name}`;
   $('#surahList').classList.add('hidden');
@@ -1316,6 +1323,7 @@ function init() {
     stopAudio();
     $('#ayahView').classList.add('hidden');
     $('#surahList').classList.remove('hidden');
+    $('#quranSurahNavigation')?.classList.add('hidden');
   };
 
   $('#backToAzkarCats').onclick = () => {
