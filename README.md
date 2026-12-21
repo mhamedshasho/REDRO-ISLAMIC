@@ -36,6 +36,7 @@
 
 ```bash
 npm ci
+npm test
 npm run build
 npx cap sync android
 cd android && ./gradlew assembleDebug
