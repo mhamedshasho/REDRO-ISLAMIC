@@ -2468,3 +2468,22 @@ body { min-height:100dvh; }
   line-height: 1.8;
   text-align: center;
 }
+
+
+/* Compact, touch-friendly Quran repeat action */
+.ayah-repeat-award {
+  display: inline-flex;
+  min-height: 42px;
+  max-width: 100%;
+  margin: 12px auto 0;
+  padding: 7px 14px;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+.ayah-repeat-award small { font-family: 'Cairo', sans-serif; }
+.ayah-repeat-award:focus-visible { outline-offset: 4px; }
+@media (max-width: 380px) {
+  .ayah-repeat-award { min-height: 40px; padding: 6px 11px; font-size: .73rem; }
+}
+.quiz-question h3:focus, .quiz-result h3:focus { outline: none; }
+.quiz-explanation { scroll-margin-bottom: 90px; }
