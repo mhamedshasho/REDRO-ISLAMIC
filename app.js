@@ -976,7 +976,7 @@ async function downloadCurrentAudio() {
     setOfflineProgress(100, 'تم تنزيل صوت السورة للقارئ المختار.');
   } catch (error) { console.error('Offline audio download error', error); setOfflineProgress(0, 'تعذر تنزيل الصوت. تحقق من الإنترنت ثم أعد المحاولة.'); }
 }
-async async function exportOfflineBackup() {
+async function exportOfflineBackup() {
   const surahs = window.RedroOffline ? await RedroOffline.getAllSurahs() : [];
   const backup = { version: 1, exportedAt: new Date().toISOString(), localStorage: {}, surahs: surahs };
   for (let i = 0; i < localStorage.length; i += 1) { const key = localStorage.key(i); backup.localStorage[key] = localStorage.getItem(key); }
