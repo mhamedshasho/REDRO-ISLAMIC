@@ -705,6 +705,7 @@ function renderAyahs() {
   // Closing devotional phrase is displayed separately and is never part of an ayah.
   html += '<div class="quran-closing" aria-label="ختام التلاوة">صدق الله العظيم</div>';
   container.innerHTML = html;
+  container.scrollTop = 0;
   const previousButton = document.getElementById('quranPrevSurah');
   const nextButton = document.getElementById('quranNextSurah');
   const positionLabel = document.getElementById('quranSurahPosition');
