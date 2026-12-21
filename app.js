@@ -295,13 +295,13 @@ function getMyActivityLog() {
     return Array.isArray(value) ? value : [];
   } catch (_) { return []; }
 }
-function recordMyActivity(key, title, detail) {
+function recordMyActivity(key, title, detail, points = 1, options = {}) {
   const today = new Date().toLocaleDateString('en-CA');
   const log = getMyActivityLog();
-  const eventKey = `${today}:${key}`;
+  const eventKey = options.onceEver ? `ever:${key}` : `${today}:${key}`;
   if (log.some(item => item.eventKey === eventKey)) return false;
-  const points = 2 + Math.floor(Math.random() * 9);
-  log.unshift({ id: (window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`), eventKey, key, title, detail: detail || '', points, createdAt: new Date().toISOString(), date: today });
+  const safePoints = Math.max(0, Math.min(200, Math.floor(Number(points) || 0)));
+  log.unshift({ id: (window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`), eventKey, key, title, detail: detail || '', points: safePoints, createdAt: new Date().toISOString(), date: today });
   localStorage.setItem(MY_ACTIVITY_KEY, JSON.stringify(log.slice(0, 1500)));
   return true;
 }
@@ -493,6 +493,91 @@ function startCountdown() {
 }
 
 // ==================== Navigation ====================
+
+// ==================== Offline Islamic Quiz ====================
+// Curated, reviewed starter bank. The adapter is API-shaped so a trusted remote
+// source can be added later without making the quiz depend on internet access.
+const ISLAMIC_QUIZ_BANK = [
+  { id:'q1', category:'quran', question:'ما هي السورة التي تُفتتح بها المصاحف؟', options:['سورة البقرة','سورة الفاتحة','سورة الإخلاص','سورة الناس'], answer:1, explanation:'سورة الفاتحة هي أول سورة في ترتيب المصحف.' },
+  { id:'q2', category:'quran', question:'ما أطول سورة في القرآن الكريم؟', options:['آل عمران','النساء','البقرة','المائدة'], answer:2, explanation:'سورة البقرة هي أطول سور القرآن الكريم.' },
+  { id:'q3', category:'quran', question:'كم عدد سور القرآن الكريم؟', options:['110','112','114','120'], answer:2, explanation:'عدد سور القرآن الكريم 114 سورة.' },
+  { id:'q4', category:'quran', question:'في أي سورة توجد آية الكرسي؟', options:['آل عمران','البقرة','الرحمن','يس'], answer:1, explanation:'آية الكرسي هي الآية 255 من سورة البقرة.' },
+  { id:'q5', category:'quran', question:'ما أول ما نزل من القرآن؟', options:['أول آيات سورة العلق','سورة الفاتحة كاملة','سورة المدثر كاملة','آية الكرسي'], answer:0, explanation:'أول ما نزل صدر سورة العلق: اقرأ باسم ربك الذي خلق.' },
+  { id:'q6', category:'seerah', question:'أين وُلد النبي محمد ﷺ؟', options:['المدينة المنورة','الطائف','مكة المكرمة','بيت المقدس'], answer:2, explanation:'وُلد النبي ﷺ في مكة المكرمة.' },
+  { id:'q7', category:'seerah', question:'إلى أين كانت هجرة النبي ﷺ؟', options:['الطائف','المدينة المنورة','اليمن','الشام'], answer:1, explanation:'هاجر النبي ﷺ من مكة إلى المدينة المنورة.' },
+  { id:'q8', category:'seerah', question:'ما اسم الغار الذي نزل فيه الوحي أول مرة؟', options:['غار ثور','غار حراء','غار أحد','غار بدر'], answer:1, explanation:'كان النبي ﷺ يتعبد في غار حراء.' },
+  { id:'q9', category:'seerah', question:'من أول زوجات النبي ﷺ؟', options:['عائشة رضي الله عنها','حفصة رضي الله عنها','خديجة رضي الله عنها','زينب رضي الله عنها'], answer:2, explanation:'أول زوجات النبي ﷺ هي خديجة بنت خويلد رضي الله عنها.' },
+  { id:'q10', category:'azkar', question:'متى تُقرأ أذكار الصباح والمساء؟', options:['الصباح والمساء','مرة واحدة في الأسبوع','بعد صلاة الجمعة فقط','في رمضان فقط'], answer:0, explanation:'للمسلم أذكار يحافظ عليها في الصباح والمساء.' },
+  { id:'q11', category:'azkar', question:'ما الذكر الذي يبدأ به المسلم عند تناول الطعام؟', options:['سبحان الله','بسم الله','الحمد لله','أستغفر الله'], answer:1, explanation:'يسمي المسلم الله قبل الطعام.' },
+  { id:'q12', category:'azkar', question:'أي آية يُستحب قراءتها قبل النوم كما ورد في الحديث؟', options:['آية الكرسي','آية الدين','آخر آية من الفاتحة','آية النور فقط'], answer:0, explanation:'ورد فضل قراءة آية الكرسي عند النوم.' }
+];
+async function fetchIslamicQuizQuestions(category = 'all') {
+  // Local API adapter: offline-first and deterministic source attribution.
+  const pool = category === 'all' ? ISLAMIC_QUIZ_BANK : ISLAMIC_QUIZ_BANK.filter(q => q.category === category);
+  return pool.slice().sort(() => Math.random() - 0.5).slice(0, Math.min(5, pool.length));
+}
+let activeQuizQuestions = [];
+let activeQuizIndex = 0;
+let activeQuizCorrect = 0;
+let activeQuizCategory = 'all';
+function renderQuizHome() {
+  const host = document.getElementById('quizContent');
+  if (!host) return;
+  host.innerHTML = `
+    <div class="quiz-intro card"><span class="quiz-icon"><i class="fas fa-brain"></i></span><h3>اختبر معلوماتك الإسلامية</h3><p>أسئلة قصيرة من القرآن الكريم والسيرة والأذكار. تعمل دون إنترنت.</p></div>
+    <div class="quiz-categories">
+      <button class="quiz-category" data-quiz-category="all"><i class="fas fa-shapes"></i><strong>تحدي متنوع</strong><small>5 أسئلة</small></button>
+      <button class="quiz-category" data-quiz-category="quran"><i class="fas fa-book-quran"></i><strong>القرآن الكريم</strong><small>أسئلة قرآنية</small></button>
+      <button class="quiz-category" data-quiz-category="seerah"><i class="fas fa-mosque"></i><strong>السيرة النبوية</strong><small>معلومات من السيرة</small></button>
+      <button class="quiz-category" data-quiz-category="azkar"><i class="fas fa-hands-praying"></i><strong>الأذكار</strong><small>آداب وأذكار</small></button>
+    </div>
+    <p class="quiz-note">النقاط هنا نقاط لعبة افتراضية للتحفيز فقط، وليست ثواباً أو حسنات. كل مجموعة أسئلة تمنح نقاطها مرة واحدة في اليوم.</p>`;
+  host.querySelectorAll('[data-quiz-category]').forEach(button => button.onclick = () => startIslamicQuiz(button.dataset.quizCategory));
+}
+async function startIslamicQuiz(category) {
+  activeQuizCategory = category;
+  activeQuizQuestions = await fetchIslamicQuizQuestions(category);
+  activeQuizIndex = 0;
+  activeQuizCorrect = 0;
+  renderQuizQuestion();
+}
+function renderQuizQuestion() {
+  const host = document.getElementById('quizContent');
+  if (!host) return;
+  if (activeQuizIndex >= activeQuizQuestions.length) {
+    const points = activeQuizCorrect * 2;
+    const today = new Date().toLocaleDateString('en-CA');
+    const alreadyPlayed = getMyActivityLog().some(item => item.eventKey === `${today}:quiz-${activeQuizCategory}`);
+    const awarded = !alreadyPlayed && points > 0
+      ? recordMyActivity(`quiz-${activeQuizCategory}`, 'تحدي المعلومات الإسلامية', `${activeQuizCorrect} من ${activeQuizQuestions.length} إجابات صحيحة`, points)
+      : false;
+    host.innerHTML = `<div class="quiz-result card"><i class="fas fa-trophy"></i><h3>انتهى التحدي</h3><strong>${activeQuizCorrect} / ${activeQuizQuestions.length}</strong><p>${awarded ? `تمت إضافة ${points} نقطة إلى أعمالك.` : alreadyPlayed ? 'سجّلت نقاط هذا التصنيف اليوم مسبقاً.' : 'لا توجد نقاط لهذه المحاولة.'}</p><button class="primary-btn" id="quizHomeAgain">العودة للأسئلة</button></div>`;
+    document.getElementById('quizHomeAgain').onclick = renderQuizHome;
+    renderMyActivities();
+    return;
+  }
+  const q = activeQuizQuestions[activeQuizIndex];
+  host.innerHTML = `<div class="quiz-progress"><span>السؤال ${activeQuizIndex + 1} من ${activeQuizQuestions.length}</span><span>${Math.round(activeQuizIndex / activeQuizQuestions.length * 100)}%</span></div><div class="quiz-progress-track"><span style="width:${activeQuizIndex / activeQuizQuestions.length * 100}%"></span></div><article class="quiz-question card"><h3>${q.question}</h3><div class="quiz-options">${q.options.map((option,index) => `<button class="quiz-option" data-answer="${index}">${option}</button>`).join('')}</div><p class="quiz-explanation hidden" id="quizExplanation"></p><button class="primary-btn hidden" id="quizContinue">${activeQuizIndex === activeQuizQuestions.length - 1 ? 'عرض النتيجة' : 'السؤال التالي'}</button></article>`;
+  host.querySelectorAll('[data-answer]').forEach(button => button.onclick = () => {
+    if (host.dataset.answered === q.id) return;
+    host.dataset.answered = q.id;
+    const selected = Number(button.dataset.answer);
+    const correct = selected === q.answer;
+    if (correct) activeQuizCorrect++;
+    host.querySelectorAll('[data-answer]').forEach((option,index) => {
+      option.disabled = true;
+      if (index === q.answer) option.classList.add('correct');
+      else if (index === selected) option.classList.add('incorrect');
+    });
+    const explanation = document.getElementById('quizExplanation');
+    explanation.textContent = (correct ? 'إجابة صحيحة. ' : 'ليست الإجابة الصحيحة. ') + q.explanation;
+    explanation.classList.remove('hidden');
+    const next = document.getElementById('quizContinue');
+    next.classList.remove('hidden');
+    next.onclick = () => { activeQuizIndex++; host.dataset.answered = ''; renderQuizQuestion(); };
+  });
+}
+
 function showSection(id) {
   $$('.section').forEach(s => s.classList.remove('active'));
   const sec = $(`#${id}`);
@@ -515,6 +600,7 @@ function showSection(id) {
   if (id === 'qibla') initQibla();
   if (id === 'ramadan') initRamadan();
   if (id === 'my-activities') renderMyActivities();
+  if (id === 'quiz') renderQuizHome();
   window.scrollTo(0, 0);
 }
 
@@ -634,7 +720,7 @@ let quranLoadRequest = 0;
 async function loadSurah(num, name) {
   const requestId = ++quranLoadRequest;
   stopAudio();
-  recordMyActivity(`quran-surah-${num}`, `قراءة سورة ${name}`, 'فتح السورة في المصحف');
+  // Opening a Surah does not award points; completion is recorded at the end of reading.
   state.currentSurah = num;
   state.showTranslation = false;
   const translationButton = document.getElementById('toggleTranslation');
@@ -689,6 +775,80 @@ function navigateSurah(offset) {
   if (target) loadSurah(target.number, target.name);
 }
 
+const QURAN_COMPLETIONS_KEY = 'redro_quran_completed_surahs_v1';
+let quranSeenAyahs = new Set();
+let quranSeenObserver = null;
+function getCompletedSurahs() {
+  try { return JSON.parse(localStorage.getItem(QURAN_COMPLETIONS_KEY) || '{}') || {}; }
+  catch (_) { return {}; }
+}
+function getSurahPoints(ayahCount, surahNumber) {
+  if (surahNumber === 1) return 5;
+  return Math.min(180, Math.max(5, Math.round(ayahCount * 0.55)));
+}
+function observeQuranReading() {
+  const container = document.getElementById('ayahsContainer');
+  if (!container) return;
+  if (quranSeenObserver) quranSeenObserver.disconnect();
+  quranSeenAyahs = new Set();
+  const ayahs = [...container.querySelectorAll('.ayah')];
+  const finish = document.getElementById('finishSurahReading');
+  if (!ayahs.length || !finish) return;
+  const completed = getCompletedSurahs();
+  const current = String(state.currentSurah);
+  if (completed[current]) {
+    finish.disabled = true;
+    finish.innerHTML = '<i class="fas fa-check-circle"></i> سبق وسجّلت إكمال هذه السورة';
+    finish.classList.remove('hidden');
+    return;
+  }
+  finish.disabled = true;
+  finish.innerHTML = '<i class="fas fa-lock"></i> تابع القراءة حتى نهاية السورة';
+  finish.classList.add('hidden');
+  const updateFinish = () => {
+    const rect = container.getBoundingClientRect();
+    const atEnd = container.scrollTop + container.clientHeight >= container.scrollHeight - 24;
+    if (quranSeenAyahs.size === ayahs.length && atEnd) {
+      finish.disabled = false;
+      finish.innerHTML = '<i class="fas fa-check-circle"></i> أنهيت قراءة السورة';
+      finish.classList.remove('hidden');
+    } else {
+      finish.disabled = true;
+      finish.classList.add('hidden');
+    }
+  };
+  quranSeenObserver = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) quranSeenAyahs.add(Number(entry.target.dataset.ayah));
+    });
+    updateFinish();
+  }, { root: container, threshold: 0.55 });
+  ayahs.forEach(ayah => quranSeenObserver.observe(ayah));
+  container.onscroll = updateFinish;
+}
+function completeCurrentSurahReading() {
+  const number = Number(state.currentSurah);
+  const completed = getCompletedSurahs();
+  if (!number || completed[String(number)]) return;
+  const expectedAyahs = state.currentAyahs.length;
+  if (!expectedAyahs || quranSeenAyahs.size !== expectedAyahs) return;
+  const container = document.getElementById('ayahsContainer');
+  if (!container || container.scrollTop + container.clientHeight < container.scrollHeight - 24) return;
+  const surah = SURAH_NAMES.find(item => item.number === number);
+  const name = surah ? surah.name : `رقم ${number}`;
+  const points = getSurahPoints(expectedAyahs, number);
+  completed[String(number)] = { completedAt: new Date().toISOString(), points };
+  localStorage.setItem(QURAN_COMPLETIONS_KEY, JSON.stringify(completed));
+  recordMyActivity(`quran-complete-surah-${number}`, `إكمال سورة ${name}`, `${expectedAyahs} آية · إكمال لمرة واحدة`, points, { onceEver: true });
+  const button = document.getElementById('finishSurahReading');
+  if (button) {
+    button.disabled = true;
+    button.classList.remove('hidden');
+    button.innerHTML = '<i class="fas fa-check-circle"></i> تم تسجيل إكمال السورة';
+  }
+  if (typeof renderMyActivities === 'function') renderMyActivities();
+}
+
 function renderAyahs() {
   const container = $('#ayahsContainer');
   let html = '';
@@ -714,6 +874,8 @@ function renderAyahs() {
   if (positionLabel) positionLabel.textContent = `السورة ${num} من 114`;
   const navigation = document.getElementById('quranSurahNavigation');
   if (navigation) navigation.classList.remove('hidden');
+  observeQuranReading();
+  document.getElementById('finishSurahReading')?.addEventListener('click', completeCurrentSurahReading, { once: true });
   container.querySelectorAll('.ayah').forEach((element, index) => {
     element.onclick = () => {
       stopAudio();
@@ -896,7 +1058,7 @@ function renderAzkarCategories() {
     keys.forEach(key => {
       const wasComplete = AZKAR_DATA[key].items.every((item, idx) => (state.azkarProgress[`${key}_${idx}`] || 0) >= item.count);
       AZKAR_DATA[key].items.forEach((item, idx) => { state.azkarProgress[`${key}_${idx}`] = item.count; });
-      if (!wasComplete) recordMyActivity(`azkar-category-${key}`, AZKAR_DATA[key].title, 'إكمال باب الأذكار');
+      if (!wasComplete) recordMyActivity(`azkar-category-${key}`, AZKAR_DATA[key].title, 'إكمال باب الأذكار', 5);
     });
     saveState(); updateDailyProgress(); renderAzkarCategories();
   };
@@ -959,7 +1121,7 @@ function showAzkarList(key) {
   div.querySelector('.reader-count-btn').onclick = () => {
     const wasComplete = (state.azkarProgress[progKey] || 0) >= item.count;
     state.azkarProgress[progKey] = Math.min((state.azkarProgress[progKey] || 0) + 1, item.count);
-    if (!wasComplete && state.azkarProgress[progKey] >= item.count) recordMyActivity(`azkar-${key}-${idx}`, cat.title, 'إكمال ذكر');
+    if (!wasComplete && state.azkarProgress[progKey] >= item.count) recordMyActivity(`azkar-${key}-${idx}`, cat.title, 'إكمال ذكر', 1);
     saveState(); updateDailyProgress(); showAzkarList(key);
   };
   div.querySelectorAll('.reader-action').forEach(btn => btn.onclick = () => {
@@ -1217,7 +1379,7 @@ function renderDeeds() {
     `;
     div.onclick = () => {
       state.deeds[i] = !state.deeds[i];
-      if (state.deeds[i]) recordMyActivity(`deed-${i}`, text, 'إكمال عمل اليوم');
+      if (state.deeds[i]) recordMyActivity(`deed-${i}`, text, 'إكمال عمل اليوم', 2);
       saveState();
       renderDeeds();
   renderKunuzList();
