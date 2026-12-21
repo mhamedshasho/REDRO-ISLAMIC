@@ -12,6 +12,8 @@
 - `styles.css`: design tokens, responsive layout, themes, Quran reading typography.
 - `app.js`: application state, Quran/adhkar rendering, prayer and feature logic.
 - `offline-data.js`, `sw.js`: offline data and service-worker behavior.
+- `quiz/questions.json`: bundled, validated offline quiz bank.
+- `scripts/smoke-check.mjs`: source, scoring, quiz-data, and packaging smoke checks.
 - `android/`: Capacitor Android wrapper and native notification integration.
 - `.github/workflows/android-apk.yml`: Android build and GitHub Release publication.
 
@@ -23,11 +25,17 @@ The current web font declarations depend on Google Fonts being reachable. The fa
 ## Local build
 ```bash
 npm ci
+npm test
 npm run build
 npx cap sync android
 cd android
 ./gradlew assembleDebug
 ```
+
+## Local data and offline behavior
+Activity points, Quran completion records, preferences, and prayer-time cache remain on-device. Quran ayah repeat points are explicit self-reports and are not proof of recitation. Offline backup export includes only known Redro storage keys and cached Quran text; import validates the file, applies a key allowlist, and rejects oversized or malformed data. Audio is not included in the backup.
+
+The current prayer-time cache is location- and local-date-specific. If no current cache exists, the default Aleppo fallback is explicitly labelled approximate; a different location is not silently assigned Aleppo times. The service worker precaches the Quran typography stylesheet and the local quiz bank.
 
 ## Release process
 Pushing to `main` starts the Android workflow. With all Android signing secrets configured, the workflow publishes a signed APK to GitHub Releases. Without signing secrets, it publishes a prerelease debug APK. Keep the signing keystore and passwords only in GitHub Actions Secrets; never commit them.
