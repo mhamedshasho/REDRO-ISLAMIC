@@ -331,6 +331,28 @@ function renderMyActivities() {
   const list = document.getElementById('myActivitiesList');
   if (score) score.textContent = total.toLocaleString('ar');
   if (count) count.textContent = log.length.toLocaleString('ar');
+  const breakdown = document.getElementById('myActivitiesBreakdown');
+  if (breakdown) {
+    const groups = [
+      { id: 'quran-complete-surah-', title: 'إكمال القرآن', icon: 'fa-book-quran' },
+      { id: 'quiz-', title: 'المسابقات', icon: 'fa-brain' },
+      { id: 'azkar-', title: 'الأذكار', icon: 'fa-hands-praying' },
+      { id: 'deed-', title: 'الأعمال اليومية', icon: 'fa-list-check' }
+    ];
+    const totals = groups.map(group => ({
+      ...group,
+      points: log.reduce((sum, item) => {
+        const key = String(item.key || '');
+        const belongs = group.id === 'azkar-'
+          ? key.startsWith('azkar-')
+          : key.startsWith(group.id);
+        return sum + (belongs ? (Number(item.points) || 0) : 0);
+      }, 0)
+    }));
+    breakdown.innerHTML = totals.map(group =>
+      `<div class="my-activity-breakdown-item"><i class="fas ${group.icon}"></i><span>${group.title}</span><strong>${group.points.toLocaleString('ar')}</strong></div>`
+    ).join('');
+  }
   if (!list) return;
   if (!log.length) {
     list.innerHTML = '<div class="my-activity-empty"><i class="fas fa-seedling"></i><strong>لسه ما سجلنا أعمال</strong><span>لما تكمل مهمة أو ذكراً، رح يظهر هون سجل نشاطك.</span></div>';
