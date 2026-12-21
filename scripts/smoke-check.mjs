@@ -38,6 +38,10 @@ assert.ok(app.includes('file.size > 25 * 1024 * 1024'), 'Backup import must reje
 assert.ok(app.includes('seenSurahNumbers'), 'Backup import must reject duplicate Surahs');
 assert.ok(app.includes('previousStorage'), 'Backup restore must preserve local storage if a write fails');
 assert.ok(app.includes('cached.date === dateKey'), 'Prayer cache must be limited to the current local date');
+assert.ok(!app.includes("Fajr: '05:37'"), 'Do not show hard-coded prayer times as current timings');
+assert.ok(app.includes('quizQuestionTitle') && app.includes('quizResultTitle'), 'Quiz must move keyboard focus to question and result headings');
+assert.ok(app.includes('aria-live="polite"'), 'Quiz feedback must be announced to assistive technology');
+assert.ok(app.includes('state.prayerTimes = null;'), 'Missing offline prayer cache must not leave stale timings active');
 assert.ok(app.includes('Math.abs(Number(cached.lat) - lat) < 0.001'), 'Prayer cache must match the saved location');
 assert.ok(app.includes("window.addEventListener('online', () => fetchPrayerTimes())"), 'Prayer times must refresh when connectivity returns');
 assert.ok(app.includes('escapeActivityText(a.translation)'), 'Quran translations must be escaped before HTML rendering');
