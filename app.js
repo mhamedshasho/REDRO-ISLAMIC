@@ -629,7 +629,11 @@ function renderSurahList(filter = '') {
   });
 }
 
+let quranLoadRequest = 0;
+
 async function loadSurah(num, name) {
+  const requestId = ++quranLoadRequest;
+  stopAudio();
   recordMyActivity(`quran-surah-${num}`, `قراءة سورة ${name}`, 'فتح السورة في المصحف');
   state.currentSurah = num;
   state.showTranslation = false;
@@ -644,6 +648,7 @@ async function loadSurah(num, name) {
   try {
     const cached = window.RedroOffline ? await RedroOffline.getSurah(num).catch(() => null) : null;
     if (cached && cached.ayahs) {
+      if (requestId !== quranLoadRequest) return;
       state.currentAyahs = cached.ayahs;
       renderAyahs();
       return;
@@ -655,6 +660,7 @@ async function loadSurah(num, name) {
     ]);
     const arData = await arRes.json();
     const enData = await enRes.json();
+    if (requestId !== quranLoadRequest) return;
 
     if (arData.code === 200) {
       state.currentAyahs = surahAyahsFromApi(arData, enData);
@@ -664,8 +670,16 @@ async function loadSurah(num, name) {
       container.innerHTML = '<p>تعذر تحميل السورة</p>';
     }
   } catch (e) {
+    if (requestId !== quranLoadRequest) return;
     container.innerHTML = '<p>خطأ في الاتصال. تحقق من الإنترنت.</p>';
   }
+}
+
+function navigateSurah(offset) {
+  const targetNumber = Number(state.currentSurah) + offset;
+  if (targetNumber < 1 || targetNumber > 114) return;
+  const target = SURAH_NAMES.find(surah => surah.number === targetNumber);
+  if (target) loadSurah(target.number, target.name);
 }
 
 function renderAyahs() {
@@ -684,6 +698,14 @@ function renderAyahs() {
   // Closing devotional phrase is displayed separately and is never part of an ayah.
   html += '<div class="quran-closing" aria-label="ختام التلاوة">صدق الله العظيم</div>';
   container.innerHTML = html;
+  const previousButton = document.getElementById('quranPrevSurah');
+  const nextButton = document.getElementById('quranNextSurah');
+  const positionLabel = document.getElementById('quranSurahPosition');
+  if (previousButton) previousButton.disabled = num <= 1;
+  if (nextButton) nextButton.disabled = num >= 114;
+  if (positionLabel) positionLabel.textContent = `السورة ${num} من 114`;
+  const navigation = document.getElementById('quranSurahNavigation');
+  if (navigation) navigation.classList.remove('hidden');
   container.querySelectorAll('.ayah').forEach((element, index) => {
     element.onclick = () => {
       stopAudio();
@@ -1290,6 +1312,8 @@ function init() {
   });
 
   $('#backToSurahs').onclick = () => {
+    quranLoadRequest++;
+    stopAudio();
     $('#ayahView').classList.add('hidden');
     $('#surahList').classList.remove('hidden');
   };
@@ -1344,10 +1368,17 @@ function init() {
   $('#calcZakat').onclick = calcZakat;
 
   // Quran controls
+  $('#quranPrevSurah')?.addEventListener('click', () => navigateSurah(-1));
+  $('#quranNextSurah')?.addEventListener('click', () => navigateSurah(1));
   $('#playAudio')?.addEventListener('click', playSurahAudio);
   $('#stopAudio')?.addEventListener('click', stopAudio);
   $('#toggleTranslation')?.addEventListener('click', () => {
     state.showTranslation = !state.showTranslation;
+    const button = $('#toggleTranslation');
+    button.setAttribute('aria-pressed', String(state.showTranslation));
+    button.innerHTML = state.showTranslation
+      ? '<i class="fas fa-language"></i> إخفاء الإنجليزية'
+      : '<i class="fas fa-language"></i> ترجمة إنجليزية';
     renderAyahs();
   });
   $('#showTafsir')?.addEventListener('click', showTafsir);
