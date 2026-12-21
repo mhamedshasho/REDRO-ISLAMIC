@@ -2233,3 +2233,30 @@ button { touch-action: manipulation; }
 .my-activity-empty { display:flex; flex-direction:column; align-items:center; gap:9px; padding:32px 16px; text-align:center; background:var(--card); border-radius:16px; color:var(--text-muted); }
 .my-activity-empty i { font-size:1.8rem; color:var(--primary); }
 .my-activity-empty strong { color:var(--text); }
+
+
+/* Redro reader refinements: clearer navigation and mobile-safe reading */
+.azkar-reading-active .azkar-list-view { min-height: calc(100dvh - 74px); }
+.azkar-reader-card { padding: 12px 12px 18px; gap: 10px; }
+.azkar-reader-progress { width: 100%; display:flex; justify-content:space-between; align-items:center; padding: 0 4px; color: var(--text-muted); font-weight:700; }
+.azkar-reader-progress-track { height: 6px; width: calc(100% - 8px); margin: 0 4px 8px; overflow:hidden; border-radius:99px; background:#e8ecef; }
+.azkar-reader-progress-track span { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,var(--primary),var(--accent)); transition:width .2s ease; }
+.azkar-reader-card .azkar-text { width:100%; margin:8px 0 14px; padding:clamp(16px,4vw,28px) clamp(10px,3vw,20px); border-radius:18px; background:#fbfcfd; border:1px solid #edf0f2; font-size:clamp(1.25rem,5vw,1.8rem); line-height:2.05; overflow-wrap:anywhere; }
+.azkar-reader-actions { grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; padding:14px 0 4px; }
+.reader-action { min-width:0; min-height:72px; justify-content:center; border-radius:14px; background:#f4f6f8; padding:8px 3px; }
+.reader-action.primary { background:var(--primary); color:#fff; }
+.reader-action:disabled { opacity:.35; cursor:not-allowed; }
+.reader-action i { font-size:1.05rem; }
+.azkar-items { touch-action:pan-y; overscroll-behavior-x:contain; }
+.azkar-swipe-hint { line-height:1.7; padding:9px 12px; border-radius:12px; background:rgba(220,38,38,.07); }
+.ayahs-container { overflow-wrap:anywhere; }
+.ayah { line-height:2.25; padding:12px 10px; }
+.bismillah { text-align:center; font-family:'Amiri Quran','Amiri',serif; font-size:clamp(1.45rem,5vw,2rem); line-height:2; padding:16px 8px; margin:4px 0 14px; border-bottom:1px solid rgba(148,163,184,.25); }
+@media (max-width:380px) {
+  .azkar-count-area { grid-template-columns:minmax(0,1fr) 92px minmax(0,1fr); gap:4px; }
+  .reader-count-btn { width:88px; height:88px; font-size:1.75rem; }
+  .azkar-total,.azkar-repeat { font-size:.72rem; }
+  .azkar-total strong,.azkar-repeat strong { font-size:1.2rem; }
+  .azkar-reader-actions { gap:5px; }
+  .reader-action { font-size:.7rem; }
+}
