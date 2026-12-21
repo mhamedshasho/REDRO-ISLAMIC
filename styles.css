@@ -2311,3 +2311,20 @@ button { touch-action: manipulation; }
 .ayah-number { flex-shrink:0; }
 .quran-closing { color:var(--primary); }
 [data-theme="dark"] .azkar-reader-card .azkar-text { background:rgba(255,255,255,.035); }
+
+
+/* Mobile viewport and navigation polish */
+html { min-height:100%; }
+body { min-height:100dvh; }
+.top-header { padding-top:calc(12px + env(safe-area-inset-top)); }
+.main-content { min-height:calc(100dvh - 60px); padding-bottom:calc(92px + env(safe-area-inset-bottom)); }
+.bottom-nav { background:var(--card); border-top-color:rgba(148,163,184,.22); }
+.nav-item { color:var(--text-muted); min-width:0; flex:1; padding-inline:4px; }
+.nav-item.active { color:var(--primary); }
+[data-theme="dark"] .bottom-nav { box-shadow:0 -4px 20px rgba(0,0,0,.32); }
+@media(max-width:360px) {
+  .nav-item { font-size:.64rem; }
+  .nav-item i { font-size:1.12rem; }
+  .top-header { padding-inline:10px; }
+  .app-title { font-size:1rem; }
+}
