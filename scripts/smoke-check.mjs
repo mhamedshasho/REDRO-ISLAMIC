@@ -52,6 +52,7 @@ assert.ok(offlineData.includes('store.clear()') && offlineData.includes('store.p
 assert.ok(app.includes('RedroOffline.replaceSurahs(backup.surahs)'), 'Backup import must use atomic Quran batch writes when available');
 assert.ok(app.includes('quran-arabic-response-invalid'), 'Offline Quran downloads must reject malformed Arabic API payloads');
 assert.ok(app.includes('quran-translation-count-mismatch'), 'Offline Quran downloads must reject mismatched translation counts');
+assert.ok(app.includes('let enData = null;') && app.includes('catch (_) {\n          enData = null;'), 'An unreadable optional translation response must not block Arabic Quran storage');
 assert.ok(app.includes('quran-surah-number-mismatch'), 'Offline Quran downloads must reject a response for the wrong Surah');
 assert.ok(app.includes('const savedSurahs = await RedroOffline.getAllSurahs();'), 'Offline Quran downloads must inspect already saved Surahs before requesting data');
 assert.ok(app.includes('if (savedNumbers.has(num)) continue;'), 'Offline Quran downloads must skip Surahs already stored locally');
