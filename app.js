@@ -291,8 +291,26 @@ function $$(sel) { return document.querySelectorAll(sel); }
 const MY_ACTIVITY_KEY = 'redro_my_activity_log_v1';
 function getMyActivityLog() {
   try {
-    const value = JSON.parse(localStorage.getItem(MY_ACTIVITY_KEY) || '[]');
-    return Array.isArray(value) ? value : [];
+    let value = JSON.parse(localStorage.getItem(MY_ACTIVITY_KEY) || '[]');
+    if (!Array.isArray(value)) return [];
+    if (localStorage.getItem('redro_activity_scoring_v2') !== '1') {
+      // Remove old "opened Surah" awards and replace randomized legacy values
+      // with the current fixed values without deleting the user's activity history.
+      value = value
+        .filter(item => !String(item.key || '').startsWith('quran-surah-'))
+        .map(item => {
+          const key = String(item.key || '');
+          let points = 0;
+          if (key.startsWith('deed-')) points = 2;
+          else if (key.startsWith('azkar-category-')) points = 5;
+          else if (key.startsWith('azkar-')) points = 1;
+          else points = Math.max(0, Math.min(200, Math.floor(Number(item.points) || 0)));
+          return { ...item, points };
+        });
+      localStorage.setItem(MY_ACTIVITY_KEY, JSON.stringify(value));
+      localStorage.setItem('redro_activity_scoring_v2', '1');
+    }
+    return value;
   } catch (_) { return []; }
 }
 function recordMyActivity(key, title, detail, points = 1, options = {}) {
