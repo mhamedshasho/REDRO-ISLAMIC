@@ -141,6 +141,7 @@
           </div>
           <div id="audioStatus" class="audio-status hidden">جاري التشغيل...</div>
           <div class="ayahs-container" id="ayahsContainer" aria-live="polite"></div>
+          <button type="button" id="finishSurahReading" class="finish-surah-reading hidden" disabled><i class="fas fa-lock"></i> تابع القراءة حتى نهاية السورة</button>
           <div id="quranSurahNavigation" class="quran-surah-navigation hidden" dir="rtl">
             <button type="button" id="quranPrevSurah" class="quran-surah-nav-btn"><i class="fas fa-chevron-right"></i><span>السورة السابقة</span></button>
             <span id="quranSurahPosition" class="quran-surah-position">السورة 1 من 114</span>
@@ -326,6 +327,15 @@
         <div id="myActivitiesList" class="my-activities-list"></div>
       </section>
 
+
+      <section id="quiz" class="section">
+        <div class="section-header">
+          <button class="back-btn" data-back="home"><i class="fas fa-arrow-right"></i></button>
+          <h2>تحدي المعلومات</h2>
+        </div>
+        <div id="quizContent" class="quiz-content"></div>
+      </section>
+
       <!-- RAMADAN SECTION -->
       <section id="ramadan" class="section">
         <div class="section-header">
@@ -405,6 +415,7 @@
           <button class="more-item" data-section="qibla"><i class="fas fa-compass"></i> القبلة</button>
           <button class="more-item" data-section="zakat"><i class="fas fa-calculator"></i> حاسبة الزكاة</button>
           <button class="more-item" data-section="deeds"><i class="fas fa-list-check"></i> عمل اليوم</button>\n          <button class="more-item" data-section="my-activities"><i class="fas fa-chart-line"></i> أعمالي</button>
+          <button class="more-item" data-section="quiz"><i class="fas fa-brain"></i> تحدي المعلومات</button>
           <button class="more-item" data-section="ramadan"><i class="fas fa-moon"></i> رمضان</button>
           <button class="more-item" data-section="kunuz"><i class="fas fa-gem"></i> كنوز</button>
           <button class="more-item" id="settingsBtn"><i class="fas fa-sliders"></i> الإعدادات</button>
