@@ -1,0 +1,30 @@
+/* Quran typography resilience layer.
+   Keep the source Uthmani text untouched; improve font fallback and shaping only. */
+.ayahs-container {
+  font-family: "Amiri Quran", "KFGQPC Uthmanic Script HAFS",
+    "Noto Naskh Arabic", "Amiri", "Noto Sans Arabic", serif !important;
+  font-variant-ligatures: normal;
+  font-feature-settings: "ccmp" 1, "mark" 1, "mkmk" 1, "rlig" 1;
+  direction: rtl;
+  unicode-bidi: plaintext;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+.ayahs-container .ayah,
+.ayahs-container .bismillah {
+  font-family: inherit !important;
+  direction: rtl;
+  unicode-bidi: isolate;
+  line-height: 2.45;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  white-space: normal;
+  font-kerning: normal;
+}
+.ayahs-container .ayah-number {
+  font-family: "Cairo", "Noto Sans Arabic", sans-serif;
+  unicode-bidi: isolate;
+}
+@media (max-width: 360px) {
+  .ayahs-container { font-size: 1.2rem; line-height: 2.35; }
+}
