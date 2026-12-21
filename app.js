@@ -2097,6 +2097,7 @@ function setupSettingsUI() {
 }
 setupSettingsUI();
 applyTheme();
+window.addEventListener('online', () => fetchPrayerTimes());
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && state.settings?.notifications && state.prayerTimes) schedulePrayerNotifications();
 });
