@@ -2286,3 +2286,28 @@ button { touch-action: manipulation; }
   .quran-surah-navigation { gap:4px; padding:7px; }
   .quran-surah-position { font-size:.65rem; }
 }
+
+
+/* Final reader polish: persistent controls and theme-aware surfaces */
+.azkar-reader-card { background:var(--card); color:var(--text); }
+.azkar-reader-card .azkar-text { color:var(--text); background:rgba(148,163,184,.07); border-color:rgba(148,163,184,.18); }
+.azkar-reader-card .azkar-evidence { color:var(--text-muted); }
+.azkar-count-area { border-top-color:rgba(148,163,184,.22); }
+.azkar-total strong,.azkar-repeat strong { color:var(--text); }
+.azkar-reader-actions {
+  position:sticky;
+  bottom:calc(8px + env(safe-area-inset-bottom));
+  z-index:6;
+  margin:12px 0 0;
+  padding:10px;
+  border:1px solid rgba(148,163,184,.2);
+  border-radius:16px;
+  background:var(--card);
+  box-shadow:0 8px 26px rgba(0,0,0,.12);
+}
+.reader-action { color:var(--text); }
+.reader-action.primary { color:#fff; }
+.ayah { border-bottom-color:rgba(148,163,184,.22); }
+.ayah-number { flex-shrink:0; }
+.quran-closing { color:var(--primary); }
+[data-theme="dark"] .azkar-reader-card .azkar-text { background:rgba(255,255,255,.035); }
