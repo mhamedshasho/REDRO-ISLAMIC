@@ -323,6 +323,30 @@ function recordMyActivity(key, title, detail, points = 1, options = {}) {
   localStorage.setItem(MY_ACTIVITY_KEY, JSON.stringify(log.slice(0, 1500)));
   return true;
 }
+function recordQuranAyahRepeat(surahNumber, ayahNumber, surahName) {
+  const today = new Date().toLocaleDateString('en-CA');
+  const key = `quran-ayah-repeat-${surahNumber}-${ayahNumber}`;
+  const eventKey = `${today}:${key}`;
+  const log = getMyActivityLog();
+  const existing = log.find(item => item.eventKey === eventKey);
+  if (existing) {
+    existing.points = (Number(existing.points) || 0) + 1;
+    const count = existing.points;
+    existing.title = `تكرار قراءة آية من سورة ${surahName}`;
+    existing.detail = `الآية رقم ${ayahNumber} · ${count} مرات اليوم`;
+    existing.lastUpdatedAt = new Date().toISOString();
+    localStorage.setItem(MY_ACTIVITY_KEY, JSON.stringify(log));
+    return count;
+  }
+  log.unshift({
+    id: (window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`),
+    eventKey, key, title: `تكرار قراءة آية من سورة ${surahName}`,
+    detail: `الآية رقم ${ayahNumber} · قراءة مسجلة اليوم`,
+    points: 1, createdAt: new Date().toISOString(), date: today
+  });
+  localStorage.setItem(MY_ACTIVITY_KEY, JSON.stringify(log.slice(0, 1500)));
+  return 1;
+}
 function renderMyActivities() {
   const log = getMyActivityLog();
   const total = log.reduce((sum, item) => sum + (Number(item.points) || 0), 0);
@@ -990,15 +1014,11 @@ function renderAyahs() {
       const ayahNumber = Number(button.dataset.ayahRepeat);
       const surah = SURAH_NAMES.find(item => item.number === Number(state.currentSurah));
       const title = surah ? surah.name : `رقم ${state.currentSurah}`;
-      const uniqueKey = `quran-ayah-repeat-${state.currentSurah}-${ayahNumber}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-      const saved = recordMyActivity(uniqueKey, `تكرار قراءة آية من سورة ${title}`, `الآية رقم ${ayahNumber} · تسجيل قراءة جديد`, 1);
-      if (saved) {
-        const previous = Number(button.dataset.repeatCount || 0) + 1;
-        button.dataset.repeatCount = String(previous);
-        button.innerHTML = `قرأت الآية <span>+1</span> <small>×${previous}</small>`;
-        button.setAttribute('aria-label', `تم تسجيل قراءة الآية ${ayahNumber} عدد ${previous} مرات في هذه الجلسة`);
-        if (typeof renderMyActivities === 'function') renderMyActivities();
-      }
+      const previous = recordQuranAyahRepeat(state.currentSurah, ayahNumber, title);
+      button.dataset.repeatCount = String(previous);
+      button.innerHTML = `قرأت الآية <span>+1</span> <small>×${previous}</small>`;
+      button.setAttribute('aria-label', `تم تسجيل قراءة الآية ${ayahNumber} عدد ${previous} مرات اليوم`);
+      if (typeof renderMyActivities === 'function') renderMyActivities();
     };
   });
   container.querySelectorAll('.ayah').forEach((element, index) => {
