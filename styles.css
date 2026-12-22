@@ -2487,3 +2487,31 @@ body { min-height:100dvh; }
 }
 .quiz-question h3:focus, .quiz-result h3:focus { outline: none; }
 .quiz-explanation { scroll-margin-bottom: 90px; }
+
+
+/* Quran page completion and activity reports */
+.quran-page-completion { display:grid; gap:9px; margin:16px 0 22px; padding:16px; }
+.quran-page-completion h3 { display:flex; align-items:center; gap:8px; margin:0; font-size:1rem; }
+.quran-page-completion h3 i { color:var(--primary); }
+.quran-page-completion > p { margin:0; color:var(--text-muted); font-size:.78rem; line-height:1.8; }
+.quran-page-completion label { font-size:.78rem; font-weight:700; }
+.quran-page-completion-controls { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; }
+.quran-page-completion-controls input { min-width:0; width:100%; min-height:46px; padding:9px 12px; border:1px solid var(--border); border-radius:12px; background:var(--bg); color:var(--text); font:700 .95rem 'Cairo',sans-serif; }
+.quran-page-completion-controls button { min-height:46px; padding:9px 13px; border:0; border-radius:12px; background:var(--primary); color:#fff; font:800 .82rem 'Cairo',sans-serif; white-space:nowrap; }
+.quran-page-completion-controls button:disabled { opacity:.55; }
+.quran-page-completion-status { min-height:1.3em; color:var(--text-muted); font-size:.75rem; }
+.my-activities-report { display:grid; gap:12px; margin:14px 0 20px; padding:16px; }
+.my-activities-report-heading { display:flex; justify-content:space-between; align-items:end; gap:12px; }
+.my-activities-report-heading h3 { margin:0 0 3px; font-size:.98rem; }
+.my-activities-report-heading p { margin:0; color:var(--text-muted); font-size:.74rem; }
+.my-activities-report-heading label { color:var(--text-muted); font-size:.72rem; white-space:nowrap; }
+#myActivitiesPeriod { width:100%; min-height:44px; padding:8px 12px; border:1px solid var(--border); border-radius:12px; background:var(--bg); color:var(--text); font:700 .84rem 'Cairo',sans-serif; }
+.my-activities-report-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.my-activities-report-stat { display:grid; gap:4px; min-width:0; padding:12px 9px; border:1px solid rgba(148,163,184,.16); border-radius:13px; background:var(--bg); text-align:center; }
+.my-activities-report-stat strong { color:var(--primary); font-size:1.15rem; line-height:1.3; }
+.my-activities-report-stat span { color:var(--text-muted); font-size:.68rem; }
+@media(max-width:380px) {
+  .quran-page-completion-controls { grid-template-columns:1fr; }
+  .my-activities-report-summary { grid-template-columns:1fr; }
+  .my-activities-report-stat { grid-template-columns:1fr auto; align-items:center; text-align:right; }
+}
