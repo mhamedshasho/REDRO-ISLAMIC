@@ -1,5 +1,5 @@
 const CACHE_NAME = 'redro-islamic-v11';
-const REMOTE_SITE_BASE = 'https://redro-islamic-git-feat-family-competition-451228-aleppo-center.vercel.app';
+const REMOTE_SITE_BASE = 'https://redro-islamic-aleppo-center.vercel.app';
 const ASSETS = [
   './',
   './index.html',
