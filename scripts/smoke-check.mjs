@@ -111,6 +111,8 @@ assert.ok(accessibilityCss.includes('forced-colors: active'), 'Focus indicators 
 assert.ok(accessibilityCss.includes('prefers-reduced-motion: reduce'), 'The interface must respect reduced-motion preferences');
 assert.ok(accessibilityCss.includes('grid-template-columns: repeat(4'), 'Wider screens must use the expanded quick-action grid');
 assert.ok(packageJson.scripts.build.includes('quiz/questions.json'), 'Build must package the offline quiz bank');
+assert.ok(packageJson.scripts.build.includes('cp -R assets www/assets'), 'Website build must publish the complete app asset directory');
+assert.ok(serviceWorker.includes("'./assets/logo-square-192.png'"), 'Service worker must precache the app icon assets');
 assert.ok(serviceWorker.includes("'./quran-typography.css'"), 'Service worker must precache Quran typography');
 assert.ok(serviceWorker.includes("'./accessibility-responsive.css'"), 'Service worker must precache accessibility and responsive styles');
 assert.ok(serviceWorker.includes("'./quiz/questions.json'"), 'Service worker must precache quiz questions');
