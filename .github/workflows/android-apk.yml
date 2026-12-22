@@ -11,7 +11,6 @@ permissions:
 env:
   JAVA_VERSION: '21'
   ANDROID_API: '34'
-  REDRO_SERVER_URL: ${{ vars.REDRO_SERVER_URL }}
 
 jobs:
   build-apk:
