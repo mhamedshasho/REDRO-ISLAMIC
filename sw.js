@@ -64,8 +64,8 @@ self.addEventListener('fetch', (event) => {
   // arbitrary external content under its own origin cache.
   if (url.origin !== self.location.origin) return;
 
-  // Network-first ensures a website deployment reaches installed users
-  // on the next request while retaining a cached offline fallback.
+  // Network-first keeps browser/PWA users current after a website deployment
+  // while retaining a cached offline fallback. This does not update APK assets.
   event.respondWith(
     fetch(request).then((response) => {
       if (response.ok && response.type === 'basic') {
