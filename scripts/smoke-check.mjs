@@ -15,11 +15,12 @@ const questions = questionsPayload.questions;
 const syntax = spawnSync(process.execPath, ['--check', 'app.js'], { encoding: 'utf8' });
 assert.equal(syntax.status, 0, syntax.stderr || 'app.js syntax check failed');
 
-assert.ok(capacitorConfig.includes('process.env.REDRO_SERVER_URL'), 'Android shell must support an optional hosted web runtime');
-assert.ok(capacitorConfig.includes("parsedUrl.protocol !== 'https:'"), 'Hosted runtime must reject non-HTTPS URLs');
-assert.ok(capacitorConfig.includes("...(remoteServerUrl ? { url: remoteServerUrl } : {})"), 'Local bundled web assets must remain the fallback when no hosted URL is configured');
-assert.ok(developmentGuide.includes('Update architecture: thin Android shell + hosted web app'), 'Hosted update architecture must be documented');
-assert.ok(developmentGuide.includes('Important deployment gate'), 'Hosted mode must not be enabled before a verified production origin exists');
+assert.ok(capacitorConfig.includes("webDir: 'www'"), 'Android must package the local web assets');
+assert.ok(capacitorConfig.includes("androidScheme: 'https'"), 'Capacitor Android must use the HTTPS local scheme');
+assert.ok(!capacitorConfig.includes('server.url') && !capacitorConfig.includes('REDRO_SERVER_URL'), 'Production Android builds must not load an unreviewed remote runtime');
+assert.ok(developmentGuide.includes('Update architecture: bundled Android shell + future hosted web delivery'), 'Bundled Android and future hosted update architecture must be documented');
+assert.ok(developmentGuide.includes('does not currently replace the web files bundled inside an already-installed Android APK'), 'Documentation must distinguish website/PWA updates from bundled Android APK updates');
+assert.ok(developmentGuide.includes('Do not create or set `REDRO_SERVER_URL`'), 'Remote runtime must remain disabled until a reviewed architecture exists');
 
 assert.ok(Array.isArray(questions), 'Quiz bank must be an array');
 assert.equal(questions.length, 24, 'Expected 24 curated quiz questions');
@@ -88,7 +89,7 @@ assert.ok(serviceWorker.includes("'./quran-typography.css'"), 'Service worker mu
 assert.ok(serviceWorker.includes("'./accessibility-responsive.css'"), 'Service worker must precache accessibility and responsive styles');
 assert.ok(serviceWorker.includes("'./quiz/questions.json'"), 'Service worker must precache quiz questions');
 assert.ok(serviceWorker.includes("const CACHE_NAME = 'redro-islamic-v9'"), 'Web deployments must advance the service worker cache version');
-assert.ok(serviceWorker.includes('// Network-first ensures a website deployment reaches installed users'), 'Same-origin assets must use network-first updates');
+assert.ok(serviceWorker.includes('// Network-first keeps browser/PWA users current after a website deployment'), 'Same-origin browser/PWA assets must use network-first updates');
 assert.ok(serviceWorker.includes("if (url.origin !== self.location.origin) return;"), 'The app must not cache arbitrary third-party responses');
 assert.ok(serviceWorker.includes("if (request.mode === 'navigate')"), 'Offline navigation must fall back to the cached app shell');
 assert.ok(serviceWorker.includes("key !== CACHE_NAME"), 'Activation must remove obsolete Redro app caches');
