@@ -15,7 +15,7 @@ permissions:
 
 env:
   JAVA_VERSION: '21'
-  ANDROID_API: '34'
+  ANDROID_API: '35'
 
 jobs:
   build-apk:
