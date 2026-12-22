@@ -36,6 +36,11 @@ for (const question of questions) {
 }
 assert.deepEqual(counts, { quran: 9, seerah: 8, azkar: 7 });
 
+assert.ok(app.includes('function normalizePersistedState()'), 'Persisted state must be normalized before rendering views');
+assert.ok(app.includes('initializeView(\'Quran list\', renderSurahList)'), 'Quran initialization must be isolated from unrelated renderer failures');
+assert.ok(app.includes('initializeView(\'adhkar categories\', renderAzkarCategories)'), 'Adhkar initialization must be isolated from unrelated renderer failures');
+assert.ok(app.includes('initializeView(\'sebha\', updateSebhaUI)'), 'Sebha initialization must be isolated from unrelated renderer failures');
+assert.ok(app.includes('Redro initialization failed:'), 'Initialization errors must be logged with the failing view name');
 assert.ok(app.includes('function recordQuranAyahRepeat('), 'Repeat-reading scoring helper is required');
 assert.ok(!app.includes("toLocaleDateString('en-CA')"), 'Activity and quiz date keys must not depend on locale formatting');
 assert.ok((app.match(/const today = localDateKey\(\);/g) || []).length >= 5, 'Activity, Quran repeat, and quiz scoring must use the shared local date key');
