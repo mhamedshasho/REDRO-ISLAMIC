@@ -23,6 +23,9 @@ assert.ok(capacitorConfig.includes("autoUpdate: 'off'"), 'OTA updates must use t
 assert.ok(html.includes("window.Capacitor.isNativePlatform()") && html.includes("document.write('<script src=\"capgo-updater.js\">") , 'Updater bridge must load only inside the native Capacitor shell');
 assert.ok(packageJson.scripts.build.includes('capgo-updater.js'), 'Build must package the updater bridge locally');
 assert.ok(app.includes('function checkForRedroWebUpdate()'), 'Android must support checking for hosted web bundle updates');
+assert.ok(app.includes('30 * 60 * 1000'), 'Android should periodically check for web-only updates');
+assert.ok(!app.includes('const shouldInstall = window.confirm('), 'Routine web-only updates must not require manual confirmation');
+assert.ok(app.includes("document.addEventListener('click', event =>"), 'Primary navigation must use resilient delegated click handling');
 assert.ok(app.includes('releases?per_page=100'), 'OTA release discovery must scan a broad release page');
 assert.ok(app.includes('updater.notifyAppReady()'), 'Updater must confirm the active bundle on every launch');
 assert.ok(app.includes('checksum') && app.includes('updater.download('), 'OTA downloads must pass the verified bundle checksum');
