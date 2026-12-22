@@ -938,22 +938,20 @@ async function loadSurah(num, name) {
       renderAyahs();
       return;
     }
-    // Fetch Arabic + English translation together
-    const [arRes, enRes] = await Promise.all([
+    // Arabic is essential; an unavailable translation must never block Quran reading.
+    const [arRes, enData] = await Promise.all([
       fetch(`https://api.alquran.cloud/v1/surah/${num}/quran-uthmani`),
       fetch(`https://api.alquran.cloud/v1/surah/${num}/en.sahih`)
+        .then(response => response.ok ? response.json() : null)
+        .catch(() => null)
     ]);
+    if (!arRes.ok) throw new Error('quran-arabic-http-' + arRes.status);
     const arData = await arRes.json();
-    const enData = await enRes.json();
     if (requestId !== quranLoadRequest) return;
 
-    if (arData.code === 200) {
-      state.currentAyahs = surahAyahsFromApi(arData, enData);
-      if (window.RedroOffline) RedroOffline.putSurah({ number: num, name: name, ayahs: state.currentAyahs, downloadedAt: Date.now() }).catch(() => {});
-      renderAyahs();
-    } else {
-      container.innerHTML = '<p>تعذر تحميل السورة</p>';
-    }
+    state.currentAyahs = surahAyahsFromApi(arData, enData);
+    if (window.RedroOffline) RedroOffline.putSurah({ number: num, name: name, ayahs: state.currentAyahs, downloadedAt: Date.now() }).catch(() => {});
+    renderAyahs();
   } catch (e) {
     if (requestId !== quranLoadRequest) return;
     container.innerHTML = '<p>خطأ في الاتصال. تحقق من الإنترنت.</p>';
