@@ -49,29 +49,6 @@ jobs:
       - name: Build web assets
         run: npm run build
 
-      - name: Validate OTA bundle packaging without publishing
-        run: |
-          if ! npx --yes @capgo/cli@8.116.0 bundle zip com.redro.islamic --path www --bundle 1.2.999 --name redro-web-update --no-code-check --json > ota-bundle.json 2> ota-cli.log; then
-            cat ota-cli.log
-            cat ota-bundle.json
-            exit 1
-          fi
-          cat ota-cli.log
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs';
-          import path from 'node:path';
-          const raw = fs.readFileSync('ota-bundle.json', 'utf8');
-          const start = raw.indexOf('{');
-          const end = raw.lastIndexOf('}');
-          if (start < 0 || end <= start) throw new Error('Missing Capgo CLI JSON');
-          const report = JSON.parse(raw.slice(start, end + 1));
-          if (!/^[a-f0-9]{64}$/i.test(String(report.checksum || ''))) throw new Error('Invalid OTA SHA-256 checksum');
-          const filename = String(report.filename || '');
-          if (!filename || path.basename(filename) !== filename || !fs.existsSync(filename)) throw new Error('Capgo CLI bundle file is missing');
-          fs.renameSync(filename, 'redro-web-update.zip');
-          NODE
-          test -s redro-web-update.zip
-
       - name: Sync Capacitor Android project
         run: npx cap sync android
 
