@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 
 const app = fs.readFileSync('app.js', 'utf8');
+const html = fs.readFileSync('index.html', 'utf8');
 const packageJson = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 const serviceWorker = fs.readFileSync('sw.js', 'utf8');
 const capacitorConfig = fs.readFileSync('capacitor.config.ts', 'utf8');
@@ -17,10 +18,17 @@ assert.equal(syntax.status, 0, syntax.stderr || 'app.js syntax check failed');
 
 assert.ok(capacitorConfig.includes("webDir: 'www'"), 'Android must package the local web assets');
 assert.ok(capacitorConfig.includes("androidScheme: 'https'"), 'Capacitor Android must use the HTTPS local scheme');
+assert.equal(packageJson.dependencies['@capgo/capacitor-updater'], '8.54.7', 'Live updates must use the Capacitor 8-compatible updater release');
+assert.ok(capacitorConfig.includes("autoUpdate: 'off'"), 'OTA updates must use the explicit manual mode');
+assert.ok(html.includes('<script src="capgo-updater.js"></script>'), 'Updater bridge must be loaded from bundled local assets');
+assert.ok(packageJson.scripts.build.includes('capgo-updater.js'), 'Build must package the updater bridge locally');
+assert.ok(app.includes('function checkForRedroWebUpdate()'), 'Android must support checking for hosted web bundle updates');
+assert.ok(app.includes('updater.notifyAppReady()'), 'Updater must confirm the active bundle on every launch');
+assert.ok(app.includes('checksum') && app.includes('updater.download('), 'OTA downloads must pass the verified bundle checksum');
 assert.ok(!capacitorConfig.includes('server.url') && !capacitorConfig.includes('REDRO_SERVER_URL'), 'Production Android builds must not load an unreviewed remote runtime');
-assert.ok(developmentGuide.includes('Update architecture: bundled Android shell + future hosted web delivery'), 'Bundled Android and future hosted update architecture must be documented');
-assert.ok(developmentGuide.includes('does not currently replace the web files bundled inside an already-installed Android APK'), 'Documentation must distinguish website/PWA updates from bundled Android APK updates');
-assert.ok(developmentGuide.includes('Do not create or set `REDRO_SERVER_URL`'), 'Remote runtime must remain disabled until a reviewed architecture exists');
+assert.ok(developmentGuide.includes('Update architecture: local Capacitor shell + verified OTA web bundles'), 'Local shell and OTA architecture must be documented');
+assert.ok(developmentGuide.includes('one baseline APK update'), 'Documentation must explain the one-time baseline APK update');
+assert.ok(developmentGuide.includes('Do not configure `server.url`'), 'Remote runtime URL must remain disabled');
 
 assert.ok(Array.isArray(questions), 'Quiz bank must be an array');
 assert.equal(questions.length, 24, 'Expected 24 curated quiz questions');
