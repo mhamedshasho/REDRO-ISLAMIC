@@ -50,7 +50,12 @@ jobs:
         env:
           OTA_VERSION: 1.2.${{ github.run_number }}
         run: |
-          npx --yes @capgo/cli@8.116.0 bundle zip com.redro.islamic --path www --bundle "$OTA_VERSION" --name redro-web-update --no-code-check --json > ota-bundle.json
+          if ! npx --yes @capgo/cli@8.116.0 bundle zip com.redro.islamic --path www --bundle "$OTA_VERSION" --name redro-web-update --no-code-check --json > ota-bundle.json 2> ota-cli.log; then
+            cat ota-cli.log
+            cat ota-bundle.json
+            exit 1
+          fi
+          cat ota-cli.log
           sed -i "s/redro-islamic-v[0-9]*/redro-islamic-ota-$OTA_VERSION/" www/sw.js
           ZIP_PATH="$(find . -maxdepth 1 -type f -name 'redro-web-update*.zip' -print -quit)"
           test -n "$ZIP_PATH"
