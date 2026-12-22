@@ -90,7 +90,7 @@ assert.ok(serviceWorker.includes("'./quiz/questions.json'"), 'Service worker mus
 
 assert.ok(app.includes("fetch(`https://api.alquran.cloud/v1/surah/${num}/en.sahih`)") && app.includes(".catch(() => null)"), 'A failed English translation request must not block Arabic Quran text');
 assert.ok(app.includes("if (!arRes.ok) throw new Error('quran-arabic-http-' + arRes.status)"), 'Arabic Quran HTTP failures must be handled explicitly');
-assert.ok(app.includes("translation: translation || ''"), 'Arabic ayahs must remain renderable without a translation');
+assert.ok(app.includes("translation: typeof translation === 'string' ? translation : ''"), 'Arabic ayahs must remain renderable without a translation');
 assert.ok(app.includes("enData.data.ayahs.length === arabicAyahs.length"), 'Mismatched translation ayah counts must be ignored rather than blocking Arabic');
 assert.ok(app.includes("translation: typeof translation === 'string' ? translation : ''"), 'Invalid individual translation entries must not block Arabic ayahs');
 
