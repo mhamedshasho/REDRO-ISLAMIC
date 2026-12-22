@@ -5,6 +5,8 @@ import { spawnSync } from 'node:child_process';
 const app = fs.readFileSync('app.js', 'utf8');
 const packageJson = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 const serviceWorker = fs.readFileSync('sw.js', 'utf8');
+const capacitorConfig = fs.readFileSync('capacitor.config.ts', 'utf8');
+const developmentGuide = fs.readFileSync('DEVELOPMENT.md', 'utf8');
 const accessibilityCss = fs.readFileSync('accessibility-responsive.css', 'utf8');
 const offlineData = fs.readFileSync('offline-data.js', 'utf8');
 const questionsPayload = JSON.parse(fs.readFileSync('quiz/questions.json', 'utf8'));
@@ -12,6 +14,12 @@ const questions = questionsPayload.questions;
 
 const syntax = spawnSync(process.execPath, ['--check', 'app.js'], { encoding: 'utf8' });
 assert.equal(syntax.status, 0, syntax.stderr || 'app.js syntax check failed');
+
+assert.ok(capacitorConfig.includes('process.env.REDRO_SERVER_URL'), 'Android shell must support an optional hosted web runtime');
+assert.ok(capacitorConfig.includes("parsedUrl.protocol !== 'https:'"), 'Hosted runtime must reject non-HTTPS URLs');
+assert.ok(capacitorConfig.includes("...(remoteServerUrl ? { url: remoteServerUrl } : {})"), 'Local bundled web assets must remain the fallback when no hosted URL is configured');
+assert.ok(developmentGuide.includes('Update architecture: thin Android shell + hosted web app'), 'Hosted update architecture must be documented');
+assert.ok(developmentGuide.includes('Important deployment gate'), 'Hosted mode must not be enabled before a verified production origin exists');
 
 assert.ok(Array.isArray(questions), 'Quiz bank must be an array');
 assert.equal(questions.length, 24, 'Expected 24 curated quiz questions');
@@ -29,7 +37,7 @@ assert.deepEqual(counts, { quran: 9, seerah: 8, azkar: 7 });
 
 assert.ok(app.includes('function recordQuranAyahRepeat('), 'Repeat-reading scoring helper is required');
 assert.ok(!app.includes("toLocaleDateString('en-CA')"), 'Activity and quiz date keys must not depend on locale formatting');
-assert.ok((app.match(/const today = localDateKey\(\);/g) || []).length >= 5, 'Activity, Quran repeat, and quiz scoring must use the shared local date key');
+assert.ok((app.match(/const today = localDateKey\\(\\);/g) || []).length >= 5, 'Activity, Quran repeat, and quiz scoring must use the shared local date key');
 assert.ok(app.includes('existing.points = (Number(existing.points) || 0) + 1;'), 'Repeat readings must accumulate points');
 assert.ok(app.includes("title: 'تكرار قراءة الآيات'"), 'Repeat-reading points must appear in activity breakdown');
 assert.ok(app.includes('function validateOfflineBackup('), 'Backup validator is required');
