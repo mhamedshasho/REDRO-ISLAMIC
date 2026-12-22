@@ -27,7 +27,7 @@ assert.ok(app.includes('updater.notifyAppReady()'), 'Updater must confirm the ac
 assert.ok(app.includes('checksum') && app.includes('updater.download('), 'OTA downloads must pass the verified bundle checksum');
 assert.ok(!capacitorConfig.includes('server.url') && !capacitorConfig.includes('REDRO_SERVER_URL'), 'Production Android builds must not load an unreviewed remote runtime');
 assert.ok(developmentGuide.includes('Update architecture: local Capacitor shell + verified OTA web bundles'), 'Local shell and OTA architecture must be documented');
-assert.ok(developmentGuide.includes('one baseline APK update'), 'Documentation must explain the one-time baseline APK update');
+assert.ok(developmentGuide.includes('one-time baseline APK update'), 'Documentation must explain the one-time baseline APK update');
 assert.ok(developmentGuide.includes('Do not configure `server.url`'), 'Remote runtime URL must remain disabled');
 
 assert.ok(Array.isArray(questions), 'Quiz bank must be an array');
