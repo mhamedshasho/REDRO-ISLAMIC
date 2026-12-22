@@ -23,6 +23,7 @@ assert.ok(capacitorConfig.includes("autoUpdate: 'off'"), 'OTA updates must use t
 assert.ok(html.includes('<script src="capgo-updater.js"></script>'), 'Updater bridge must be loaded from bundled local assets');
 assert.ok(packageJson.scripts.build.includes('capgo-updater.js'), 'Build must package the updater bridge locally');
 assert.ok(app.includes('function checkForRedroWebUpdate()'), 'Android must support checking for hosted web bundle updates');
+assert.ok(app.includes('releases?per_page=100'), 'OTA release discovery must scan a broad release page');
 assert.ok(app.includes('updater.notifyAppReady()'), 'Updater must confirm the active bundle on every launch');
 assert.ok(app.includes('checksum') && app.includes('updater.download('), 'OTA downloads must pass the verified bundle checksum');
 assert.ok(!capacitorConfig.includes('server.url') && !capacitorConfig.includes('REDRO_SERVER_URL'), 'Production Android builds must not load an unreviewed remote runtime');
@@ -109,9 +110,10 @@ assert.ok(accessibilityCss.includes('prefers-reduced-motion: reduce'), 'The inte
 assert.ok(accessibilityCss.includes('grid-template-columns: repeat(4'), 'Wider screens must use the expanded quick-action grid');
 assert.ok(packageJson.scripts.build.includes('quiz/questions.json'), 'Build must package the offline quiz bank');
 assert.ok(serviceWorker.includes("'./quran-typography.css'"), 'Service worker must precache Quran typography');
+assert.ok(serviceWorker.includes("'./capgo-updater.js'"), 'Service worker must precache the bundled updater bridge for offline web startup');
 assert.ok(serviceWorker.includes("'./accessibility-responsive.css'"), 'Service worker must precache accessibility and responsive styles');
 assert.ok(serviceWorker.includes("'./quiz/questions.json'"), 'Service worker must precache quiz questions');
-assert.ok(serviceWorker.includes("const CACHE_NAME = 'redro-islamic-v9'"), 'Web deployments must advance the service worker cache version');
+assert.ok(serviceWorker.includes("const CACHE_NAME = 'redro-islamic-v10'"), 'Web deployments must advance the service worker cache version');
 assert.ok(serviceWorker.includes('// Network-first keeps browser/PWA users current after a website deployment'), 'Same-origin browser/PWA assets must use network-first updates');
 assert.ok(serviceWorker.includes("if (url.origin !== self.location.origin) return;"), 'The app must not cache arbitrary third-party responses');
 assert.ok(serviceWorker.includes("if (request.mode === 'navigate')"), 'Offline navigation must fall back to the cached app shell');
