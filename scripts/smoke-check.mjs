@@ -71,6 +71,8 @@ assert.ok(app.includes('escapeActivityText(a.translation)'), 'Quran translations
 assert.ok(packageJson.scripts.build.includes('quran-typography.css'), 'Build must package Quran typography CSS');
 assert.ok(packageJson.scripts.build.includes('accessibility-responsive.css'), 'Build must package accessibility and responsive CSS');
 assert.ok(accessibilityCss.includes(':focus-visible'), 'Keyboard users must receive a visible focus indicator');
+assert.ok(accessibilityCss.includes('.toggle-input:focus-visible + .toggle-ui'), 'Keyboard focus must remain visible on custom settings toggles');
+assert.ok(accessibilityCss.includes('forced-colors: active'), 'Focus indicators must support high-contrast forced-colors mode');
 assert.ok(accessibilityCss.includes('prefers-reduced-motion: reduce'), 'The interface must respect reduced-motion preferences');
 assert.ok(accessibilityCss.includes('grid-template-columns: repeat(4'), 'Wider screens must use the expanded quick-action grid');
 assert.ok(packageJson.scripts.build.includes('quiz/questions.json'), 'Build must package the offline quiz bank');
