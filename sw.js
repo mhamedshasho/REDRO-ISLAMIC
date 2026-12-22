@@ -1,4 +1,4 @@
-const CACHE_NAME = 'redro-islamic-v7';
+const CACHE_NAME = 'redro-islamic-v8';
 const ASSETS = [
   './',
   './index.html',
