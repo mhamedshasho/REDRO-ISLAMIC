@@ -8,27 +8,27 @@
 - Respect reduced-motion preferences and maintain keyboard-visible focus states.
 - Treat the Android APK as a thin native shell wherever possible; deliver ordinary UI, content, and web-feature updates from the hosted web app.
 
-## Update architecture: thin Android shell + hosted web app
+## Update architecture: bundled Android shell + future hosted web delivery
 
-The Android wrapper is built with Capacitor. When the GitHub Actions repository variable `REDRO_SERVER_URL` is set to the canonical HTTPS deployment URL, Capacitor points the Android WebView at that hosted web app. If the variable is absent, builds continue to package and use the local `www/` web assets. The config rejects non-HTTPS remote URLs.
+The current production-safe Android build packages the web app from `www/` inside the Capacitor APK. This keeps the native bridge and app content on the trusted local origin. **A normal website deployment or service-worker update does not currently replace the web files bundled inside an already-installed Android APK.** Therefore, do not promise web-only updates to Android users yet.
 
-### Web-only updates (no APK required)
-- HTML, CSS, layout, responsive behavior, accessibility, and ordinary JavaScript features.
-- Quran presentation code (never alter the authoritative Quran source text), adhkar presentation, quiz content, explanatory copy, and other server-delivered content.
-- Web-side bug fixes and service-worker-managed asset updates.
+Capacitor's `server.url` setting is intended for development/live-reload workflows, not as a production remote-content switch. Do not add a production hostname to that setting or enable a `REDRO_SERVER_URL` build variable. HTTPS alone is not sufficient protection: a remote page loaded in a privileged WebView can interact with native capabilities if origin/navigation boundaries are not designed and verified correctly.
 
-Deploy these changes to the same stable HTTPS origin. The installed app loads the updated site on its next visit/reload; the service worker manages web asset caching. Keep cache versioning deliberate and retain a usable offline experience after the first successful load.
+### Intended web-only updates (future milestone)
+- HTML, CSS, layout, responsive behavior, accessibility, ordinary JavaScript features, quiz content, and explanatory copy.
+- Quran and adhkar presentation/content updates, while never altering authoritative Quran source text.
+- Web-side bug fixes and server-delivered content.
+
+Before enabling this, implement and review a production remote-content architecture that pins the canonical HTTPS origin, blocks untrusted navigation and redirects, defines a narrow native bridge/API boundary, preserves local data, and supports offline startup and rollback. Validate plugin behavior and security on physical Android devices. The service worker's network-first behavior applies to the hosted web/PWA origin; it does not by itself update the APK's bundled `www/` assets.
 
 ### Native APK updates (required)
 - Capacitor/Android plugin additions or changes, Java/Kotlin code, Android permissions/manifest changes, notification-channel behavior, native audio integration, application identity, signing configuration, or changes to the native bridge.
-- Changes to the shell that cannot be delivered safely through the hosted web runtime.
+- Until a reviewed remote-content architecture exists, changes to the web app bundled in `www/` also require a new APK for Android users.
 
-Do not force users to reinstall for routine web releases. Never silently overwrite or delete their local IndexedDB/localStorage records during web deployment. Keep backup compatibility and migrations backward-compatible.
+Do not silently overwrite or delete local IndexedDB/localStorage records during upgrades. Keep backup compatibility and migrations backward-compatible.
 
-### Important deployment gate
-The repository does not yet define a production website hostname or deployment workflow. Do not set `REDRO_SERVER_URL` until the canonical HTTPS site is deployed and verified. Add it under **Settings → Secrets and variables → Actions → Variables** (not as a secret). Then subsequent Android builds use the hosted site. A build without this variable remains a bundled-web fallback build.
-
-Remote mode requires the hosted app to keep Capacitor's native bridge compatible and to be served from the trusted canonical origin. Do not load arbitrary third-party pages inside the privileged app WebView. Validate native plugin access, offline startup, service-worker updates, and navigation restrictions on a real Android device before publishing a remote-mode APK.
+### Deployment gate
+No production website hostname or reviewed remote-content deployment workflow is configured. Keep Android builds on bundled `www/` assets. Do not create or set `REDRO_SERVER_URL`. A hosted website can still be deployed independently for browser/PWA users, but that alone does not update the installed Android package.
 
 ## Repository map
 - `index.html`: app shell, navigation, section markup, external font/icon declarations.
@@ -58,8 +58,6 @@ cd android
 ./gradlew assembleDebug
 ```
 
-For a hosted-web Android build, set `REDRO_SERVER_URL=https://your-verified-domain.example` in the build environment before running `npx cap sync android`. Do not use the example hostname literally.
-
 ## Local data and offline behavior
 Activity points, Quran completion records, preferences, and prayer-time cache remain on-device. Daily activity, Quran ayah repeat, and quiz-attempt keys use one local-calendar date formatter so they do not depend on the device locale. Quran ayah repeat points are explicit self-reports and are not proof of recitation. Offline backup export includes only known Redro storage keys and cached Quran text; import validates the file, applies a key allowlist, and rejects oversized or malformed data. Cached Quran surahs are validated before individual writes or batch restores. Batch restores replace the previous cached-surah set in one IndexedDB transaction, so the restored backup does not silently retain unrelated older surahs and a failed transaction cannot leave a partial replacement. Audio is not included in the backup.
 
@@ -75,5 +73,5 @@ Pushing to `main` starts the Android workflow. With all Android signing secrets 
 - Verify that stopping or switching Quran playback cannot be undone by a late offline-audio cache response.
 - Verify Quran loading with the English translation endpoint unavailable: Arabic Uthmani ayahs must still render, while the translation control may show no translation. Verify an Arabic endpoint failure still produces a recoverable load error.
 - Keep external API failures visible and recoverable.
-- For hosted mode, verify native plugin calls, cold start, offline relaunch, service-worker refresh, and safe navigation before publishing.
+- Before any future remote-content mode, complete a security review and verify native plugin calls, cold start, offline relaunch, service-worker refresh, redirects, and navigation boundaries on physical Android devices.
 - Update this guide and README when build or release behavior changes.
