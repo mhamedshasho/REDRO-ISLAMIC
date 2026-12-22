@@ -1,6 +1,6 @@
 ## Website-first Android delivery
 
-Android is a lightweight Capacitor WebView with a small local bootstrap shell. The installed app keeps the stable `https://localhost` origin, while its service worker fetches the actual HTML, CSS, JavaScript, images, and quiz content from the trusted hosted Redro Islamic website.
+Android is a lightweight Capacitor WebView with a small local bootstrap shell and a hosted website proxy. The installed app keeps the stable `https://localhost` origin, while its service worker fetches the actual HTML, CSS, JavaScript, images, and quiz content from the trusted hosted Redro Islamic website.
 
 - Publish website changes to the connected Vercel project; the installed APK receives them on its next reload or launch. Routine website edits do not create or require a new APK.
 - The service worker proxies only requests made by the native Capacitor origin. Browser/PWA users load the hosted website directly.
