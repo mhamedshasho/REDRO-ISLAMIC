@@ -1,4 +1,5 @@
-const CACHE_NAME = 'redro-islamic-v10';
+const CACHE_NAME = 'redro-islamic-v11';
+const REMOTE_SITE_BASE = 'https://redro-islamic-git-feat-family-competition-451228-aleppo-center.vercel.app';
 const ASSETS = [
   './',
   './index.html',
@@ -6,7 +7,6 @@ const ASSETS = [
   './quran-typography.css',
   './accessibility-responsive.css',
   './app.js',
-  './capgo-updater.js',
   './adhkar-api-data.js',
   './manifest.json',
   './legacy-polyfills.js',
@@ -38,6 +38,29 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+async function fetchRemoteSiteAsset(request) {
+  const localUrl = new URL(request.url);
+  const remoteUrl = new URL(localUrl.pathname + localUrl.search, REMOTE_SITE_BASE);
+  const headers = new Headers(request.headers);
+  headers.delete('host');
+
+  const remoteRequest = new Request(remoteUrl.href, {
+    method: 'GET',
+    headers,
+    mode: 'cors',
+    credentials: 'omit',
+    redirect: 'follow',
+    cache: 'no-store'
+  });
+
+  const response = await fetch(remoteRequest);
+  if (response.ok) {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.put(request, response.clone());
+  }
+  return response;
+}
+
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET') return;
@@ -61,12 +84,27 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Leave third-party requests to the browser. The app must not cache
-  // arbitrary external content under its own origin cache.
   if (url.origin !== self.location.origin) return;
 
-  // Network-first keeps browser/PWA users current after a website deployment
-  // while retaining a cached offline fallback. This does not update APK assets.
+  // Native Capacitor keeps the https://localhost origin so existing local
+  // storage and IndexedDB records remain available. Only its web assets are
+  // fetched from the trusted hosted site.
+  const isNativeLocalOrigin = self.location.origin === 'https://localhost';
+  if (isNativeLocalOrigin) {
+    event.respondWith(
+      fetchRemoteSiteAsset(request).catch(async () => {
+        const cached = await caches.match(request);
+        if (cached) return cached;
+        if (request.mode === 'navigate') {
+          return caches.match('./index.html');
+        }
+        return Response.error();
+      })
+    );
+    return;
+  }
+
+  // Browser/PWA users use their own hosted origin with a network-first cache.
   event.respondWith(
     fetch(request).then((response) => {
       if (response.ok && response.type === 'basic') {
@@ -77,9 +115,7 @@ self.addEventListener('fetch', (event) => {
     }).catch(async () => {
       const cached = await caches.match(request);
       if (cached) return cached;
-      if (request.mode === 'navigate') {
-        return caches.match('./index.html');
-      }
+      if (request.mode === 'navigate') return caches.match('./index.html');
       return Response.error();
     })
   );
