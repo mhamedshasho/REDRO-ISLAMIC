@@ -587,15 +587,18 @@
   <script src="legacy-polyfills.js"></script>
   <script src="offline-data.js"></script>
   <script src="adhkar-api-data.js"></script>
-  <script>
-    if (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) {
-      document.write('<script src="capgo-updater.js"></' + 'script>');
-    }
-  </script>
   <script src="app.js"></script>
   <script>
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch(console.log);
+      navigator.serviceWorker.register('./sw.js').then(function () {
+        if (!navigator.serviceWorker.controller) {
+          navigator.serviceWorker.addEventListener('controllerchange', function () {
+            window.location.reload();
+          }, { once: true });
+        }
+      }).catch(function (error) {
+        console.error('Redro offline/web update worker registration failed:', error);
+      });
     }
   </script>
 </body>
