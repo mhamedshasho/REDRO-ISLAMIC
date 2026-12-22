@@ -87,6 +87,12 @@ assert.ok(packageJson.scripts.build.includes('quiz/questions.json'), 'Build must
 assert.ok(serviceWorker.includes("'./quran-typography.css'"), 'Service worker must precache Quran typography');
 assert.ok(serviceWorker.includes("'./accessibility-responsive.css'"), 'Service worker must precache accessibility and responsive styles');
 assert.ok(serviceWorker.includes("'./quiz/questions.json'"), 'Service worker must precache quiz questions');
+assert.ok(serviceWorker.includes("const CACHE_NAME = 'redro-islamic-v9'"), 'Web deployments must advance the service worker cache version');
+assert.ok(serviceWorker.includes('// Network-first ensures a website deployment reaches installed users'), 'Same-origin assets must use network-first updates');
+assert.ok(serviceWorker.includes("if (url.origin !== self.location.origin) return;"), 'The app must not cache arbitrary third-party responses');
+assert.ok(serviceWorker.includes("if (request.mode === 'navigate')"), 'Offline navigation must fall back to the cached app shell');
+assert.ok(serviceWorker.includes("key !== CACHE_NAME"), 'Activation must remove obsolete Redro app caches');
+
 
 assert.ok(app.includes("fetch(`https://api.alquran.cloud/v1/surah/${num}/en.sahih`)") && app.includes(".catch(() => null)"), 'A failed English translation request must not block Arabic Quran text');
 assert.ok(app.includes("if (!arRes.ok) throw new Error('quran-arabic-http-' + arRes.status)"), 'Arabic Quran HTTP failures must be handled explicitly');
