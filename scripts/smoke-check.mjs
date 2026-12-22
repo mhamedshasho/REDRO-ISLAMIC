@@ -20,7 +20,7 @@ assert.ok(capacitorConfig.includes("webDir: 'www'"), 'Android must package the l
 assert.ok(capacitorConfig.includes("androidScheme: 'https'"), 'Capacitor Android must use the HTTPS local scheme');
 assert.equal(packageJson.dependencies['@capgo/capacitor-updater'], '8.54.7', 'Live updates must use the Capacitor 8-compatible updater release');
 assert.ok(capacitorConfig.includes("autoUpdate: 'off'"), 'OTA updates must use the explicit manual mode');
-assert.ok(html.includes('<script src="capgo-updater.js"></script>'), 'Updater bridge must be loaded from bundled local assets');
+assert.ok(html.includes("window.Capacitor.isNativePlatform()") && html.includes("document.write('<script src=\"capgo-updater.js\">") , 'Updater bridge must load only inside the native Capacitor shell');
 assert.ok(packageJson.scripts.build.includes('capgo-updater.js'), 'Build must package the updater bridge locally');
 assert.ok(app.includes('function checkForRedroWebUpdate()'), 'Android must support checking for hosted web bundle updates');
 assert.ok(app.includes('releases?per_page=100'), 'OTA release discovery must scan a broad release page');
