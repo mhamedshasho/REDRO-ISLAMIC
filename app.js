@@ -1779,111 +1779,6 @@ async function getLocation() {
 }
 
 // ==================== Init ====================
-// ==================== Checksum-verified local-bundle web updates ====================
-const REDRO_WEB_RELEASES_API = 'https://api.github.com/repos/mhamedshasho/REDRO-ISLAMIC/releases?per_page=100';
-const REDRO_WEB_RELEASE_TAG_PREFIX = 'redro-web-v';
-const REDRO_WEB_UPDATE_CHECK_KEY = 'redro_web_update_checked_at';
-const REDRO_WEB_BUNDLE_VERSION_KEY = 'redro_web_bundle_version';
-
-function getRedroUpdater() {
-  return window.capacitorCapacitorUpdater?.CapacitorUpdater || null;
-}
-
-function compareRedroVersions(left, right) {
-  const a = String(left || '0.0.0').split('.').map(Number);
-  const b = String(right || '0.0.0').split('.').map(Number);
-  for (let i = 0; i < 3; i++) {
-    const difference = (a[i] || 0) - (b[i] || 0);
-    if (difference !== 0) return difference;
-  }
-  return 0;
-}
-
-// Must be acknowledged on every native launch, before network requests,
-// so a failed bundle can be rolled back to the last working local bundle.
-(function acknowledgeNativeWebBundle() {
-  const updater = getRedroUpdater();
-  if (!updater || typeof updater.notifyAppReady !== 'function') return;
-  updater.notifyAppReady().then(result => {
-    const activeVersion = result?.bundle?.version;
-    if (activeVersion && activeVersion !== 'builtin') {
-      localStorage.setItem(REDRO_WEB_BUNDLE_VERSION_KEY, activeVersion);
-    }
-  }).catch(error => console.error('Redro updater readiness failed:', error));
-})();
-
-async function checkForRedroWebUpdate() {
-  if (!isNativeAndroid()) return;
-  const updater = getRedroUpdater();
-  if (!updater || typeof updater.download !== 'function' || typeof updater.set !== 'function') return;
-
-  const now = Date.now();
-  const lastCheck = Number(localStorage.getItem(REDRO_WEB_UPDATE_CHECK_KEY) || 0);
-  if (Number.isFinite(lastCheck) && now - lastCheck < 30 * 60 * 1000) return;
-
-  try {
-    const response = await fetch(REDRO_WEB_RELEASES_API, {
-      headers: { Accept: 'application/vnd.github+json' },
-      cache: 'no-store'
-    });
-    if (!response.ok) throw new Error('web-update-list-http-' + response.status);
-    const releases = await response.json();
-    if (!Array.isArray(releases)) throw new Error('web-update-list-invalid');
-
-    const candidate = releases.find(release =>
-      release &&
-      !release.draft &&
-      !release.prerelease &&
-      typeof release.tag_name === 'string' &&
-      release.tag_name.startsWith(REDRO_WEB_RELEASE_TAG_PREFIX) &&
-      Array.isArray(release.assets) &&
-      release.assets.some(asset => asset.name === 'redro-web-update.zip')
-    );
-    if (!candidate) {
-      localStorage.setItem(REDRO_WEB_UPDATE_CHECK_KEY, String(now));
-      return;
-    }
-
-    let metadata;
-    try { metadata = JSON.parse(candidate.body || '{}'); }
-    catch (_) { throw new Error('web-update-metadata-invalid'); }
-
-    const version = String(metadata.version || '');
-    const checksum = String(metadata.checksum || '').toLowerCase();
-    if (!/^\d+\.\d+\.\d+$/.test(version) || !/^[a-f0-9]{64}$/.test(checksum)) {
-      throw new Error('web-update-metadata-invalid');
-    }
-
-    const asset = candidate.assets.find(item => item.name === 'redro-web-update.zip');
-    const allowedDownloadPrefix = 'https://github.com/mhamedshasho/REDRO-ISLAMIC/releases/download/';
-    if (!asset?.browser_download_url?.startsWith(allowedDownloadPrefix)) {
-      throw new Error('web-update-download-origin-invalid');
-    }
-
-    const current = await updater.current().catch(() => null);
-    const installedVersion =
-      current?.bundle?.version ||
-      localStorage.getItem(REDRO_WEB_BUNDLE_VERSION_KEY) ||
-      '1.2.0';
-    if (compareRedroVersions(version, installedVersion) <= 0) {
-      localStorage.setItem(REDRO_WEB_UPDATE_CHECK_KEY, String(now));
-      return;
-    }
-
-    const downloaded = await updater.download({
-      version,
-      url: asset.browser_download_url,
-      checksum
-    });
-    if (!downloaded?.id) throw new Error('web-update-download-empty');
-    localStorage.setItem(REDRO_WEB_UPDATE_CHECK_KEY, String(now));
-    await updater.set({ id: downloaded.id });
-  } catch (error) {
-    console.error('Redro web update check failed:', error);
-  }
-}
-
-// ==================== Init ====================
 function init() {
   const savedLocation = localStorage.getItem('redro_location');
   if (savedLocation) { try { state.location = { ...state.location, ...JSON.parse(savedLocation) }; } catch (_) {} }
@@ -2038,7 +1933,6 @@ function init() {
     $('#loading').classList.add('hidden');
     $('#app').classList.remove('hidden');
   }, 800);
-  setTimeout(checkForRedroWebUpdate, 2500);
 }
 
 // ==================== Ramadan ====================
