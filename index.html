@@ -148,6 +148,16 @@
             <span id="quranSurahPosition" class="quran-surah-position">السورة 1 من 114</span>
             <button type="button" id="quranNextSurah" class="quran-surah-nav-btn"><span>السورة التالية</span><i class="fas fa-chevron-left"></i></button>
           </div>
+          <div class="quran-page-completion card" aria-labelledby="quranPageCompletionTitle">
+            <h3 id="quranPageCompletionTitle"><i class="fas fa-book-open"></i> إكمال صفحة من القرآن</h3>
+            <p>بعد قراءة صفحة كاملة من السورة التي اخترتها، سجّلها هنا. التسجيل ذاتي، والنقاط افتراضية للتحفيز فقط.</p>
+            <label for="quranPageNumber">رقم الصفحة في مصحف المدينة (1–604)</label>
+            <div class="quran-page-completion-controls">
+              <input id="quranPageNumber" type="number" inputmode="numeric" min="1" max="604" step="1" placeholder="مثلاً 12">
+              <button type="button" id="quranPageCompleteBtn"><i class="fas fa-check"></i> سجل الصفحة +5</button>
+            </div>
+            <p id="quranPageCompletionStatus" class="quran-page-completion-status" role="status" aria-live="polite"></p>
+          </div>
           <div id="tafsirBox" class="tafsir-box hidden"></div>
         </div>
       </section>
@@ -323,7 +333,20 @@
         <div class="my-activities-summary card">
           <span>الأعمال المسجلة</span><strong id="myActivitiesCount">0</strong>
         </div>
-        <h3 class="section-title">تفاصيل رصيدك</h3>
+        <div class="my-activities-report card">
+          <div class="my-activities-report-heading">
+            <div><h3>تقارير نشاطك</h3><p>تابع إنجازاتك وتواريخ تسجيلها.</p></div>
+            <label for="myActivitiesPeriod">الفترة</label>
+          </div>
+          <select id="myActivitiesPeriod" aria-label="الفترة الزمنية للتقرير">
+            <option value="today">اليوم</option>
+            <option value="7" selected>آخر 7 أيام</option>
+            <option value="30">آخر 30 يوماً</option>
+            <option value="all">كل السجل</option>
+          </select>
+          <div id="myActivitiesReportSummary" class="my-activities-report-summary" aria-live="polite"></div>
+        </div>
+        <h3 class="section-title">تفاصيل رصيدك في الفترة المحددة</h3>
         <div id="myActivitiesBreakdown" class="my-activities-breakdown"></div>
         <p class="my-activities-notice">النقاط افتراضية ومحددة للتنافس والتحفيز فقط، وليست مقياساً للحسنات أو الثواب عند الله. السجل محفوظ على هذا الجهاز حالياً.</p>
         <h3 class="section-title">سجل نشاطك</h3>
