@@ -19,7 +19,7 @@ The app calls `notifyAppReady()` immediately on each native launch. A newly acti
 Do not silently overwrite or delete local IndexedDB/localStorage records during upgrades. Keep backup compatibility and migrations backward-compatible. OTA bundles replace app files only; user records remain in their separate browser storage.
 
 ### Deployment gate
-The OTA integration is being prepared on the feature branch and is not active for existing installations until its baseline APK is reviewed, built, and installed. The web-update workflow is scoped to web assets and publishes versioned GitHub Releases. The Android workflow is scoped to native project/config/dependency changes. Do not configure `server.url` or `REDRO_SERVER_URL`.
+The OTA integration is being prepared on the feature branch and is not active for existing installations until the one-time baseline APK update is reviewed, built, and installed. The web-update workflow is scoped to web assets and publishes versioned GitHub Releases. The Android workflow is scoped to native project/config/dependency changes. Do not configure `server.url` or `REDRO_SERVER_URL`.
 
 ## Repository map
 - `index.html`: app shell, navigation, section markup, external font/icon declarations.
