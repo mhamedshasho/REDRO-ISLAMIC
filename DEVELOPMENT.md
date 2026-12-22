@@ -1,25 +1,19 @@
-## Update architecture: local Capacitor shell + verified OTA web bundles
+## Website-first Android delivery
 
-Android continues to load a local Capacitor asset origin. We do not set `server.url`, point a privileged WebView at a remote website, or expose the native bridge to remote pages.
+Android is a lightweight Capacitor WebView with a small local bootstrap shell. The installed app keeps the stable `https://localhost` origin, while its service worker fetches the actual HTML, CSS, JavaScript, images, and quiz content from the trusted hosted Redro Islamic website.
 
-The one-time baseline APK includes `@capgo/capacitor-updater` v8 (matched to Capacitor 8) and its local JavaScript bridge. The updater runs in manual mode and downloads versioned web bundles from public GitHub Releases. The Capgo CLI creates the required ZIP format and SHA-256 checksum; the app passes the checksum to the native updater before activation. This is integrity verification, not a claim that the release metadata is a separate cryptographic signature. Release publishing must remain restricted to trusted repository maintainers.
+- Publish website changes to the connected Vercel project; the installed APK receives them on its next reload or launch. Routine website edits do not create or require a new APK.
+- The service worker proxies only requests made by the native Capacitor origin. Browser/PWA users load the hosted website directly.
+- The hosted site sends CORS headers so the local service worker can fetch the remote files. Requests omit cookies and credentials, and the remote host is fixed in the service worker.
+- The local origin is intentional: it preserves existing `localStorage` and `IndexedDB` data, including settings, prayer records, activity progress, and cached Quran surahs. Web updates replace cached web resources, not user records.
+- The service worker uses network-first delivery and retains the last successful website assets as an offline fallback. A first installation or first launch still needs internet access to obtain the hosted website.
+- The native Capacitor bridge remains available to the trusted hosted app for Android-only functions such as local prayer notifications and location permissions. Protect the GitHub repository and Vercel deployment permissions; never load untrusted scripts or third-party app code into this WebView.
 
-The app calls `notifyAppReady()` immediately on each native launch. A newly activated bundle that fails the updater's startup readiness check can roll back to the last successful local bundle. The update flow is Android-only, checks the fixed Redro repository release endpoint, accepts only the expected release tag and GitHub asset origin, and checks for updates automatically every 30 minutes while the app is in use, then activates a verified web bundle. No APK download is needed for web-only changes. Browser/PWA users continue to receive normal same-origin service-worker updates.
+A one-time baseline APK update is required to install this bootstrap proxy for existing installations. After that, ordinary website changes deploy through Vercel without another APK. APK updates remain necessary only for Android-native changes such as Java/Kotlin, permissions, native plugins, notification/audio integration, or application identity. Do not configure `server.url`: changing the WebView origin would hide existing local user data and expose the native bridge on a different origin.
 
-### Web-only updates
-- HTML, CSS, layout, responsive behavior, accessibility, ordinary JavaScript features, quiz content, and explanatory copy.
-- Quran and adhkar presentation/content updates, while never altering authoritative Quran source text.
-- Web-side bug fixes and server-delivered content.
-- Web-only changes publish a ZIP bundle to GitHub Releases; the installed APK downloads and activates it without reinstalling the APK.
+## Deployment
 
-### Native APK updates (required)
-- Capacitor/Android plugin additions or changes, Java/Kotlin code, Android permissions/manifest changes, notification-channel behavior, native audio integration, application identity, signing configuration, or changes to the native bridge.
-- The initial OTA-enabled baseline APK is required once. Existing APK installations cannot gain the updater plugin merely from a website deployment.
-
-Do not silently overwrite or delete local IndexedDB/localStorage records during upgrades. Keep backup compatibility and migrations backward-compatible. OTA bundles replace app files only; user records remain in their separate browser storage.
-
-### Deployment gate
-The OTA integration is being prepared on the feature branch and is not active for existing installations until the one-time baseline APK update is reviewed, built, and installed. The web-update workflow is scoped to web assets and publishes versioned GitHub Releases. The Android workflow is scoped to native project/config/dependency changes. Do not configure `server.url` or `REDRO_SERVER_URL`.
+The Vercel project `redro-islamic` is linked to this repository. Vercel builds `npm run build` and publishes `www/`. The feature branch preview is used while the pull request is under review; the production alias updates from `main` after the reviewed changes are merged. Web-only GitHub Actions validate source and build output but do not publish OTA ZIP files or APKs.
 
 ## Repository map
 - `index.html`: app shell, navigation, section markup, external font/icon declarations.
