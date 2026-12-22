@@ -48,5 +48,6 @@ Pushing to `main` starts the Android workflow. With all Android signing secrets 
 - Verify dark and light themes, narrow phones, and wider screens.
 - Verify the relevant offline/cache path when changing data rendering.
 - Verify that stopping or switching Quran playback cannot be undone by a late offline-audio cache response.
+- Verify Quran loading with the English translation endpoint unavailable: Arabic Uthmani ayahs must still render, while the translation control may show no translation. Verify an Arabic endpoint failure still produces a recoverable load error.
 - Keep external API failures visible and recoverable.
 - Update this guide and README when build or release behavior changes.
