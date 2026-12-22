@@ -64,7 +64,6 @@ jobs:
           if (!/^[a-f0-9]{64}$/.test(checksum)) throw new Error('Capgo CLI did not return a valid SHA-256 checksum');
           const version = process.env.OTA_VERSION;
           fs.writeFileSync('ota-release-notes.json', JSON.stringify({ version, checksum }));
-          fs.writeFileSync('ota-asset-path.txt', process.env.ZIP_PATH || '');
           NODE
           echo "$ZIP_PATH" > ota-asset-path.txt
           cat ota-release-notes.json
