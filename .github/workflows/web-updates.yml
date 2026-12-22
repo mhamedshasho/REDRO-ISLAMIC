@@ -50,13 +50,14 @@ jobs:
         env:
           OTA_VERSION: 1.2.${{ github.run_number }}
         run: |
+          # Give each hosted bundle its own cache namespace before it is archived.
+          sed -i "s/redro-islamic-v[0-9]*/redro-islamic-ota-$OTA_VERSION/" www/sw.js
           if ! npx --yes @capgo/cli@8.116.0 bundle zip com.redro.islamic --path www --bundle "$OTA_VERSION" --name redro-web-update --no-code-check --json > ota-bundle.json 2> ota-cli.log; then
             cat ota-cli.log
             cat ota-bundle.json
             exit 1
           fi
           cat ota-cli.log
-          sed -i "s/redro-islamic-v[0-9]*/redro-islamic-ota-$OTA_VERSION/" www/sw.js
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           import path from 'node:path';
