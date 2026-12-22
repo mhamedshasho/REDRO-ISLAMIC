@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 const app = fs.readFileSync('app.js', 'utf8');
 const packageJson = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 const serviceWorker = fs.readFileSync('sw.js', 'utf8');
+const accessibilityCss = fs.readFileSync('accessibility-responsive.css', 'utf8');
 const offlineData = fs.readFileSync('offline-data.js', 'utf8');
 const questionsPayload = JSON.parse(fs.readFileSync('quiz/questions.json', 'utf8'));
 const questions = questionsPayload.questions;
@@ -68,8 +69,13 @@ assert.ok(app.includes('Math.abs(Number(cached.lat) - lat) < 0.001'), 'Prayer ca
 assert.ok(app.includes("window.addEventListener('online', () => fetchPrayerTimes())"), 'Prayer times must refresh when connectivity returns');
 assert.ok(app.includes('escapeActivityText(a.translation)'), 'Quran translations must be escaped before HTML rendering');
 assert.ok(packageJson.scripts.build.includes('quran-typography.css'), 'Build must package Quran typography CSS');
+assert.ok(packageJson.scripts.build.includes('accessibility-responsive.css'), 'Build must package accessibility and responsive CSS');
+assert.ok(accessibilityCss.includes(':focus-visible'), 'Keyboard users must receive a visible focus indicator');
+assert.ok(accessibilityCss.includes('prefers-reduced-motion: reduce'), 'The interface must respect reduced-motion preferences');
+assert.ok(accessibilityCss.includes('grid-template-columns: repeat(4'), 'Wider screens must use the expanded quick-action grid');
 assert.ok(packageJson.scripts.build.includes('quiz/questions.json'), 'Build must package the offline quiz bank');
 assert.ok(serviceWorker.includes("'./quran-typography.css'"), 'Service worker must precache Quran typography');
+assert.ok(serviceWorker.includes("'./accessibility-responsive.css'"), 'Service worker must precache accessibility and responsive styles');
 assert.ok(serviceWorker.includes("'./quiz/questions.json'"), 'Service worker must precache quiz questions');
 
 console.log('Redro Islamic smoke checks passed.');
