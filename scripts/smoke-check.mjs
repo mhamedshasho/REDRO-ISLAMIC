@@ -49,6 +49,16 @@ assert.ok(app.includes('initializeView(\'Quran list\', renderSurahList)'), 'Qura
 assert.ok(app.includes('initializeView(\'adhkar categories\', renderAzkarCategories)'), 'Adhkar initialization must be isolated from unrelated renderer failures');
 assert.ok(app.includes('initializeView(\'sebha\', updateSebhaUI)'), 'Sebha initialization must be isolated from unrelated renderer failures');
 assert.ok(app.includes('Redro initialization failed:'), 'Initialization errors must be logged with the failing view name');
+const initStart = app.indexOf('function init() {');
+const initEnd = app.indexOf('// ==================== Ramadan', initStart);
+assert.ok(initStart >= 0 && initEnd > initStart, 'Main initialization function must remain discoverable');
+const initSource = app.slice(initStart, initEnd);
+const htmlIds = new Set([...html.matchAll(/\\bid=["']([^"']+)["']/g)].map(match => match[1]));
+const requiredInitIds = [...initSource.matchAll(/\\$\\(['"]#([^'"]+)['"]\\)/g)].map(match => match[1]);
+for (const id of requiredInitIds) {
+  assert.ok(htmlIds.has(id), 'Initialization references a missing HTML element: #' + id);
+}
+
 assert.ok(app.includes('function recordQuranAyahRepeat('), 'Repeat-reading scoring helper is required');
 assert.ok(!app.includes("toLocaleDateString('en-CA')"), 'Activity and quiz date keys must not depend on locale formatting');
 assert.ok((app.match(/const today = localDateKey\(\);/g) || []).length >= 5, 'Activity, Quran repeat, and quiz scoring must use the shared local date key');
