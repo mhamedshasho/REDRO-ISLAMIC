@@ -433,6 +433,39 @@ function loadState() {
   }
 }
 
+// Repair malformed or outdated saved values in memory without deleting user data.
+function normalizePersistedState() {
+  if (!Array.isArray(state.deeds)) state.deeds = [];
+  state.deeds = DEEDS_LIST.map((_, index) => state.deeds[index] === true);
+
+  if (!state.sebha || typeof state.sebha !== 'object' || Array.isArray(state.sebha)) {
+    state.sebha = { count: 0, index: 0, target: 33 };
+  }
+  const phraseIndex = Number.isInteger(Number(state.sebha.index)) ? Number(state.sebha.index) : 0;
+  state.sebha.index = phraseIndex >= 0 && phraseIndex < SEBHA_PHRASES.length ? phraseIndex : 0;
+  const count = Number(state.sebha.count);
+  state.sebha.count = Number.isFinite(count) && count >= 0 ? Math.floor(count) : 0;
+  state.sebha.target = SEBHA_PHRASES[state.sebha.index].target;
+
+  if (!state.azkarProgress || typeof state.azkarProgress !== 'object' || Array.isArray(state.azkarProgress)) state.azkarProgress = {};
+  Object.keys(state.azkarProgress).forEach(key => {
+    const value = Number(state.azkarProgress[key]);
+    if (!Number.isFinite(value) || value < 0) delete state.azkarProgress[key];
+    else state.azkarProgress[key] = Math.floor(value);
+  });
+  if (!Array.isArray(state.favorites)) state.favorites = [];
+  if (!state.fastingDays || typeof state.fastingDays !== 'object' || Array.isArray(state.fastingDays)) state.fastingDays = {};
+  if (!state.settings || typeof state.settings !== 'object' || Array.isArray(state.settings)) state.settings = {};
+  if (!state.location || typeof state.location !== 'object') state.location = { ...DEFAULT_LOC };
+  const lat = Number(state.location.lat), lng = Number(state.location.lng);
+  state.location.lat = Number.isFinite(lat) && lat >= -90 && lat <= 90 ? lat : DEFAULT_LOC.lat;
+  state.location.lng = Number.isFinite(lng) && lng >= -180 && lng <= 180 ? lng : DEFAULT_LOC.lng;
+  if (typeof state.location.name !== 'string' || !state.location.name.trim()) state.location.name = DEFAULT_LOC.name;
+  if (!['full', 'short'].includes(state.azkarViewMode)) state.azkarViewMode = 'full';
+  const readerIndex = Number(state.azkarReaderIndex);
+  state.azkarReaderIndex = Number.isInteger(readerIndex) && readerIndex >= 0 ? readerIndex : 0;
+}
+
 function toRad(d) { return d * Math.PI / 180; }
 function toDeg(r) { return r * 180 / Math.PI; }
 
@@ -1682,7 +1715,6 @@ function renderDeeds() {
       if (state.deeds[i]) recordMyActivity(`deed-${i}`, text, 'إكمال عمل اليوم', 2);
       saveState();
       renderDeeds();
-  renderKunuzList();
       updateDailyProgress();
     };
     list.appendChild(div);
@@ -1751,13 +1783,21 @@ function init() {
   const savedLocation = localStorage.getItem('redro_location');
   if (savedLocation) { try { state.location = { ...state.location, ...JSON.parse(savedLocation) }; } catch (_) {} }
   loadState();
-  useTrustedAdhkarApiData();
-  renderSurahList();
-  renderAzkarCategories();
-  renderDeeds();
-  renderKunuzList();
-  setupQuranReciter();
-  updateSebhaUI();
+  normalizePersistedState();
+
+  // A failure in one optional renderer must never prevent the rest of the app
+  // from binding its buttons and navigation events.
+  const initializeView = (name, callback) => {
+    try { callback(); }
+    catch (error) { console.error(`Redro initialization failed: ${name}`, error); }
+  };
+  initializeView('trusted adhkar data', useTrustedAdhkarApiData);
+  initializeView('Quran list', renderSurahList);
+  initializeView('adhkar categories', renderAzkarCategories);
+  initializeView('daily deeds', renderDeeds);
+  initializeView('Kunuz list', renderKunuzList);
+  initializeView('Quran reciter', setupQuranReciter);
+  initializeView('sebha', updateSebhaUI);
 
   // Events
   $$('.nav-item').forEach(btn => {
