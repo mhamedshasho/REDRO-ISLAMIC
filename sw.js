@@ -11,7 +11,12 @@ const ASSETS = [
   './manifest.json',
   './legacy-polyfills.js',
   './offline-data.js',
-  './quiz/questions.json'
+  './quiz/questions.json',
+  './assets/logo-circle-192.png',
+  './assets/logo-circle-512.png',
+  './assets/logo-square-192.png',
+  './assets/logo-square-512.png',
+  './assets/logo-square-1024.png'
 ];
 
 self.addEventListener('install', (event) => {
