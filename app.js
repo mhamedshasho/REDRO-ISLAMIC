@@ -791,21 +791,20 @@ function surahAyahsFromApi(arData, enData) {
     throw new Error('quran-arabic-response-invalid');
   }
   const arabicAyahs = arData.data.ayahs;
-  const englishAyahs = enData && enData.code === 200 && enData.data && Array.isArray(enData.data.ayahs)
+  const englishAyahs = enData && enData.code === 200 && enData.data && Array.isArray(enData.data.ayahs) &&
+    enData.data.ayahs.length === arabicAyahs.length
     ? enData.data.ayahs
     : [];
-  if (englishAyahs.length && englishAyahs.length !== arabicAyahs.length) throw new Error('quran-translation-count-mismatch');
   return arabicAyahs.map((ayah, index) => {
     if (!ayah || ayah.numberInSurah !== index + 1 || typeof ayah.text !== 'string' || !ayah.text.trim()) {
       throw new Error('quran-arabic-ayah-invalid');
     }
     const translation = englishAyahs[index] && englishAyahs[index].text;
-    if (translation !== undefined && typeof translation !== 'string') throw new Error('quran-translation-invalid');
     return {
       numberInSurah: ayah.numberInSurah,
       number: ayah.number,
       text: ayah.text,
-      translation: translation || ''
+      translation: typeof translation === 'string' ? translation : ''
     };
   });
 }
