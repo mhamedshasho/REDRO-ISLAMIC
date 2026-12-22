@@ -1,34 +1,25 @@
-# Redro Islamic — Developer Guide
+## Update architecture: local Capacitor shell + verified OTA web bundles
 
-## Product principles
-- Arabic-first, RTL, mobile-first; preserve the Redro charcoal/black and red identity.
-- Keep prayer times, Quran text, translations, adhkar, and religious references attributable to their data sources.
-- Do not silently rewrite Quran text, normalize Quranic marks, or strip Unicode characters to hide rendering defects.
-- Preserve local-first storage for preferences and personal progress. Do not introduce accounts or cloud storage without an explicit product decision.
-- Respect reduced-motion preferences and maintain keyboard-visible focus states.
-- Keep Android WebView content bundled and trusted until a reviewed remote-content architecture is implemented; preserve local-first user data.
+Android continues to load a local Capacitor asset origin. We do not set `server.url`, point a privileged WebView at a remote website, or expose the native bridge to remote pages.
 
-## Update architecture: bundled Android shell + future hosted web delivery
+The one-time baseline APK includes `@capgo/capacitor-updater` v8 (matched to Capacitor 8) and its local JavaScript bridge. The updater runs in manual mode and downloads versioned web bundles from public GitHub Releases. The Capgo CLI creates the required ZIP format and SHA-256 checksum; the app passes the checksum to the native updater before activation. This is integrity verification, not a claim that the release metadata is a separate cryptographic signature. Release publishing must remain restricted to trusted repository maintainers.
 
-The current production-safe Android build packages the web app from `www/` inside the Capacitor APK. This keeps the native bridge and app content on the trusted local origin. **A normal website deployment or service-worker update does not currently replace the web files bundled inside an already-installed Android APK.** Therefore, do not promise web-only updates to Android users yet.
+The app calls `notifyAppReady()` immediately on each native launch. A newly activated bundle that fails the updater's startup readiness check can roll back to the last successful local bundle. The update flow is Android-only, checks the fixed Redro repository release endpoint, accepts only the expected release tag and GitHub asset origin, and asks the user before downloading/applying. Browser/PWA users continue to receive normal same-origin service-worker updates.
 
-Capacitor's `server.url` setting is intended for development/live-reload workflows, not as a production remote-content switch. Do not add a production hostname to that setting or enable a `REDRO_SERVER_URL` build variable. HTTPS alone is not sufficient protection: a remote page loaded in a privileged WebView can interact with native capabilities if origin/navigation boundaries are not designed and verified correctly.
-
-### Intended web-only updates (future milestone)
+### Web-only updates
 - HTML, CSS, layout, responsive behavior, accessibility, ordinary JavaScript features, quiz content, and explanatory copy.
 - Quran and adhkar presentation/content updates, while never altering authoritative Quran source text.
 - Web-side bug fixes and server-delivered content.
-
-Before enabling this, implement and review a production remote-content architecture that pins the canonical HTTPS origin, blocks untrusted navigation and redirects, defines a narrow native bridge/API boundary, preserves local data, and supports offline startup and rollback. Validate plugin behavior and security on physical Android devices. The service worker's network-first behavior applies to the hosted web/PWA origin; it does not by itself update the APK's bundled `www/` assets.
+- Web-only changes publish a ZIP bundle to GitHub Releases; the installed APK downloads and activates it without reinstalling the APK.
 
 ### Native APK updates (required)
 - Capacitor/Android plugin additions or changes, Java/Kotlin code, Android permissions/manifest changes, notification-channel behavior, native audio integration, application identity, signing configuration, or changes to the native bridge.
-- Until a reviewed remote-content architecture exists, changes to the web app bundled in `www/` also require a new APK for Android users.
+- The initial OTA-enabled baseline APK is required once. Existing APK installations cannot gain the updater plugin merely from a website deployment.
 
-Do not silently overwrite or delete local IndexedDB/localStorage records during upgrades. Keep backup compatibility and migrations backward-compatible.
+Do not silently overwrite or delete local IndexedDB/localStorage records during upgrades. Keep backup compatibility and migrations backward-compatible. OTA bundles replace app files only; user records remain in their separate browser storage.
 
 ### Deployment gate
-No production website hostname or reviewed remote-content deployment workflow is configured. Keep Android builds on bundled `www/` assets. Do not create or set `REDRO_SERVER_URL`. A hosted website can still be deployed independently for browser/PWA users, but that alone does not update the installed Android package.
+The OTA integration is being prepared on the feature branch and is not active for existing installations until its baseline APK is reviewed, built, and installed. The web-update workflow is scoped to web assets and publishes versioned GitHub Releases. The Android workflow is scoped to native project/config/dependency changes. Do not configure `server.url` or `REDRO_SERVER_URL`.
 
 ## Repository map
 - `index.html`: app shell, navigation, section markup, external font/icon declarations.
