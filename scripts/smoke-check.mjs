@@ -29,7 +29,7 @@ assert.ok(serviceWorker.includes('async function fetchRemoteSiteAsset(request)')
 assert.ok(serviceWorker.includes("self.location.origin === 'https://localhost'"), 'Only the native Capacitor origin may use the hosted-site proxy');
 assert.ok(serviceWorker.includes("credentials: 'omit'") && serviceWorker.includes("cache: 'no-store'"), 'Remote site requests must omit credentials and revalidate content');
 assert.ok(vercelConfig.outputDirectory === 'www', 'Vercel must publish the built web application directory');
-assert.ok(vercelConfig.headers?.some(rule => rule.headers?.some(header => header.key === 'Access-Control-Allow-Origin' && header.value === '*')), 'Hosted assets must permit the native service worker CORS fetch');
+assert.ok(vercelConfig.headers?.some(rule => rule.headers?.some(header => header.key === 'Access-Control-Allow-Origin' && header.value === 'https://localhost')), 'Hosted assets must permit the native service worker CORS fetch');
 assert.ok(developmentGuide.includes('hosted website proxy'), 'Documentation must explain the hosted website proxy architecture');
 assert.ok(developmentGuide.includes('localStorage') && developmentGuide.includes('IndexedDB'), 'Documentation must explain preservation of local user data');
 
