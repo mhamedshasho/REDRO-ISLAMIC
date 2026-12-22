@@ -1819,7 +1819,7 @@ async function checkForRedroWebUpdate() {
 
   const now = Date.now();
   const lastCheck = Number(localStorage.getItem(REDRO_WEB_UPDATE_CHECK_KEY) || 0);
-  if (Number.isFinite(lastCheck) && now - lastCheck < 6 * 60 * 60 * 1000) return;
+  if (Number.isFinite(lastCheck) && now - lastCheck < 30 * 60 * 1000) return;
 
   try {
     const response = await fetch(REDRO_WEB_RELEASES_API, {
@@ -1870,18 +1870,13 @@ async function checkForRedroWebUpdate() {
       return;
     }
 
-    localStorage.setItem(REDRO_WEB_UPDATE_CHECK_KEY, String(now));
-    const shouldInstall = window.confirm(
-      'يتوفر تحديث جديد للتطبيق (' + version + ').\nسيتم تنزيل ملفات الواجهة فقط، ولن تُحذف بياناتك أو تقدمك. هل تريد التحديث الآن؟'
-    );
-    if (!shouldInstall) return;
-
     const downloaded = await updater.download({
       version,
       url: asset.browser_download_url,
       checksum
     });
     if (!downloaded?.id) throw new Error('web-update-download-empty');
+    localStorage.setItem(REDRO_WEB_UPDATE_CHECK_KEY, String(now));
     await updater.set({ id: downloaded.id });
   } catch (error) {
     console.error('Redro web update check failed:', error);
@@ -1910,19 +1905,17 @@ function init() {
   initializeView('sebha', updateSebhaUI);
 
   // Events
-  $$('.nav-item').forEach(btn => {
-    btn.onclick = () => {
-      const sec = btn.dataset.section;
-      if (sec === 'more') {
-        $('#moreMenu').classList.remove('hidden');
-      } else {
-        showSection(sec);
-      }
-    };
-  });
-
-  $$('.action-card').forEach(btn => {
-    btn.onclick = () => showSection(btn.dataset.section);
+  // Delegate primary navigation so refreshed cards remain interactive.
+  document.addEventListener('click', event => {
+    const navButton = event.target.closest('.nav-item');
+    if (navButton) {
+      const section = navButton.dataset.section;
+      if (section === 'more') $('#moreMenu')?.classList.remove('hidden');
+      else if (section) showSection(section);
+      return;
+    }
+    const actionCard = event.target.closest('.action-card');
+    if (actionCard?.dataset.section) showSection(actionCard.dataset.section);
   });
 
   $$('.back-btn').forEach(btn => {
