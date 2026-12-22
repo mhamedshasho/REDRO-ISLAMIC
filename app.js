@@ -1779,7 +1779,7 @@ async function getLocation() {
 }
 
 // ==================== Init ====================
-// ==================== Signed local-bundle web updates ====================
+// ==================== Checksum-verified local-bundle web updates ====================
 const REDRO_WEB_RELEASES_API = 'https://api.github.com/repos/mhamedshasho/REDRO-ISLAMIC/releases?per_page=100';
 const REDRO_WEB_RELEASE_TAG_PREFIX = 'redro-web-v';
 const REDRO_WEB_UPDATE_CHECK_KEY = 'redro_web_update_checked_at';
