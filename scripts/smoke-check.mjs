@@ -80,5 +80,9 @@ assert.ok(serviceWorker.includes("'./quran-typography.css'"), 'Service worker mu
 assert.ok(serviceWorker.includes("'./accessibility-responsive.css'"), 'Service worker must precache accessibility and responsive styles');
 assert.ok(serviceWorker.includes("'./quiz/questions.json'"), 'Service worker must precache quiz questions');
 
+assert.ok(app.includes("fetch(`https://api.alquran.cloud/v1/surah/${num}/en.sahih`)") && app.includes(".catch(() => null)"), 'A failed English translation request must not block Arabic Quran text');
+assert.ok(app.includes("if (!arRes.ok) throw new Error('quran-arabic-http-' + arRes.status)"), 'Arabic Quran HTTP failures must be handled explicitly');
+assert.ok(app.includes("translation: translation || ''"), 'Arabic ayahs must remain renderable without a translation');
+
 console.log('Redro Islamic smoke checks passed.');
 console.log('Quiz bank:', questions.length, 'questions; category distribution:', counts);
