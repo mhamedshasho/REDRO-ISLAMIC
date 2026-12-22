@@ -24,7 +24,7 @@ assert.ok(!html.includes('capgo-updater.js'), 'The hosted app must not load a du
 assert.ok(html.includes("navigator.serviceWorker.addEventListener('controllerchange'"), 'The bootstrap shell must reload once the remote-site proxy controls the WebView');
 assert.ok(app.includes("document.addEventListener('click', event =>"), 'Primary navigation must use resilient delegated click handling');
 assert.ok(!capacitorConfig.includes('server.url') && !capacitorConfig.includes('REDRO_SERVER_URL'), 'The WebView must retain its local origin to preserve existing local data');
-assert.ok(serviceWorker.includes("const REMOTE_SITE_BASE = 'https://redro-islamic-git-feat-family-competition-451228-aleppo-center.vercel.app';"), 'The Android WebView must use the configured hosted website');
+assert.ok(serviceWorker.includes("const REMOTE_SITE_BASE = 'https://redro-islamic-aleppo-center.vercel.app';"), 'The Android WebView must use the configured hosted website');
 assert.ok(serviceWorker.includes('async function fetchRemoteSiteAsset(request)'), 'The service worker must proxy web assets from the hosted site');
 assert.ok(serviceWorker.includes("self.location.origin === 'https://localhost'"), 'Only the native Capacitor origin may use the hosted-site proxy');
 assert.ok(serviceWorker.includes("credentials: 'omit'") && serviceWorker.includes("cache: 'no-store'"), 'Remote site requests must omit credentials and revalidate content');
