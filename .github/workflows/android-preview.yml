@@ -38,6 +38,11 @@ jobs:
       - name: Install JavaScript dependencies
         run: npm ci
 
+      - name: Report dependency security advisories
+        run: |
+          npm audit --json > npm-audit-report.json || true
+          node -e "const r=require('./npm-audit-report.json'); const v=Object.entries(r.vulnerabilities||{}); console.log('Dependency audit summary:', JSON.stringify(r.metadata?.vulnerabilities||{})); for (const [name,item] of v) console.log(JSON.stringify({name,severity:item.severity,range:item.range,fixAvailable:item.fixAvailable,via:item.via.map(x=>typeof x==='string'?x:x.title)}));"
+
       - name: Run source and content checks
         run: npm test
 
