@@ -587,7 +587,11 @@
   <script src="legacy-polyfills.js"></script>
   <script src="offline-data.js"></script>
   <script src="adhkar-api-data.js"></script>
-  <script src="capgo-updater.js"></script>
+  <script>
+    if (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) {
+      document.write('<script src="capgo-updater.js"></' + 'script>');
+    }
+  </script>
   <script src="app.js"></script>
   <script>
     if ('serviceWorker' in navigator) {
