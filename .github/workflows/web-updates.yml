@@ -1,4 +1,4 @@
-name: Publish Redro Islamic web update
+name: Validate Redro Islamic website
 
 on:
   push:
@@ -15,17 +15,37 @@ on:
       - 'sw.js'
       - 'quiz/**'
       - 'assets/**'
+      - 'vercel.json'
+      - 'package.json'
+      - 'package-lock.json'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'styles.css'
+      - 'quran-typography.css'
+      - 'accessibility-responsive.css'
+      - 'app.js'
+      - 'offline-data.js'
+      - 'adhkar-api-data.js'
+      - 'manifest.json'
+      - 'sw.js'
+      - 'quiz/**'
+      - 'assets/**'
+      - 'vercel.json'
+      - 'package.json'
+      - 'package-lock.json'
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: redro-web-update-${{ github.ref }}
-  cancel-in-progress: false
+  group: redro-web-validation-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  publish-web-bundle:
+  validate-web:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
@@ -43,51 +63,13 @@ jobs:
       - name: Run source and content checks
         run: npm test
 
-      - name: Build web assets
+      - name: Build hosted website
         run: npm run build
 
-      - name: Create Capgo-compatible OTA bundle
-        env:
-          OTA_VERSION: 1.2.${{ github.run_number }}
+      - name: Verify deployable website output
         run: |
-          # Give each hosted bundle its own cache namespace before it is archived.
-          sed -i "s/redro-islamic-v[0-9]*/redro-islamic-ota-$OTA_VERSION/" www/sw.js
-          if ! npx --yes @capgo/cli@8.116.0 bundle zip com.redro.islamic --path www --bundle "$OTA_VERSION" --name redro-web-update --no-code-check --json > ota-bundle.json 2> ota-cli.log; then
-            cat ota-cli.log
-            cat ota-bundle.json
-            exit 1
-          fi
-          cat ota-cli.log
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs';
-          import path from 'node:path';
-          const raw = fs.readFileSync('ota-bundle.json', 'utf8');
-          const start = raw.indexOf('{');
-          const end = raw.lastIndexOf('}');
-          if (start < 0 || end <= start) throw new Error('Capgo CLI did not return JSON bundle metadata');
-          const report = JSON.parse(raw.slice(start, end + 1));
-          const checksum = String(report.checksum || '').toLowerCase();
-          if (!/^[a-f0-9]{64}$/.test(checksum)) throw new Error('Capgo CLI did not return a valid SHA-256 checksum');
-          const filename = String(report.filename || '');
-          if (!filename || path.basename(filename) !== filename || !fs.existsSync(filename)) throw new Error('Capgo CLI bundle file is missing');
-          fs.renameSync(filename, 'redro-web-update.zip');
-          const version = process.env.OTA_VERSION;
-          fs.writeFileSync('ota-release-notes.json', JSON.stringify({ version, checksum }));
-          fs.writeFileSync('ota-asset-path.txt', 'redro-web-update.zip');
-          NODE
-          ZIP_PATH="$(cat ota-asset-path.txt)"
-          test -s "$ZIP_PATH"
-          cat ota-release-notes.json
-
-      - name: Publish web bundle to GitHub Releases
-        env:
-          GH_TOKEN: ${{ github.token }}
-          OTA_VERSION: 1.2.${{ github.run_number }}
-        run: |
-          TAG="redro-web-v$OTA_VERSION"
-          ZIP_PATH="$(cat ota-asset-path.txt)"
-          test -f "$ZIP_PATH"
-          gh release create "$TAG" "$ZIP_PATH" \
-            --title "Redro Islamic Web $OTA_VERSION" \
-            --notes-file ota-release-notes.json \
-            --target "$GITHUB_SHA"
+          test -s www/index.html
+          test -s www/app.js
+          test -s www/sw.js
+          test -s www/styles.css
+          test -s www/quiz/questions.json
