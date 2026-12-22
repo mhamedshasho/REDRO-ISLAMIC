@@ -7,6 +7,16 @@ const config: CapacitorConfig = {
   bundledWebRuntime: false,
   server: {
     androidScheme: 'https'
+  },
+  plugins: {
+    CapacitorUpdater: {
+      autoUpdate: 'off',
+      version: '1.2.0',
+      autoDeleteFailed: true,
+      autoDeletePrevious: false,
+      resetWhenUpdate: false,
+      appReadyTimeout: 10000
+    }
   }
 };
 
