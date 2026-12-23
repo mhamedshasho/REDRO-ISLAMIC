@@ -295,9 +295,18 @@ async function loadLeaderboard() {
     points: scoreByUser.get(profile.id) || 0
   })).sort((a, b) => b.points - a.points || a.name.localeCompare(b.name));
 
-  host.innerHTML = rows.map((row, index) => `
+  // Competition ranking: equal scores share the same rank (1, 1, 3).
+  let previousPoints = null;
+  let previousRank = 0;
+  rows.forEach((row, index) => {
+    row.rank = row.points === previousPoints ? previousRank : index + 1;
+    previousPoints = row.points;
+    previousRank = row.rank;
+  });
+
+  host.innerHTML = rows.map((row) => `
     <div class="family-leaderboard-row">
-      <span class="family-leaderboard-rank">${index + 1}</span>
+      <span class="family-leaderboard-rank">${row.rank}</span>
       <strong>${escapeAccountText(row.name)}</strong>
       <b>${row.points.toLocaleString('ar')} نقطة</b>
     </div>
