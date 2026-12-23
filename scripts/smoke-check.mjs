@@ -213,3 +213,9 @@ assert.ok(fs.readFileSync('styles.css', 'utf8').includes('.weekly-challenges-gri
 
 
 assert.ok(familyMigration.includes('FROM PUBLIC, anonymous'), 'Family RPCs must not be executable by anonymous or PUBLIC roles');
+
+assert.ok(html.includes('id="accountVerifyEmailForm"') && html.includes('id="accountVerificationCode"'), 'Email verification must have an OTP entry form');
+assert.ok(accountModule.includes("auth.emailOtp.verifyEmail({ email, otp })"), 'Account UI must verify email OTPs');
+assert.ok(accountModule.includes("type: 'email-verification'"), 'Account UI must request email-verification OTPs');
+assert.ok(nativeNeonBridge.includes("CapacitorNeon.verifyOtp({ email, token: otp, type: 'signup' })"), 'Native verification must use the signup OTP flow');
+assert.ok(nativeNeonBridge.includes('/email-otp/send-verification-otp'), 'Native app must be able to resend verification OTPs');
