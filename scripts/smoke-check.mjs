@@ -131,3 +131,7 @@ assert.ok(app.includes("translation: typeof translation === 'string' ? translati
 
 console.log('Redro Islamic smoke checks passed.');
 console.log('Quiz bank:', questions.length, 'questions; category distribution:', counts);
+
+// Account-only scoring regression: local activity must never be treated as competition points.
+assert.match(app, /Competition history is account-only/);
+assert.match(app, /No local\/offline point accumulation/);
