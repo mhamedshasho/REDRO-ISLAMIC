@@ -23,7 +23,7 @@ BEGIN
     ALTER TABLE public.daily_score_summaries
       ADD CONSTRAINT daily_score_streak_nonnegative CHECK (current_streak >= 0 AND streak_bonus >= 0);
   END IF;
-END
+END;
 $migration$;
 
 -- Preserve all existing competition records; legacy XP starts at a neutral 1:1 conversion.
@@ -71,7 +71,7 @@ BEGIN
     RAISE EXCEPTION 'activity_date_out_of_range' USING ERRCODE = '22023';
   END IF;
 
-  -- Server-owned activity values. The client cannot choose competition points or XP.
+  -- Fixed server-owned values for activity types; quiz scores are bounded and category-weighted.
   IF p_activity_key IN ('prayer-Fajr','prayer-Dhuhr','prayer-Asr','prayer-Maghrib','prayer-Isha') THEN
     v_points := 4;
     v_xp := 8;
