@@ -15,6 +15,10 @@ A one-time baseline APK update is required to install this bootstrap proxy for e
 
 The Vercel project `redro-islamic` is linked to this repository. Vercel builds `npm run build` and publishes `www/`. The feature branch preview is used while the pull request is under review; the production alias updates from `main` after the reviewed changes are merged. Web-only GitHub Actions validate source and build output but do not publish OTA ZIP files or APKs.
 
+## Neon database migrations
+
+The dedicated Neon project uses the ordered SQL migrations in `database/migrations/`. Apply `001_family_competition.sql` once, then `002_neon_auth_family_security.sql` once, using the Neon SQL Editor while connected to the `redro_islamic` database. Migration `003_serialize_daily_score_awards.sql` is a forward-only correction for databases where migration 002 was already applied before the concurrency lock was added; it replaces only `public.record_activity` and preserves existing rows. Do not rerun migration 002 as a shortcut: it includes a one-time foreign-key constraint addition and is not intended as a repeatable migration. After applying 003, verify that `pg_get_functiondef('public.record_activity(uuid,text,integer,uuid,date)'::regprocedure)` contains `pg_advisory_xact_lock` before enabling family competition for users. Never paste database owner credentials into the browser app or repository.
+
 ## Repository map
 - `index.html`: app shell, navigation, section markup, external font/icon declarations.
 - `styles.css`: design tokens, responsive layout, themes, Quran reading typography.
@@ -23,7 +27,7 @@ The Vercel project `redro-islamic` is linked to this repository. Vercel builds `
 - `quiz/questions.json`: bundled, validated offline quiz bank.
 - `scripts/smoke-check.mjs`: source, scoring, quiz-data, and packaging smoke checks.
 - `android/`: Capacitor Android wrapper and native notification integration.
-- `.github/workflows/android-apk.yml`: Android build and GitHub Release publication.
+- `.github/workflows/android-apk.yml`: Android build and downloadable workflow artifact; it does not publish a public GitHub Release.
 
 ## Accessibility and responsive layout
 The app keeps its compact mobile layout on phones. On wider screens, the content frame expands moderately and the quick-action grid gains a fourth column. Keyboard navigation receives a visible `:focus-visible` outline, disabled controls are visually distinct, and reduced-motion preferences suppress nonessential transitions and animations. Custom settings switches also expose their focus ring on the visible switch control, including high-contrast forced-colors mode. The additive stylesheet is packaged in Android builds and precached by the service worker.
@@ -49,7 +53,7 @@ Activity points, Quran completion records, preferences, and prayer-time cache re
 The current prayer-time cache is location- and local-date-specific. If no current cache exists, the app clearly reports that current timings are unavailable instead of displaying hard-coded or stale times. The cache refreshes when connectivity returns. Concurrent requests use a freshness token and location/date snapshot, so a delayed response for an older location or day cannot replace the current timings. The service worker precaches the Quran typography stylesheet and the local quiz bank. For browser/PWA users on the hosted website, same-origin requests use network-first caching so newly deployed website files reach them on the next request, while the last successful response remains available offline. This service worker does not replace the Android APK's bundled web assets. Each service-worker release advances the app cache version and removes obsolete Redro app caches while preserving separately managed audio/interface caches. Third-party resources are not copied into the app cache. Quran text downloads resume by skipping already stored Surahs and preserve accurate partial progress after interruptions. They validate the Arabic API response, expected Surah number, and ayah order before storing each Surah; translations are attached only when the optional translation payload has a matching ayah count and valid text entries; the Arabic request is authoritative and the English translation request is optional: HTTP errors, invalid JSON, network failure, malformed translation entries, or a translation ayah-count mismatch leave translations blank without blocking valid Arabic text. An Arabic HTTP or payload failure remains a visible load error.
 
 ## Release process
-Pushing to `main` starts the Android workflow. With all Android signing secrets configured, the workflow publishes a signed APK to GitHub Releases. Without signing secrets, it publishes a prerelease debug APK. Keep the signing keystore and passwords only in GitHub Actions Secrets; never commit them. Android builds currently package local `www/` assets; do not configure a remote runtime URL.
+Pushing to `main` starts the Android workflow. The workflow builds an APK and uploads it as a GitHub Actions artifact. Signing secrets are not currently configured, so the artifact is a debug APK. It does not create or publish a GitHub Release. A public release must be prepared and approved separately after real-device testing. Keep the signing keystore and passwords only in GitHub Actions Secrets; never commit them. Android builds currently package local `www/` assets; do not configure a remote runtime URL.
 
 ## Change checklist
 - Verify Arabic shaping and Quranic marks on Android, not only desktop Chrome.
