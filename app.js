@@ -306,7 +306,7 @@ function getQuranAyahRepeatCount(surahNumber, ayahNumber) {
   const today = localDateKey();
   const key = `quran-ayah-repeat-${surahNumber}-${ayahNumber}`;
   const item = getMyActivityLog().find(entry => entry.eventKey === `${today}:${key}`);
-  return Math.max(0, Number(item?.points) || 0);
+  return Math.max(0, Number(item?.repeatCount) || 0);
 }
 function recordQuranAyahRepeat(surahNumber, ayahNumber, surahName) {
   if (!window.RedroAccount?.isAuthenticated || typeof window.RedroAccount.recordActivity !== 'function') return 0;
@@ -320,18 +320,30 @@ function recordQuranAyahRepeat(surahNumber, ayahNumber, surahName) {
   });
   return count;
 }
+function getXpLevelProgress(totalXp = 0) {
+  let remaining = Math.max(0, Math.floor(Number(totalXp) || 0));
+  let level = 1;
+  let required = 100 + 50 * level + 15 * level * level;
+  while (remaining >= required && level < 999) {
+    remaining -= required;
+    level += 1;
+    required = 100 + 50 * level + 15 * level * level;
+  }
+  return { level, current: remaining, required, percent: Math.min(100, Math.round(remaining / required * 100)) };
+}
+
 function renderMyActivities() {
   const log = getMyActivityLog();
   const periodSelect = document.getElementById('myActivitiesPeriod');
   const period = periodSelect?.value || '7';
   const todayKey = localDateKey();
-  const today = new Date(`${todayKey}T00:00:00`);
+  const today = new Date(todayKey + 'T00:00:00');
   const filteredLog = log.filter(item => {
     if (period === 'all') return true;
     if (period === 'today') return item.date === todayKey;
     const days = Number(period);
     if (!Number.isFinite(days) || days <= 0) return true;
-    const itemDate = new Date(`${item.date}T00:00:00`);
+    const itemDate = new Date(item.date + 'T00:00:00');
     if (Number.isNaN(itemDate.getTime())) return false;
     const age = Math.floor((today.getTime() - itemDate.getTime()) / 86400000);
     return age >= 0 && age < days;
@@ -343,15 +355,32 @@ function renderMyActivities() {
   if (score) score.textContent = total.toLocaleString('ar');
   if (count) count.textContent = filteredLog.length.toLocaleString('ar');
 
+  const progress = window.RedroAccount?.progress || {};
+  const xpTotal = Number(progress.totalXp) || 0;
+  const level = getXpLevelProgress(xpTotal);
+  const setText = (id, value) => {
+    const node = document.getElementById(id);
+    if (node) node.textContent = value;
+  };
+  setText('myXpTotal', xpTotal.toLocaleString('ar'));
+  setText('myXpLevel', level.level.toLocaleString('ar'));
+  setText('myXpProgress', level.current.toLocaleString('ar') + ' / ' + level.required.toLocaleString('ar') + ' XP للمستوى التالي');
+  setText('myXpStreak', (Number(progress.currentStreak) || 0).toLocaleString('ar'));
+  setText('myXpBestStreak', (Number(progress.bestStreak) || 0).toLocaleString('ar'));
+  const xpBar = document.getElementById('myXpBar');
+  if (xpBar) xpBar.style.width = level.percent + '%';
+  setText('myXpLevelCaption', level.level >= 20 ? 'متقدم' : level.level >= 10 ? 'متمرس' : level.level >= 5 ? 'مستمر' : 'بداية التقدم');
+
   const report = document.getElementById('myActivitiesReportSummary');
   if (report) {
-    const periodLabel = period === 'today' ? 'اليوم' : period === 'all' ? 'كل السجل المحمّل' : `آخر ${period} أيام`;
-    report.textContent = `${periodLabel}: ${total.toLocaleString('ar')} نقطة من ${filteredLog.length.toLocaleString('ar')} نشاطاً مسجلاً.`;
+    const periodLabel = period === 'today' ? 'اليوم' : period === 'all' ? 'كل السجل المحمّل' : 'آخر ' + period + ' أيام';
+    report.textContent = periodLabel + ': ' + total.toLocaleString('ar') + ' نقطة من ' + filteredLog.length.toLocaleString('ar') + ' نشاطاً مسجلاً.';
   }
 
   const breakdown = document.getElementById('myActivitiesBreakdown');
   if (breakdown) {
     const groups = [
+      { id: 'prayer-', title: 'الصلوات', icon: 'fa-mosque' },
       { id: 'quran-ayah-repeat-', title: 'تكرار قراءة الآيات', icon: 'fa-repeat' },
       { id: 'quran-complete-surah-', title: 'إكمال القرآن', icon: 'fa-book-quran' },
       { id: 'quiz-', title: 'المسابقات', icon: 'fa-brain' },
@@ -362,14 +391,47 @@ function renderMyActivities() {
       ...group,
       points: filteredLog.reduce((sum, item) => {
         const key = String(item.key || '');
-        const belongs = key.startsWith(group.id);
-        return sum + (belongs ? (Number(item.points) || 0) : 0);
+        return sum + (key.startsWith(group.id) ? (Number(item.points) || 0) : 0);
       }, 0)
     }));
     breakdown.innerHTML = totals.map(group =>
-      `<div class="my-activity-breakdown-item"><i class="fas ${group.icon}"></i><span>${group.title}</span><strong>${group.points.toLocaleString('ar')}</strong></div>`
+      '<div class="my-activity-breakdown-item"><i class="fas ' + group.icon + '"></i><span>' + group.title + '</span><strong>' + group.points.toLocaleString('ar') + '</strong></div>'
     ).join('');
   }
+
+  const weekly = progress.weekly || {};
+  const challenges = [
+    { title: 'اجمع 100 XP', value: Number(weekly.xp) || 0, target: 100, suffix: 'XP' },
+    { title: 'سجّل 15 صلاة', value: Number(weekly.prayers) || 0, target: 15, suffix: 'صلاة' },
+    { title: 'أكمل 10 أذكار', value: Number(weekly.azkar) || 0, target: 10, suffix: 'أذكار' },
+    { title: 'أكمل 3 مسابقات', value: Number(weekly.quizzes) || 0, target: 3, suffix: 'مسابقات' }
+  ];
+  const challengeHost = document.getElementById('myWeeklyChallenges');
+  if (challengeHost) {
+    challengeHost.innerHTML = challenges.map(challenge => {
+      const value = Math.min(challenge.target, challenge.value);
+      const pct = Math.round(value / challenge.target * 100);
+      return '<article class="weekly-challenge-item"><div><strong>' + challenge.title + '</strong><span>' + value.toLocaleString('ar') + ' / ' + challenge.target.toLocaleString('ar') + ' ' + challenge.suffix + '</span></div><div class="weekly-challenge-track"><span style="width:' + pct + '%"></span></div></article>';
+    }).join('');
+  }
+
+  const uniqueSurahs = new Set(log.filter(item => String(item.key || '').startsWith('quran-complete-surah-')).map(item => item.key)).size;
+  const quizCount = log.filter(item => String(item.key || '').startsWith('quiz-')).length;
+  const achievements = [
+    { title: 'أول 100 XP', hint: 'ابدأ رحلتك', unlocked: xpTotal >= 100 },
+    { title: '500 XP', hint: 'تقدم ثابت', unlocked: xpTotal >= 500 },
+    { title: '1500 XP', hint: 'إنجاز متقدم', unlocked: xpTotal >= 1500 },
+    { title: '7 أيام متواصلة', hint: 'استمرارية أسبوع', unlocked: (Number(progress.bestStreak) || 0) >= 7 },
+    { title: '5 سور مكتملة', hint: 'إنجاز قرآني', unlocked: uniqueSurahs >= 5 },
+    { title: '5 مسابقات', hint: 'معرفة وتعلّم', unlocked: quizCount >= 5 }
+  ];
+  const achievementHost = document.getElementById('myAchievements');
+  if (achievementHost) {
+    achievementHost.innerHTML = achievements.map(item =>
+      '<article class="achievement-item' + (item.unlocked ? ' is-unlocked' : '') + '"><i class="fas ' + (item.unlocked ? 'fa-medal' : 'fa-lock') + '"></i><strong>' + item.title + '</strong><small>' + item.hint + '</small></article>'
+    ).join('');
+  }
+
   if (!list) return;
   if (!filteredLog.length) {
     list.innerHTML = '<div class="my-activity-empty"><i class="fas fa-seedling"></i><strong>لا توجد أنشطة في هذه الفترة</strong><span>جرّب فترة زمنية أخرى أو أكمل نشاطاً جديداً.</span></div>';
@@ -378,7 +440,8 @@ function renderMyActivities() {
   list.innerHTML = filteredLog.map(item => {
     const date = new Date(item.createdAt);
     const dateText = Number.isNaN(date.getTime()) ? item.date : date.toLocaleString('ar', { dateStyle: 'medium', timeStyle: 'short' });
-    return `<article class="my-activity-row"><span class="my-activity-icon"><i class="fas fa-check"></i></span><span class="my-activity-copy"><strong>${escapeActivityText(item.title)}</strong><small>${escapeActivityText(item.detail || '')} · ${escapeActivityText(dateText)}</small></span><b>+${Number(item.points) || 0}</b></article>`;
+    const xpText = Number(item.xpPoints) > 0 ? ' · +' + Number(item.xpPoints).toLocaleString('ar') + ' XP' : '';
+    return '<article class="my-activity-row"><span class="my-activity-icon"><i class="fas fa-check"></i></span><span class="my-activity-copy"><strong>' + escapeActivityText(item.title) + '</strong><small>' + escapeActivityText(item.detail || '') + ' · ' + escapeActivityText(dateText) + xpText + '</small></span><b>+' + (Number(item.points) || 0) + '</b></article>';
   }).join('');
 }
 document.getElementById('myActivitiesPeriod')?.addEventListener('change', renderMyActivities);
@@ -1733,7 +1796,7 @@ function renderPrayerTracker() {
   list.innerHTML = TRACKED_PRAYERS.map(prayer => {
     const done = today[prayer.key] === true;
     return `
-      <button type="button" class="daily-prayer-row${done ? ' is-done' : ''}" data-daily-prayer="${prayer.key}" aria-pressed="${done}">
+      <button type="button" class="daily-prayer-row${done ? ' is-done' : ''}" data-daily-prayer="${prayer.key}" aria-pressed="${done}" ${done ? 'disabled' : ''}>
         <span class="daily-prayer-icon"><i class="fas ${prayer.icon}" aria-hidden="true"></i></span>
         <span class="daily-prayer-name">${prayer.label}</span>
         <span class="daily-prayer-action">${done ? '<i class="fas fa-check" aria-hidden="true"></i> تم' : 'تسجيل الصلاة'}</span>
@@ -1762,10 +1825,11 @@ function toggleDailyPrayer(prayerKey) {
   if (!TRACKED_PRAYERS.some(prayer => prayer.key === prayerKey)) return;
   const dateKey = localDateKey();
   const entry = { ...getPrayerLogForDate(dateKey) };
-  if (entry[prayerKey]) delete entry[prayerKey];
-  else entry[prayerKey] = true;
-  if (Object.keys(entry).length) state.prayerLog[dateKey] = entry;
-  else delete state.prayerLog[dateKey];
+  if (entry[prayerKey]) return;
+  entry[prayerKey] = true;
+  state.prayerLog[dateKey] = entry;
+  const prayer = TRACKED_PRAYERS.find(item => item.key === prayerKey);
+  recordMyActivity('prayer-' + prayerKey, 'تسجيل صلاة ' + prayer.label, 'تسجيل الصلاة اليومية', 4);
   saveState();
   renderPrayerTracker();
 }
