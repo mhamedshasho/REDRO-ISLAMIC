@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 
 const app = fs.readFileSync('app.js', 'utf8');
+const accountModule = fs.readFileSync('account.js', 'utf8');
+const familyMigration = fs.readFileSync('database/migrations/002_neon_auth_family_security.sql', 'utf8');
 const html = fs.readFileSync('index.html', 'utf8');
 const packageJson = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 const serviceWorker = fs.readFileSync('sw.js', 'utf8');
@@ -64,8 +66,10 @@ for (const id of requiredInitIds) {
 
 assert.ok(app.includes('function recordQuranAyahRepeat('), 'Repeat-reading scoring helper is required');
 assert.ok(!app.includes("toLocaleDateString('en-CA')"), 'Activity and quiz date keys must not depend on locale formatting');
-assert.ok((app.match(/const today = localDateKey\(\);/g) || []).length >= 5, 'Activity, Quran repeat, and quiz scoring must use the shared local date key');
-assert.ok(app.includes('existing.points = (Number(existing.points) || 0) + 1;'), 'Repeat readings must accumulate points');
+assert.ok(accountModule.includes('p_activity_date: localDateKey()'), 'Server activity records must use the device local date');
+assert.ok(app.includes('window.RedroAccount.recordActivity'), 'Quran repeat points must be submitted through the authenticated server ledger');
+assert.ok(accountModule.includes("existing.points += Number(row.points) || 0"), 'Repeated Quran readings must be aggregated from server events');
+assert.ok(familyMigration.includes('activity_events_daily_once_key') && familyMigration.includes('ON CONFLICT DO NOTHING'), 'Server ledger must prevent duplicate daily awards');
 assert.ok(app.includes("title: 'تكرار قراءة الآيات'"), 'Repeat-reading points must appear in activity breakdown');
 assert.ok(app.includes('function validateOfflineBackup('), 'Backup validator is required');
 assert.ok(app.includes('REDRO_BACKUP_KEYS'), 'Backup import must use an allowlist');
