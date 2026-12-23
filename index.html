@@ -335,6 +335,36 @@
           <strong id="myActivitiesScore">0</strong>
           <span>نقطة تنافسية</span>
         </div>
+        <section class="my-xp-card card" aria-label="مستوى الخبرة الشخصية">
+          <div class="my-xp-topline">
+            <div class="my-xp-level-block">
+              <span>مستواك الحالي</span>
+              <strong id="myXpLevel">1</strong>
+              <small id="myXpLevelCaption">بداية التقدم</small>
+            </div>
+            <div class="my-xp-total">
+              <strong id="myXpTotal">0</strong>
+              <span>XP خبرة</span>
+            </div>
+          </div>
+          <div class="my-xp-progress-track" role="progressbar" aria-label="التقدم نحو المستوى التالي" aria-valuemin="0" aria-valuemax="100">
+            <span id="myXpBar" style="width:0%"></span>
+          </div>
+          <p id="myXpProgress">0 / 165 XP للمستوى التالي</p>
+          <div class="my-xp-stats">
+            <span>السلسلة الحالية <strong id="myXpStreak">0</strong> يوم</span>
+            <span>أفضل سلسلة <strong id="myXpBestStreak">0</strong> يوم</span>
+          </div>
+          <small class="my-xp-note">الخبرة تقدم شخصي مستقل عن نقاط ترتيب العائلة، ولا تمثل تقييماً للعبادة أو الأجر.</small>
+        </section>
+        <section class="weekly-challenges card">
+          <div class="my-section-heading"><div><h3>تحديات هذا الأسبوع</h3><p>أهداف متابعة تتجدد مع بداية كل أسبوع.</p></div><i class="fas fa-calendar-check"></i></div>
+          <div id="myWeeklyChallenges" class="weekly-challenges-grid"></div>
+        </section>
+        <section class="my-achievements-section card">
+          <div class="my-section-heading"><div><h3>الإنجازات</h3><p>تُفتح تلقائياً عند بلوغ أهدافها.</p></div><i class="fas fa-medal"></i></div>
+          <div id="myAchievements" class="my-achievements-grid"></div>
+        </section>
         <div class="my-activities-summary card">
           <span>الأعمال المسجلة</span><strong id="myActivitiesCount">0</strong>
         </div>
@@ -505,8 +535,15 @@
         </form>
         <p id="familyInviteCode" class="setting-hint" aria-live="polite"></p>
         <div class="card family-leaderboard-card">
-          <h4>ترتيب العائلة اليوم</h4>
-          <p class="setting-hint">النقاط المسجلة اليوم فقط، وتظهر بعد تسجيل النشاط بالحساب.</p>
+          <div class="family-leaderboard-heading">
+            <div><h4>ترتيب العائلة</h4><p class="setting-hint">نقاط المنافسة فقط، ولا تشمل XP الشخصي.</p></div>
+            <select id="familyLeaderboardPeriod" class="settings-select" aria-label="فترة ترتيب العائلة">
+              <option value="today">اليوم</option>
+              <option value="week" selected>هذا الأسبوع</option>
+              <option value="month">هذا الشهر</option>
+              <option value="all">كل الوقت</option>
+            </select>
+          </div>
           <div id="familyLeaderboard" aria-live="polite"><p class="setting-hint">اختر عائلة لعرض الترتيب.</p></div>
         </div>
       </section>
