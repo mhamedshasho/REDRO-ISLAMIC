@@ -166,6 +166,7 @@ assert.ok(accountModule.includes('if (!accountState.isAuthenticated) throw new E
 assert.ok(accountModule.includes('const result = throwIfAuthError(await auth.getSession())'), 'Session refresh must surface returned Neon Auth errors');
 assert.ok(accountModule.includes('sessionCheckFailed') && accountModule.includes('تعذر التحقق من جلسة الحساب حالياً'), 'Session lookup outages must be visible instead of silently appearing as a signed-out state');
 assert.ok(accountModule.includes('Redro activity submission failed:') && accountModule.includes('لم تُسجّل النقاط'), 'Network failures during score submission must be caught and reported without claiming points were saved');
+assert.ok(accountModule.includes('Redro activity was saved, but its history could not be refreshed:') && accountModule.includes('تم تسجيل النقاط، لكن تعذر تحديث سجل النشاط حالياً'), 'A history refresh failure must not misreport a successfully recorded score as lost');
 assert.ok(accountModule.includes("neon.rpc('create_family'") && accountModule.includes("neon.rpc('join_family'"), 'Family creation and invitation joining must use secured RPCs');
 assert.ok(html.includes('id="familyLeaderboard"'), 'Family competition leaderboard UI must be present');
 assert.ok(familyMigration.includes('auth.user_id()') && familyMigration.includes('public.is_family_member'), 'Family data must be protected by authenticated RLS policies');
