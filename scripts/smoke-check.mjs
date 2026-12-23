@@ -12,6 +12,7 @@ const html = fs.readFileSync('index.html', 'utf8');
 const packageJson = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 const serviceWorker = fs.readFileSync('sw.js', 'utf8');
 const capacitorConfig = fs.readFileSync('capacitor.config.ts', 'utf8');
+const nativeNeonBridge = fs.readFileSync('native-neon-bridge.js', 'utf8');
 const developmentGuide = fs.readFileSync('DEVELOPMENT.md', 'utf8');
 const pagesWorkflow = fs.readFileSync('.github/workflows/web-updates.yml', 'utf8');
 const accessibilityCss = fs.readFileSync('accessibility-responsive.css', 'utf8');
@@ -142,7 +143,7 @@ assert.ok(serviceWorker.includes("'./account.js'"), 'Service worker must precach
 assert.ok(serviceWorker.includes("'./quran-typography.css'"), 'Service worker must precache Quran typography');
 assert.ok(serviceWorker.includes("'./accessibility-responsive.css'"), 'Service worker must precache accessibility and responsive styles');
 assert.ok(serviceWorker.includes("'./quiz/questions.json'"), 'Service worker must precache quiz questions');
-assert.ok(serviceWorker.includes("const CACHE_NAME = 'redro-islamic-v17'"), 'The remote-site proxy cache version must advance');
+assert.ok(serviceWorker.includes("const CACHE_NAME = 'redro-islamic-v18'"), 'The remote-site proxy cache version must advance');
 assert.ok(serviceWorker.includes('// Browser/PWA users use their own hosted origin with a network-first cache.'), 'Browser/PWA assets must use their own hosted origin');
 assert.ok(serviceWorker.includes("if (url.origin !== self.location.origin) return;"), 'The app must not cache arbitrary third-party responses');
 assert.ok(serviceWorker.includes("if (request.mode === 'navigate')"), 'Offline navigation must fall back to the cached app shell');
@@ -164,6 +165,13 @@ assert.match(app, /No local\/offline point accumulation/);
 
 assert.ok(app.includes('Never import pre-login local activity'), 'Legacy local activity must never be imported into account points');
 assert.ok(app.includes('window.RedroAccount.activityLog'), 'Competition history must use the authenticated server ledger cache');
+assert.ok(accountModule.includes("await import('./native-neon-bridge.js')"), 'Capacitor builds must load the native Neon authentication bridge');
+assert.ok(nativeNeonBridge.includes('CapacitorNeon.initialize') && nativeNeonBridge.includes('CapacitorNeon.getSession'), 'Native Neon bridge must initialize and restore secure sessions');
+assert.ok(nativeNeonBridge.includes('getToken: async () => (await CapacitorNeon.getSession()).session?.accessToken ?? null'), 'Native Data API queries must use the current native session JWT');
+assert.ok(packageJson.dependencies['@capgo/capacitor-neon']?.startsWith('^8.'), 'Native Neon plugin major must match Capacitor 8');
+assert.ok(packageJson.dependencies['@neondatabase/neon-js'], 'Native bridge must bundle the Neon Data API client');
+assert.ok(packageJson.scripts.build.includes('esbuild native-neon-bridge.js'), 'Android build must bundle the native-only Neon bridge');
+assert.ok(serviceWorker.includes("url.pathname === '/native-neon-bridge.js'") && serviceWorker.includes('event.respondWith(fetch(request))'), 'Native bridge must be loaded from the APK rather than proxied from GitHub Pages');
 assert.ok(html.includes('type="module" src="account.js"'), 'Neon account client must load in the web app');
 assert.ok(packageJson.scripts.build.includes('account.js'), 'Account client must be included in the web build');
 
