@@ -56,7 +56,7 @@ The current web font declarations depend on Google Fonts being reachable. The fa
 
 ## Local build
 ```bash
-npm ci
+npm install
 npm test
 npm run build
 npx cap sync android
