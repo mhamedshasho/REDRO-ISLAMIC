@@ -2,8 +2,20 @@ import { createClient } from 'https://esm.sh/@neon/neon-js@latest';
 
 const AUTH_URL = 'https://ep-lucky-voice-bl2dh2ss.neonauth.c-17.us-east-1.aws.neon.tech/redro_islamic/auth';
 const DATA_API_URL = 'https://ep-lucky-voice-bl2dh2ss.apirest.c-17.us-east-1.aws.neon.tech/redro_islamic/rest/v1';
-const neon = createClient({ auth: { url: AUTH_URL }, dataApi: { url: DATA_API_URL } });
-const auth = neon.auth;
+
+// Native Capacitor builds use secure native session storage and pass its JWT
+// to the same Neon Data API client. Browser/PWA builds retain the web SDK.
+let nativeNeonBridge = null;
+if (window.Capacitor?.isNativePlatform?.()) {
+  try {
+    nativeNeonBridge = await import('./native-neon-bridge.js');
+  } catch (error) {
+    console.error('Redro native Neon bridge could not start:', error);
+  }
+}
+
+const neon = nativeNeonBridge?.neon ?? createClient({ auth: { url: AUTH_URL }, dataApi: { url: DATA_API_URL } });
+const auth = nativeNeonBridge?.auth ?? neon.auth;
 
 const byId = (id) => document.getElementById(id);
 const accountState = {
