@@ -3138,3 +3138,61 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @media (prefers-reduced-motion:reduce) {
   .icon-btn,.card,.settings-section,.surah-item,.azkar-cat,.azkar-item,.kunuz-item,.more-item,.daily-prayer-row { transition:none; }
 }
+
+
+/* XP progression, weekly goals and achievement states */
+.my-xp-card {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid rgba(220, 38, 38, .16);
+  background: linear-gradient(145deg, rgba(220, 38, 38, .075), var(--card, #fff) 58%);
+}
+.my-xp-topline { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.my-xp-level-block, .my-xp-total { display:grid; gap:3px; }
+.my-xp-level-block > span, .my-xp-total > span { color:var(--text-muted, #777); font-size:.82rem; }
+.my-xp-level-block > strong { font-size:2rem; line-height:1.05; color:var(--primary, #dc2626); }
+.my-xp-level-block > small { color:var(--text-muted, #777); }
+.my-xp-total { text-align:end; }
+.my-xp-total > strong { font-size:1.65rem; line-height:1.1; font-variant-numeric:tabular-nums; }
+.my-xp-progress-track, .weekly-challenge-track {
+  height:9px; overflow:hidden; border-radius:999px; background:var(--border, #e8e8e8);
+}
+.my-xp-progress-track > span, .weekly-challenge-track > span {
+  display:block; height:100%; width:0; border-radius:inherit;
+  background:linear-gradient(90deg, var(--primary, #dc2626), #f59e0b);
+  transition:width .25s ease;
+}
+.my-xp-card > p { margin:0; color:var(--text-muted, #777); font-size:.82rem; }
+.my-xp-stats { display:flex; flex-wrap:wrap; gap:10px 20px; }
+.my-xp-stats span { display:flex; align-items:center; gap:6px; color:var(--text-muted, #777); font-size:.84rem; }
+.my-xp-stats strong { color:var(--text, #222); font-variant-numeric:tabular-nums; }
+.my-xp-note { color:var(--text-muted, #777); line-height:1.6; }
+.weekly-challenges, .my-achievements-section { display:grid; gap:15px; }
+.my-section-heading, .family-leaderboard-heading { display:flex; justify-content:space-between; align-items:center; gap:14px; }
+.my-section-heading h3, .family-leaderboard-heading h4 { margin:0 0 4px; }
+.my-section-heading p, .family-leaderboard-heading .setting-hint { margin:0; font-size:.82rem; }
+.my-section-heading > i { color:var(--primary, #dc2626); font-size:1.25rem; }
+.weekly-challenges-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.weekly-challenge-item { display:grid; gap:9px; padding:13px; border:1px solid var(--border, #e8e8e8); border-radius:14px; background:var(--surface, rgba(127,127,127,.035)); }
+.weekly-challenge-item > div:first-child { display:grid; gap:5px; }
+.weekly-challenge-item strong { font-size:.9rem; }
+.weekly-challenge-item span { color:var(--text-muted, #777); font-size:.78rem; font-variant-numeric:tabular-nums; }
+.weekly-challenge-track { height:6px; }
+.my-achievements-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.achievement-item { display:grid; justify-items:center; gap:6px; text-align:center; padding:13px 8px; border:1px solid var(--border, #e8e8e8); border-radius:14px; color:var(--text-muted, #777); opacity:.68; }
+.achievement-item > i { font-size:1.2rem; }
+.achievement-item strong { font-size:.82rem; color:var(--text, #222); }
+.achievement-item small { font-size:.72rem; }
+.achievement-item.is-unlocked { opacity:1; border-color:rgba(220,38,38,.28); background:rgba(220,38,38,.055); }
+.achievement-item.is-unlocked > i { color:var(--primary, #dc2626); }
+.family-leaderboard-heading { align-items:flex-start; margin-bottom:12px; }
+.family-leaderboard-heading .settings-select { max-width:145px; min-width:115px; }
+.daily-prayer-row:disabled { cursor:default; opacity:.86; }
+@media (max-width:560px) {
+  .my-xp-card { padding:16px; }
+  .weekly-challenges-grid { grid-template-columns:1fr; }
+  .my-achievements-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .family-leaderboard-heading { flex-direction:column; }
+  .family-leaderboard-heading .settings-select { width:100%; max-width:none; }
+}
