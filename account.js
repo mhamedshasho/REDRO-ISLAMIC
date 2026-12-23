@@ -11,7 +11,7 @@ const accountState = {
   user: null,
   session: null,
   activityLog: [],
-  progress: { totalXp: 0, currentStreak: 0, bestStreak: 0, weekly: {} },
+  progress: { totalXp: 0, currentStreak: 0, bestStreak: 0, weekly: {}, schemaReady: false },
   families: [],
   activeFamilyId: null,
   recordActivity: null
@@ -98,7 +98,7 @@ function renderSession() {
     accountState.families = [];
     accountState.activeFamilyId = null;
     accountState.activityLog = [];
-    accountState.progress = { totalXp: 0, currentStreak: 0, bestStreak: 0, weekly: {} };
+    accountState.progress = { totalXp: 0, currentStreak: 0, bestStreak: 0, weekly: {}, schemaReady: false };
   }
   window.dispatchEvent(new CustomEvent('redro:auth-change', { detail: { user: accountState.user } }));
   if (typeof window.renderMyActivities === 'function') window.renderMyActivities();
@@ -188,7 +188,7 @@ function localWeekStart() {
 
 async function loadProgress() {
   if (!accountState.isAuthenticated || !accountState.user || !accountState.activeFamilyId) {
-    accountState.progress = { totalXp: 0, currentStreak: 0, bestStreak: 0, weekly: {} };
+    accountState.progress = { totalXp: 0, currentStreak: 0, bestStreak: 0, weekly: {}, schemaReady: false };
     return;
   }
   let result = await neon.from('daily_score_summaries')
@@ -209,6 +209,7 @@ async function loadProgress() {
   }
   if (result.error) {
     console.warn('Redro XP progress could not be loaded:', result.error);
+    accountState.progress = { totalXp: 0, currentStreak: 0, bestStreak: 0, weekly: {}, schemaReady: false };
     return;
   }
   const rows = result.data || [];
@@ -231,7 +232,7 @@ async function loadProgress() {
     azkar: weekLog.filter(item => item.key.startsWith('azkar-') && !item.key.startsWith('azkar-category-')).length,
     quizzes: weekLog.filter(item => item.key.startsWith('quiz-')).length
   };
-  accountState.progress = { totalXp, currentStreak, bestStreak, weekly };
+  accountState.progress = { totalXp, currentStreak, bestStreak, weekly, schemaReady: !legacyXpMode };
 }
 
 function escapeAccountText(value) {
