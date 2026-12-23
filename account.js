@@ -38,6 +38,10 @@ function friendlyAccountError(error, fallback = 'تعذر إكمال العمل�
   if (code.includes('email_not_valid') || normalized.includes('invalid email')) return 'صيغة البريد الإلكتروني غير صحيحة.';
   if (code.includes('password_too_short') || normalized.includes('password is too short')) return 'كلمة المرور قصيرة جداً؛ استخدم 8 أحرف على الأقل.';
   if (code.includes('too_many_requests') || normalized.includes('too many requests')) return 'محاولات كثيرة خلال وقت قصير. انتظر قليلاً ثم حاول مجدداً.';
+  if (normalized.includes('daily_points_limit_reached')) return 'وصلت إلى الحد اليومي لنقاط المنافسة. يتجدد الحد في اليوم التالي.';
+  if (normalized.includes('daily_azkar_activity_limit_reached')) return 'وصلت إلى الحد اليومي لتسجيل إنجازات الأذكار.';
+  if (normalized.includes('quran_reference_invalid')) return 'مرجع السورة أو الآية غير صالح؛ لم تُسجّل نقاط لهذا النشاط.';
+  if (normalized.includes('activity_type_or_points_invalid')) return 'نوع النشاط أو نتيجته غير صالح؛ لم تُسجّل نقاط.';
   if (normalized.includes('cors')) return 'المتصفح منع الاتصال بخادم الحساب. افتح التطبيق من رابط Redro الرسمي وتحقق من الاتصال.';
   return message && !/^(error|unknown error)$/i.test(message) ? message : fallback;
 }
