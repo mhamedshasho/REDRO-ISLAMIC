@@ -6,6 +6,7 @@ const app = fs.readFileSync('app.js', 'utf8');
 const accountModule = fs.readFileSync('account.js', 'utf8');
 const familyMigration = fs.readFileSync('database/migrations/002_neon_auth_family_security.sql', 'utf8');
 const scoreMigration = fs.readFileSync('database/migrations/003_serialize_daily_score_awards.sql', 'utf8');
+const mixedScoreMigration = fs.readFileSync('database/migrations/004_mixed_quiz_scoring.sql', 'utf8');
 const html = fs.readFileSync('index.html', 'utf8');
 const packageJson = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 const serviceWorker = fs.readFileSync('sw.js', 'utf8');
@@ -167,12 +168,17 @@ assert.ok(accountModule.includes('إذا طُلب تأكيد البريد'), 'Si
 assert.ok(accountModule.includes('if (!accountState.isAuthenticated) throw new Error'), 'Sign-in must verify that an authenticated session was actually established');
 assert.ok(accountModule.includes('const result = throwIfAuthError(await auth.getSession())'), 'Session refresh must surface returned Neon Auth errors');
 assert.ok(accountModule.includes('sessionCheckFailed') && accountModule.includes('تعذر التحقق من جلسة الحساب حالياً'), 'Session lookup outages must be visible instead of silently appearing as a signed-out state');
-assert.ok(accountModule.includes('Redro activity submission failed:') && accountModule.includes('لم تُسجّل النقاط'), 'Network failures during score submission must be caught and reported without claiming points were saved');
-assert.ok(accountModule.includes('Redro activity was saved, but its history could not be refreshed:') && accountModule.includes('تم تسجيل النقاط، لكن تعذر تحديث سجل النشاط حالياً'), 'A history refresh failure must not misreport a successfully recorded score as lost');
+assert.ok(accountModule.includes('Redro activity submission failed:') && accountModule.includes('لم يتم تأكيد تسجيل النشاط'), 'Network failures during score submission must be caught without claiming points were saved');
+assert.ok(accountModule.includes('Redro activity was saved, but its history could not be refreshed:') && accountModule.includes('تم تسجيل النقاط على الخادم، لكن تعذر تحديث السجل حالياً'), 'A history refresh failure must not misreport a successfully recorded score as lost');
+assert.ok(accountModule.includes('accountState.pendingActivities') && accountModule.includes("activityKey.startsWith('quran-ayah-repeat-') ? null : activityKey"), 'Concurrent duplicate submissions must be coalesced without suppressing intentional Quran repeat taps');
 assert.ok(accountModule.includes("neon.rpc('create_family'") && accountModule.includes("neon.rpc('join_family'"), 'Family creation and invitation joining must use secured RPCs');
 assert.ok(html.includes('id="familyLeaderboard"'), 'Family competition leaderboard UI must be present');
 assert.ok(familyMigration.includes('auth.user_id()') && familyMigration.includes('public.is_family_member'), 'Family data must be protected by authenticated RLS policies');
 assert.ok(familyMigration.includes('GRANT SELECT (id, name, owner_user_id, created_at, archived_at)'), 'Invite hashes must not be readable through the Data API');
-assert.ok(familyMigration.includes("p_activity_key IN ('quiz-quran','quiz-seerah','quiz-azkar')"), 'Quiz points must be restricted to supported categories');
+assert.ok(familyMigration.includes("p_activity_key IN ('quiz-quran','quiz-seerah','quiz-azkar')"), 'The original scoring migration must retain its supported quiz categories');
+assert.ok(scoreMigration.includes('pg_advisory_xact_lock'), 'Daily score awards must be serialized to prevent concurrent cap bypasses');
+assert.ok(mixedScoreMigration.includes("p_activity_key IN ('quiz-quran','quiz-seerah','quiz-azkar','quiz-all')"), 'The forward scoring migration must support the mixed quiz category');
+assert.ok(app.includes('await recordMyActivity(`quiz-${activeQuizCategory}`'), 'Quiz results must wait for server confirmation before showing success');
+assert.ok(app.includes('myActivitiesReportSummary') && app.includes("document.getElementById('myActivitiesPeriod')?.addEventListener('change', renderMyActivities)"), 'Activity reports must respond to the selected date range');
 
 assert.ok(familyMigration.includes('FROM PUBLIC, anonymous'), 'Family RPCs must not be executable by anonymous or PUBLIC roles');
