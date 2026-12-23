@@ -10,6 +10,9 @@ ALTER TABLE public.app_users
 ALTER TABLE public.app_users
   ALTER COLUMN google_subject DROP NOT NULL;
 
+ALTER TABLE public.app_users
+  ALTER COLUMN auth_user_id SET NOT NULL;
+
 CREATE UNIQUE INDEX IF NOT EXISTS app_users_auth_user_id_key
   ON public.app_users(auth_user_id);
 
