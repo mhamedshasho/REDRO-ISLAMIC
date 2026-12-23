@@ -241,19 +241,25 @@ async function loadFamilies(preferredFamilyId = null) {
 }
 
 async function refreshSession() {
+  let sessionCheckFailed = false;
   try {
-    const result = await auth.getSession();
-    accountState.session = result?.data?.session || null;
-    accountState.user = result?.data?.user || null;
+    const result = throwIfAuthError(await auth.getSession());
+    accountState.session = result?.session || null;
+    accountState.user = result?.user || null;
     accountState.isAuthenticated = Boolean(accountState.session && accountState.user);
   } catch (error) {
+    sessionCheckFailed = true;
     accountState.session = null;
     accountState.user = null;
     accountState.isAuthenticated = false;
     console.error('Redro account session check failed:', error);
   }
   renderSession();
-  if (accountState.isAuthenticated) await loadFamilies();
+  if (accountState.isAuthenticated) {
+    await loadFamilies();
+  } else if (sessionCheckFailed) {
+    setMessage('تعذر التحقق من جلسة الحساب حالياً. تحقق من الاتصال وحاول مجدداً.', true);
+  }
 }
 
 function throwIfAuthError(result) {
@@ -281,19 +287,25 @@ accountState.recordActivity = async ({ key, title, detail, points }) => {
     setMessage('أنشئ عائلة أو انضم إلى عائلة قبل تسجيل نقاط المنافسة.', true);
     return false;
   }
-  const { error } = await neon.rpc('record_activity', {
-    p_family_id: accountState.activeFamilyId,
-    p_activity_key: key,
-    p_points: Math.max(0, Math.floor(Number(points) || 0)),
-    p_idempotency_key: makeIdempotencyKey(),
-    p_activity_date: localDateKey()
-  });
-  if (error) {
-    setMessage(error.message || 'تعذر تسجيل النقاط على الخادم.', true);
+  try {
+    const { error } = await neon.rpc('record_activity', {
+      p_family_id: accountState.activeFamilyId,
+      p_activity_key: key,
+      p_points: Math.max(0, Math.floor(Number(points) || 0)),
+      p_idempotency_key: makeIdempotencyKey(),
+      p_activity_date: localDateKey()
+    });
+    if (error) {
+      setMessage(error.message || 'تعذر تسجيل النقاط على الخادم.', true);
+      return false;
+    }
+    await loadActivity();
+    return true;
+  } catch (error) {
+    console.error('Redro activity submission failed:', error);
+    setMessage('تعذر الاتصال بخدمة المنافسة. لم تُسجّل النقاط؛ حاول مجدداً عند عودة الاتصال.', true);
     return false;
   }
-  await loadActivity();
-  return true;
 };
 
 byId('accountBtn')?.addEventListener('click', () => {
