@@ -107,6 +107,7 @@ function renderSession() {
 async function loadActivity() {
   if (!accountState.isAuthenticated || !accountState.user || !accountState.activeFamilyId) {
     accountState.activityLog = [];
+    accountState.progress = { totalXp: 0, currentStreak: 0, bestStreak: 0, weekly: {}, schemaReady: false };
     if (typeof window.renderMyActivities === 'function') window.renderMyActivities();
     return;
   }
@@ -143,6 +144,7 @@ async function loadActivity() {
     const existing = grouped.get(groupKey);
     if (existing) {
       existing.points += Number(row.points) || 0;
+      existing.xpPoints += legacyXpMode ? (Number(row.points) || 0) : (Number(row.xp_points) || 0);
       existing.repeatCount += 1;
     } else {
       grouped.set(groupKey, {
@@ -314,6 +316,7 @@ async function loadFamilies(preferredFamilyId = null) {
     accountState.families = [];
     accountState.activeFamilyId = null;
     accountState.activityLog = [];
+    accountState.progress = { totalXp: 0, currentStreak: 0, bestStreak: 0, weekly: {}, schemaReady: false };
     const board = byId('familyLeaderboard');
     if (board) board.innerHTML = '<p class="setting-hint">أنشئ عائلة أو انضم إلى عائلة لعرض الترتيب.</p>';
     const select = byId('accountFamilySelect');
