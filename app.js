@@ -1134,7 +1134,7 @@ function completeCurrentSurahReading() {
   const points = getSurahPoints(expectedAyahs, number);
   completed[String(number)] = { completedAt: new Date().toISOString(), points };
   localStorage.setItem(QURAN_COMPLETIONS_KEY, JSON.stringify(completed));
-  recordMyActivity(`quran-complete-surah-${number}`, `إكمال سورة ${name}`, `${expectedAyahs} آية · إكمال السورة اليوم`, points, { onceEver: true });
+  recordMyActivity(`quran-complete-surah-${number}`, `إكمال سورة ${name}`, `${expectedAyahs} آية · إكمال السورة اليوم`, points);
   const button = document.getElementById('finishSurahReading');
   if (button) {
     button.disabled = true;
