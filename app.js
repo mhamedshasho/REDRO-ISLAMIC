@@ -1829,7 +1829,7 @@ function toggleDailyPrayer(prayerKey) {
   entry[prayerKey] = true;
   state.prayerLog[dateKey] = entry;
   const prayer = TRACKED_PRAYERS.find(item => item.key === prayerKey);
-  recordMyActivity('prayer-' + prayerKey, 'تسجيل صلاة ' + prayer.label, 'تسجيل الصلاة اليومية', 4);
+  if (window.RedroAccount?.progress?.schemaReady) recordMyActivity('prayer-' + prayerKey, 'تسجيل صلاة ' + prayer.label, 'تسجيل الصلاة اليومية', 4);
   saveState();
   renderPrayerTracker();
 }
