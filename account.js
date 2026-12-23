@@ -307,39 +307,65 @@ function setBusy(form, busy) {
   button.textContent = busy ? 'يرجى الانتظار…' : button.dataset.originalText;
 }
 
-accountState.recordActivity = async ({ key, title, detail, points }) => {
+accountState.pendingActivities = new Map();
+
+accountState.recordActivity = ({ key, title, detail, points }) => {
+  const activityKey = String(key || '').trim();
+  if (!activityKey || activityKey.length > 80) {
+    setMessage('نوع النشاط غير صالح؛ لم تُسجّل النقاط.', true);
+    return Promise.resolve(false);
+  }
   if (!accountState.isAuthenticated || !accountState.user) {
     setMessage('سجّل الدخول أولاً؛ لن تُحتسب نقاط دون حساب.', true);
-    return false;
+    return Promise.resolve(false);
   }
   if (!accountState.activeFamilyId) {
     setMessage('أنشئ عائلة أو انضم إلى عائلة قبل تسجيل نقاط المنافسة.', true);
-    return false;
+    return Promise.resolve(false);
   }
-  try {
-    const { error } = await neon.rpc('record_activity', {
-      p_family_id: accountState.activeFamilyId,
-      p_activity_key: key,
-      p_points: Math.max(0, Math.floor(Number(points) || 0)),
-      p_idempotency_key: makeIdempotencyKey(),
-      p_activity_date: localDateKey()
-    });
-    if (error) {
-      setMessage(error.message || 'تعذر تسجيل النقاط على الخادم.', true);
+
+  // Coalesce simultaneous taps for the same activity. A later intentional action
+  // can be recorded after the first request has settled.
+  if (accountState.pendingActivities.has(activityKey)) {
+    return accountState.pendingActivities.get(activityKey);
+  }
+
+  const familyId = accountState.activeFamilyId;
+  const safePoints = Math.max(0, Math.min(10, Math.floor(Number(points) || 0)));
+  const request = (async () => {
+    try {
+      const { error } = await neon.rpc('record_activity', {
+        p_family_id: familyId,
+        p_activity_key: activityKey,
+        p_points: safePoints,
+        p_idempotency_key: makeIdempotencyKey(),
+        p_activity_date: localDateKey()
+      });
+      if (error) {
+        setMessage(friendlyAccountError(error, 'تعذر تسجيل النقاط على الخادم.'), true);
+        return false;
+      }
+      try {
+        await loadActivity();
+      } catch (refreshError) {
+        console.warn('Redro activity was saved, but its history could not be refreshed:', refreshError);
+        setMessage('تم تسجيل النقاط على الخادم، لكن تعذر تحديث السجل حالياً.', true);
+      }
+      return true;
+    } catch (error) {
+      console.error('Redro activity submission failed:', error);
+      setMessage('تعذر تأكيد تسجيل النشاط. افحص سجل النقاط قبل إعادة المحاولة.', true);
       return false;
     }
-    try {
-      await loadActivity();
-    } catch (refreshError) {
-      console.warn('Redro activity was saved, but its history could not be refreshed:', refreshError);
-      setMessage('تم تسجيل النقاط، لكن تعذر تحديث سجل النشاط حالياً.', true);
+  })();
+
+  accountState.pendingActivities.set(activityKey, request);
+  request.finally(() => {
+    if (accountState.pendingActivities.get(activityKey) === request) {
+      accountState.pendingActivities.delete(activityKey);
     }
-    return true;
-  } catch (error) {
-    console.error('Redro activity submission failed:', error);
-    setMessage('تعذر الاتصال بخدمة المنافسة. لم تُسجّل النقاط؛ حاول مجدداً عند عودة الاتصال.', true);
-    return false;
-  }
+  });
+  return request;
 };
 
 byId('accountBtn')?.addEventListener('click', () => {
