@@ -15,7 +15,7 @@ permissions:
 
 env:
   JAVA_VERSION: '21'
-  ANDROID_API: '35'
+  ANDROID_API: '36'
 
 jobs:
   build-apk:
@@ -54,7 +54,7 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platforms;android-${{ env.ANDROID_API }} build-tools;35.0.0'
+          packages: 'platforms;android-${{ env.ANDROID_API }} build-tools;36.0.0'
           log-accepted-android-sdk-licenses: false
 
       - name: Prepare release signing key
