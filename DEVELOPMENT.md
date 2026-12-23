@@ -2,18 +2,18 @@
 
 Android is a lightweight Capacitor WebView with a small local bootstrap shell and a hosted website proxy. The installed app keeps the stable `https://localhost` origin, while its service worker fetches the actual HTML, CSS, JavaScript, images, and quiz content from the trusted hosted Redro Islamic website.
 
-- Publish website changes to the connected Vercel project; the installed APK receives them on its next reload or launch. Routine website edits do not create or require a new APK.
+- Push website changes to `main`; GitHub Actions builds and publishes them to GitHub Pages. The installed APK receives them on its next reload or launch. Routine website edits do not create or require a new APK.
 - The service worker proxies only requests made by the native Capacitor origin. Browser/PWA users load the hosted website directly.
 - The hosted site sends CORS headers so the local service worker can fetch the remote files. Requests omit cookies and credentials, and the remote host is fixed in the service worker.
 - The local origin is intentional: it preserves existing `localStorage` and `IndexedDB` data, including settings, prayer records, activity progress, and cached Quran surahs. Web updates replace cached web resources, not user records.
 - The service worker uses network-first delivery and retains the last successful website assets as an offline fallback. A first installation or first launch still needs internet access to obtain the hosted website.
-- The native Capacitor bridge remains available to the trusted hosted app for Android-only functions such as local prayer notifications and location permissions. Protect the GitHub repository and Vercel deployment permissions; never load untrusted scripts or third-party app code into this WebView.
+- The native Capacitor bridge remains available to the trusted hosted app for Android-only functions such as local prayer notifications and location permissions. Protect the GitHub repository and GitHub Pages deployment permissions; never load untrusted scripts or third-party app code into this WebView.
 
-A one-time baseline APK update is required to install this bootstrap proxy for existing installations. After that, ordinary website changes deploy through Vercel without another APK. APK updates remain necessary only for Android-native changes such as Java/Kotlin, permissions, native plugins, notification/audio integration, or application identity. Do not configure `server.url`: changing the WebView origin would hide existing local user data and expose the native bridge on a different origin.
+A one-time baseline APK update is required to install this bootstrap proxy for existing installations. After that, ordinary website changes deploy through GitHub Pages without another APK. APK updates remain necessary only for Android-native changes such as Java/Kotlin, permissions, native plugins, notification/audio integration, or application identity. Do not configure `server.url`: changing the WebView origin would hide existing local user data and expose the native bridge on a different origin.
 
 ## Deployment
 
-The Vercel project `redro-islamic` is linked to this repository. Vercel builds `npm run build` and publishes `www/`. The feature branch preview is used while the pull request is under review; the production alias updates from `main` after the reviewed changes are merged. Web-only GitHub Actions validate source and build output but do not publish OTA ZIP files or APKs.
+GitHub Actions runs `npm test` and `npm run build`, verifies the generated `www/` output, and publishes it to GitHub Pages from `main`. Pull requests run validation and build checks without changing the live site. The production website is served from `https://mhamedshasho.github.io/REDRO-ISLAMIC/`. The Android service worker fetches hosted assets from this fixed HTTPS origin while preserving the app's local `https://localhost` origin and its existing user data. No separate hosting provider or deployment secret is required.
 
 ## Neon database migrations
 
