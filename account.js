@@ -632,7 +632,7 @@ byId('accountVerifyEmailForm')?.addEventListener('submit', async (event) => {
   const form = event.currentTarget;
   const email = (byId('accountVerifyEmail')?.value || pendingVerificationEmail).trim();
   const otp = (byId('accountVerificationCode')?.value || '').trim();
-  if (!email || !/^\\d{6}$/.test(otp)) {
+  if (!email || !/^[0-9]{6}$/.test(otp)) {
     setMessage('أدخل البريد الإلكتروني ورمز التحقق المكوّن من 6 أرقام.', true);
     return;
   }
