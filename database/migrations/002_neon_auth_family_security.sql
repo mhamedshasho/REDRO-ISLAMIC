@@ -221,6 +221,15 @@ BEGIN
     RAISE EXCEPTION 'activity_type_or_points_invalid' USING ERRCODE = '22023';
   END IF;
 
+  -- Serialize score awards for this user, family, and local activity date.
+  -- This prevents concurrent requests from both passing the daily 500-point check.
+  PERFORM pg_advisory_xact_lock(
+    hashtextextended(
+      p_family_id::text || ':' || v_user_id::text || ':' || p_activity_date::text,
+      0
+    )
+  );
+
   IF EXISTS (
     SELECT 1 FROM public.activity_events ae
     WHERE ae.user_id = v_user_id AND ae.idempotency_key = p_idempotency_key
