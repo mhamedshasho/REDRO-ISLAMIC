@@ -539,7 +539,7 @@ function renderPrayerTimes() {
     Sunrise: { ar: 'الشروق', icon: 'fa-sun' },
     Dhuhr: { ar: 'الظهر', icon: 'fa-sun' },
     Asr: { ar: 'العصر', icon: 'fa-cloud-sun' },
-    Maghrib: { ar: 'المغرب', icon: 'fa-sunset' },
+    Maghrib: { ar: 'المغرب', icon: 'fa-cloud-sun' },
     Isha: { ar: 'العشاء', icon: 'fa-moon' }
   };
   const order = ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
@@ -1682,10 +1682,10 @@ function calcZakat() {
 
 // ==================== Daily prayer tracker ====================
 const TRACKED_PRAYERS = [
-  { key: 'Fajr', label: 'الفجر', icon: 'fa-sunrise' },
+  { key: 'Fajr', label: 'الفجر', icon: 'fa-sun' },
   { key: 'Dhuhr', label: 'الظهر', icon: 'fa-sun' },
   { key: 'Asr', label: 'العصر', icon: 'fa-cloud-sun' },
-  { key: 'Maghrib', label: 'المغرب', icon: 'fa-sunset' },
+  { key: 'Maghrib', label: 'المغرب', icon: 'fa-cloud-sun' },
   { key: 'Isha', label: 'العشاء', icon: 'fa-moon' }
 ];
 
@@ -2218,7 +2218,10 @@ setupSettingsUI();
 applyTheme();
 window.addEventListener('online', () => fetchPrayerTimes());
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && state.settings?.notifications && state.prayerTimes) schedulePrayerNotifications();
+  if (document.visibilityState === 'visible') {
+    renderPrayerTracker();
+    if (state.settings?.notifications && state.prayerTimes) schedulePrayerNotifications();
+  }
 });
 
 // ==================== Seasonal Themes (Ramadan, Eids...) ====================
