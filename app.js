@@ -2247,6 +2247,18 @@ function finishPermissionSetup() {
   if (state.settings.notifications && state.prayerTimes) schedulePrayerNotifications();
 }
 function prayerDate(date, time) { const [h, m] = time.split(':').map(Number); const d = new Date(date); d.setHours(h, m, 0, 0); return d; }
+let lastPrayerNotificationRefresh = 0;
+function refreshPrayerNotificationsOnReturn() {
+  if (document.hidden || !state.settings?.notifications || !state.prayerTimes) return;
+  const now = Date.now();
+  // Refresh only after a long absence to avoid repeated API calls while switching views.
+  if (now - lastPrayerNotificationRefresh < 6 * 60 * 60 * 1000) return;
+  lastPrayerNotificationRefresh = now;
+  schedulePrayerNotifications();
+}
+document.addEventListener('visibilitychange', refreshPrayerNotificationsOnReturn);
+window.addEventListener('focus', refreshPrayerNotificationsOnReturn);
+
 async function schedulePrayerNotifications() {
   const plugin = nativeLocalNotifications();
   if (!plugin || !state.prayerTimes || !state.settings.notifications) { updateNotificationStatus('الإشعارات مفعلة. افتح التطبيق دورياً على الويب، أو استخدم APK للجدولة بالخلفية.'); return; }
