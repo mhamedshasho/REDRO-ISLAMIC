@@ -27,6 +27,8 @@ END;
 $migration$;
 
 -- Historical activity is preserved. Existing competition points seed the initial XP balance.
+-- A Surah may earn a completion award again on a later day; daily idempotency remains enforced.
+DROP INDEX IF EXISTS public.activity_events_surah_once_key;
 UPDATE public.activity_events SET xp_points = points;
 UPDATE public.daily_score_summaries
 SET xp_total = points_total
