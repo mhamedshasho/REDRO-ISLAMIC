@@ -2966,3 +2966,175 @@ button:active { transform:translateY(1px); }
 @media (prefers-reduced-motion: reduce) {
   #accountModal input, #accountModal select { transition: none; }
 }
+
+
+/* REDRO ISLAMIC — UI/UX refinement pass */
+:root {
+  --content-width: 1080px;
+  --control-height: 46px;
+  --surface-raised: color-mix(in srgb, var(--card) 88%, var(--bg));
+}
+#app { width:100%; min-height:100dvh; }
+.top-header {
+  min-height:70px;
+  padding-inline:clamp(16px,4vw,42px);
+  backdrop-filter:saturate(140%) blur(16px);
+}
+.header-left,.header-right { min-width:84px; }
+.header-center { flex:1; display:flex; justify-content:center; }
+.app-title { font-size:clamp(1rem,2vw,1.15rem); }
+.icon-btn { transition:background .18s ease,border-color .18s ease,transform .18s ease; }
+.icon-btn:hover { background:color-mix(in srgb,var(--primary) 10%,var(--surface)); border-color:color-mix(in srgb,var(--primary) 28%,var(--border)); }
+.main-content { width:100%; margin-inline:auto; }
+#home.active { gap:clamp(14px,2vw,22px); }
+#home .prayer-hero { isolation:isolate; }
+.prayer-hero::after {
+  content:"";
+  position:absolute;
+  inset:auto -8% -58% 42%;
+  z-index:-1;
+  width:340px;
+  aspect-ratio:1;
+  border:1px solid rgba(255,255,255,.09);
+  border-radius:50%;
+  box-shadow:0 0 0 28px rgba(255,255,255,.025),0 0 0 58px rgba(255,255,255,.018);
+  pointer-events:none;
+}
+.location-row { gap:10px; }
+.loc-btn { width:34px;height:34px;border:1px solid rgba(255,255,255,.2); }
+.prayer-times-grid { align-items:stretch; }
+.prayer-card { display:flex;flex-direction:column;justify-content:center;gap:3px;min-height:108px; }
+.prayer-card.next { position:relative;overflow:hidden; }
+.prayer-card.next::after {
+  content:"";
+  position:absolute;
+  width:70px;height:70px;
+  inset:auto -18px -28px auto;
+  border:1px solid rgba(255,255,255,.22);
+  border-radius:50%;
+}
+.quick-actions,.daily-progress { min-width:0; }
+.quick-actions { align-self:start; }
+.action-card { position:relative;overflow:hidden; }
+.action-card:focus-visible { outline-offset:4px; }
+.action-icon { flex:0 0 auto; }
+.daily-progress { display:grid;gap:12px; }
+.daily-progress h3 { margin:0;font-size:1rem;font-weight:800; }
+.daily-progress .progress-bar { height:11px;margin:0; }
+.daily-progress #progressText { margin:0;font-size:.8rem; }
+.section:not(#home) { width:100%; }
+.section-header {
+  min-height:64px;
+  border-radius:0 0 18px 18px;
+}
+.section-header .back-btn { flex:0 0 42px; }
+.section-header h2 { line-height:1.5; }
+.card,.settings-section,.surah-item,.azkar-cat,.azkar-item,.kunuz-item,.more-item {
+  transition:border-color .18s ease,background .18s ease,transform .18s ease;
+}
+.surah-search { position:sticky;top:126px;z-index:20;padding:5px 0;background:var(--bg); }
+.surah-search input,.settings-search-wrap input,.tafsir-search-wrap input {
+  min-height:var(--control-height);
+  color:var(--text);
+  background:var(--card);
+}
+.surah-list { scrollbar-width:thin;scrollbar-color:var(--border) transparent; }
+.surah-item:hover,.azkar-featured-card:hover,.azkar-list-row:hover {
+  border-color:color-mix(in srgb,var(--primary) 35%,var(--border));
+  transform:translateY(-1px);
+}
+.ayah-controls { flex-wrap:wrap;align-items:center; }
+.ayah-controls .ctrl-btn { min-height:42px;justify-content:center; }
+.ayah-controls .quran-reciter { min-width:180px; }
+.ayahs-container { scroll-behavior:smooth; }
+.azkar-view-tabs { position:sticky;top:126px;z-index:15; }
+.azkar-item,.azkar-reader-card { border:1px solid var(--border); }
+.azkar-item { border-radius:18px; }
+.azkar-text { line-height:2.05; }
+.azkar-counter { justify-content:center; }
+.count-btn { min-width:48px;min-height:48px; }
+.qibla-container,.sebha-container { max-width:640px;margin-inline:auto; }
+.settings-modal,.tafsir-modal,.permission-setup-modal { width:min(100% - 24px,680px); }
+.modal { padding:clamp(10px,3vw,24px); }
+.modal-content {
+  max-height:min(90dvh,920px);
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+.modal-header {
+  position:sticky;top:0;z-index:5;
+  background:var(--card);
+  padding-block:12px;
+}
+.settings-body { display:grid;gap:14px; }
+.settings-section { border-radius:18px;padding:16px; }
+.field-label,.setting-row { line-height:1.7; }
+.settings-select,.settings-section input:not([type="checkbox"]),.settings-section select {
+  min-height:var(--control-height);
+  border-radius:12px;
+}
+.primary-btn,.secondary-btn,.small-btn,.ctrl-btn,.quran-surah-nav-btn {
+  min-height:44px;
+  border-radius:12px;
+  font-family:inherit;
+  font-weight:700;
+}
+.primary-btn:hover,.ctrl-btn:hover { filter:brightness(1.06); }
+.secondary-btn:hover,.small-btn:hover { border-color:var(--primary); }
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible {
+  outline:3px solid color-mix(in srgb,var(--primary) 55%,white);
+  outline-offset:3px;
+}
+.bottom-nav { padding:7px;gap:4px; }
+.nav-item { min-width:0;gap:5px; }
+.nav-item i { font-size:1.08rem; }
+.nav-item span { white-space:nowrap; }
+.more-grid { gap:10px; }
+.more-item { min-height:86px;border:1px solid var(--border);border-radius:16px;background:var(--surface); }
+.more-item:hover { border-color:color-mix(in srgb,var(--primary) 35%,var(--border)); }
+#accountModal .modal-header { top:-1px; }
+#accountModal .settings-section { min-width:0; }
+#accountModal .field-label { display:block; }
+#accountModal input { font-size:16px; }
+.family-leaderboard-row { min-height:52px; }
+.daily-prayer-row { transition:border-color .18s ease,background .18s ease,transform .18s ease; }
+.daily-prayer-row:hover { border-color:color-mix(in srgb,var(--primary) 35%,var(--border)); }
+.daily-prayer-row:active { transform:scale(.99); }
+#loading { z-index:1000; }
+@media (min-width:760px) {
+  .main-content { max-width:var(--content-width); }
+  #home.active { grid-template-columns:minmax(0,1.35fr) minmax(300px,.85fr); }
+  #home .quick-actions { grid-column:1;grid-row:3 / span 2; }
+  #home .daily-progress { grid-column:2;grid-row:3; }
+  .section:not(#home) { max-width:var(--content-width);margin-inline:auto; }
+  .section-header { border:1px solid var(--border);border-top:0; }
+  .surah-list { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-height:none;overflow:visible; }
+  .azkar-featured-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .azkar-all-list { display:grid;grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:600px) {
+  .top-header { min-height:62px; }
+  .header-left,.header-right { min-width:76px; }
+  .app-title { font-size:.96rem; }
+  .section-header { top:62px; }
+  .surah-search,.azkar-view-tabs { top:122px; }
+  .prayer-card { min-height:96px; }
+  .action-card { min-height:100px; }
+  .modal { align-items:flex-end; }
+  .modal-content { max-height:92dvh;border-radius:22px 22px 0 0; }
+  .ayah-controls { gap:7px; }
+  .ayah-controls .ctrl-btn { flex:1 1 auto; }
+}
+@media (max-width:380px) {
+  .header-left,.header-right { min-width:68px; }
+  .icon-btn { width:38px;height:38px; }
+  .app-title { font-size:.88rem; }
+  .prayer-hero { padding:22px 14px; }
+  .countdown { font-size:2rem; }
+}
+@media (hover:none) {
+  .action-card:hover,.surah-item:hover,.azkar-featured-card:hover,.azkar-list-row:hover { transform:none; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .icon-btn,.card,.settings-section,.surah-item,.azkar-cat,.azkar-item,.kunuz-item,.more-item,.daily-prayer-row { transition:none; }
+}
