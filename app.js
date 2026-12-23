@@ -291,6 +291,8 @@ function $$(sel) { return document.querySelectorAll(sel); }
 // ==================== My Activities (local-first history) ====================
 const MY_ACTIVITY_KEY = 'redro_my_activity_log_v1';
 function getMyActivityLog() {
+  // Competition history is account-only. Never surface legacy device activity as points.
+  if (!window.RedroAccount?.isAuthenticated || !Array.isArray(window.RedroAccount.activityLog)) return [];
   try {
     let value = JSON.parse(localStorage.getItem(MY_ACTIVITY_KEY) || '[]');
     if (!Array.isArray(value)) return [];
@@ -315,6 +317,9 @@ function getMyActivityLog() {
   } catch (_) { return []; }
 }
 function recordMyActivity(key, title, detail, points = 1, options = {}) {
+  // No local/offline point accumulation. Only the authenticated server ledger may award points.
+  if (!window.RedroAccount?.isAuthenticated || typeof window.RedroAccount.recordActivity !== 'function') return false;
+  return window.RedroAccount.recordActivity({ key, title, detail: detail || '', points, options });
   const today = localDateKey();
   const log = getMyActivityLog();
   const eventKey = options.onceEver ? `ever:${key}` : `${today}:${key}`;
@@ -331,6 +336,7 @@ function getQuranAyahRepeatCount(surahNumber, ayahNumber) {
   return Math.max(0, Number(item?.points) || 0);
 }
 function recordQuranAyahRepeat(surahNumber, ayahNumber, surahName) {
+  if (!window.RedroAccount?.isAuthenticated || typeof window.RedroAccount.recordActivity !== 'function') return 0;
   const today = localDateKey();
   const key = `quran-ayah-repeat-${surahNumber}-${ayahNumber}`;
   const eventKey = `${today}:${key}`;
