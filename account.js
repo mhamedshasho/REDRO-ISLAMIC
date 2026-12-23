@@ -129,6 +129,62 @@ async function loadActivity() {
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
   );
   if (typeof window.renderMyActivities === 'function') window.renderMyActivities();
+  await loadLeaderboard();
+}
+
+function escapeAccountText(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[char]));
+}
+
+async function loadLeaderboard() {
+  const host = byId('familyLeaderboard');
+  if (!host) return;
+  if (!accountState.isAuthenticated || !accountState.activeFamilyId) {
+    host.innerHTML = '<p class="setting-hint">أنشئ عائلة أو انضم إلى عائلة لعرض الترتيب.</p>';
+    return;
+  }
+
+  const { data: members, error: memberError } = await neon
+    .from('family_members')
+    .select('user_id')
+    .eq('family_id', accountState.activeFamilyId);
+  if (memberError) {
+    host.textContent = 'تعذر تحميل أعضاء العائلة.';
+    return;
+  }
+  const userIds = (members || []).map((member) => member.user_id);
+  if (!userIds.length) {
+    host.innerHTML = '<p class="setting-hint">لا يوجد أعضاء في هذه العائلة بعد.</p>';
+    return;
+  }
+
+  const [profilesResult, scoresResult] = await Promise.all([
+    neon.from('app_users').select('id,display_name').in('id', userIds),
+    neon.from('daily_score_summaries').select('user_id,points_total')
+      .eq('family_id', accountState.activeFamilyId)
+      .eq('score_date', localDateKey())
+  ]);
+  if (profilesResult.error || scoresResult.error) {
+    host.textContent = 'تعذر تحميل ترتيب المنافسة.';
+    return;
+  }
+
+  const scoreByUser = new Map((scoresResult.data || []).map((row) => [row.user_id, Number(row.points_total) || 0]));
+  const rows = (profilesResult.data || []).map((profile) => ({
+    id: profile.id,
+    name: profile.display_name || 'مستخدم Redro',
+    points: scoreByUser.get(profile.id) || 0
+  })).sort((a, b) => b.points - a.points || a.name.localeCompare(b.name));
+
+  host.innerHTML = rows.map((row, index) => `
+    <div class="family-leaderboard-row">
+      <span class="family-leaderboard-rank">${index + 1}</span>
+      <strong>${escapeAccountText(row.name)}</strong>
+      <b>${row.points.toLocaleString('ar')} نقطة</b>
+    </div>
+  `).join('') || '<p class="setting-hint">لا توجد نتائج لهذا اليوم حتى الآن.</p>';
 }
 
 async function loadFamilies(preferredFamilyId = null) {
@@ -147,6 +203,8 @@ async function loadFamilies(preferredFamilyId = null) {
     accountState.families = [];
     accountState.activeFamilyId = null;
     accountState.activityLog = [];
+    const board = byId('familyLeaderboard');
+    if (board) board.innerHTML = '<p class="setting-hint">أنشئ عائلة أو انضم إلى عائلة لعرض الترتيب.</p>';
     const select = byId('accountFamilySelect');
     if (select) select.innerHTML = '<option value="">أنشئ عائلة أو انضم إلى عائلة</option>';
     if (typeof window.renderMyActivities === 'function') window.renderMyActivities();
