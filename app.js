@@ -322,12 +322,33 @@ function recordQuranAyahRepeat(surahNumber, ayahNumber, surahName) {
 }
 function renderMyActivities() {
   const log = getMyActivityLog();
-  const total = log.reduce((sum, item) => sum + (Number(item.points) || 0), 0);
+  const periodSelect = document.getElementById('myActivitiesPeriod');
+  const period = periodSelect?.value || '7';
+  const todayKey = localDateKey();
+  const today = new Date(`${todayKey}T00:00:00`);
+  const filteredLog = log.filter(item => {
+    if (period === 'all') return true;
+    if (period === 'today') return item.date === todayKey;
+    const days = Number(period);
+    if (!Number.isFinite(days) || days <= 0) return true;
+    const itemDate = new Date(`${item.date}T00:00:00`);
+    if (Number.isNaN(itemDate.getTime())) return false;
+    const age = Math.floor((today.getTime() - itemDate.getTime()) / 86400000);
+    return age >= 0 && age < days;
+  });
+  const total = filteredLog.reduce((sum, item) => sum + (Number(item.points) || 0), 0);
   const score = document.getElementById('myActivitiesScore');
   const count = document.getElementById('myActivitiesCount');
   const list = document.getElementById('myActivitiesList');
   if (score) score.textContent = total.toLocaleString('ar');
-  if (count) count.textContent = log.length.toLocaleString('ar');
+  if (count) count.textContent = filteredLog.length.toLocaleString('ar');
+
+  const report = document.getElementById('myActivitiesReportSummary');
+  if (report) {
+    const periodLabel = period === 'today' ? 'اليوم' : period === 'all' ? 'كل السجل المحمّل' : `آخر ${period} أيام`;
+    report.textContent = `${periodLabel}: ${total.toLocaleString('ar')} نقطة من ${filteredLog.length.toLocaleString('ar')} نشاطاً مسجلاً.`;
+  }
+
   const breakdown = document.getElementById('myActivitiesBreakdown');
   if (breakdown) {
     const groups = [
@@ -339,11 +360,9 @@ function renderMyActivities() {
     ];
     const totals = groups.map(group => ({
       ...group,
-      points: log.reduce((sum, item) => {
+      points: filteredLog.reduce((sum, item) => {
         const key = String(item.key || '');
-        const belongs = group.id === 'azkar-'
-          ? key.startsWith('azkar-')
-          : key.startsWith(group.id);
+        const belongs = key.startsWith(group.id);
         return sum + (belongs ? (Number(item.points) || 0) : 0);
       }, 0)
     }));
@@ -352,16 +371,17 @@ function renderMyActivities() {
     ).join('');
   }
   if (!list) return;
-  if (!log.length) {
-    list.innerHTML = '<div class="my-activity-empty"><i class="fas fa-seedling"></i><strong>لسه ما سجلنا أعمال</strong><span>لما تكمل مهمة أو ذكراً، رح يظهر هون سجل نشاطك.</span></div>';
+  if (!filteredLog.length) {
+    list.innerHTML = '<div class="my-activity-empty"><i class="fas fa-seedling"></i><strong>لا توجد أنشطة في هذه الفترة</strong><span>جرّب فترة زمنية أخرى أو أكمل نشاطاً جديداً.</span></div>';
     return;
   }
-  list.innerHTML = log.map(item => {
+  list.innerHTML = filteredLog.map(item => {
     const date = new Date(item.createdAt);
     const dateText = Number.isNaN(date.getTime()) ? item.date : date.toLocaleString('ar', { dateStyle: 'medium', timeStyle: 'short' });
     return `<article class="my-activity-row"><span class="my-activity-icon"><i class="fas fa-check"></i></span><span class="my-activity-copy"><strong>${escapeActivityText(item.title)}</strong><small>${escapeActivityText(item.detail || '')} · ${escapeActivityText(dateText)}</small></span><b>+${Number(item.points) || 0}</b></article>`;
   }).join('');
 }
+document.getElementById('myActivitiesPeriod')?.addEventListener('change', renderMyActivities);
 function escapeActivityText(value) {
   return String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 }
@@ -728,12 +748,16 @@ function renderQuizQuestion() {
     const points = activeQuizCorrect * 2;
     const today = localDateKey();
     const alreadyPlayed = getMyActivityLog().some(item => item.eventKey === `${today}:quiz-${activeQuizCategory}`);
-    const awarded = !alreadyPlayed
-      ? recordMyActivity(`quiz-${activeQuizCategory}`, 'تحدي المعلومات الإسلامية', `${activeQuizCorrect} من ${activeQuizQuestions.length} إجابات صحيحة`, points)
-      : false;
-    host.innerHTML = `<div class="quiz-result card" role="status" aria-live="polite"><i class="fas fa-trophy" aria-hidden="true"></i><h3 id="quizResultTitle" tabindex="-1">انتهى التحدي</h3><strong>${activeQuizCorrect} / ${activeQuizQuestions.length}</strong><p>${awarded ? 'تم تسجيل نتيجتك. افتح صفحة أعمالي لمراجعة رصيدك.' : alreadyPlayed ? 'أنهيت تحدي هذا التصنيف اليوم مسبقاً.' : 'لم يتم تسجيل محاولة جديدة.'}</p><button class="primary-btn" id="quizHomeAgain">العودة للأسئلة</button></div>`;
+    host.innerHTML = `<div class="quiz-result card" role="status" aria-live="polite"><i class="fas fa-trophy" aria-hidden="true"></i><h3 id="quizResultTitle" tabindex="-1">انتهى التحدي</h3><strong>${activeQuizCorrect} / ${activeQuizQuestions.length}</strong><p id="quizAwardMessage">${alreadyPlayed ? 'أنهيت تحدي هذا التصنيف اليوم مسبقاً.' : 'جارٍ التحقق من تسجيل نتيجتك…'}</p><button class="primary-btn" id="quizHomeAgain">العودة للأسئلة</button></div>`;
     document.getElementById('quizResultTitle')?.focus({ preventScroll: true });
     document.getElementById('quizHomeAgain').onclick = renderQuizHome;
+    if (!alreadyPlayed) {
+      const awarded = await recordMyActivity(`quiz-${activeQuizCategory}`, 'تحدي المعلومات الإسلامية', `${activeQuizCorrect} من ${activeQuizQuestions.length} إجابات صحيحة`, points);
+      const message = document.getElementById('quizAwardMessage');
+      if (message) message.textContent = awarded
+        ? 'تم تأكيد تسجيل نتيجتك على الخادم. افتح صفحة أعمالي لمراجعة رصيدك.'
+        : 'لم يتم تأكيد تسجيل النقاط. تحقق من اتصالك وسجل النشاط قبل إعادة المحاولة.';
+    }
     renderMyActivities();
     return;
   }
