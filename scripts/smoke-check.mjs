@@ -7,6 +7,7 @@ const accountModule = fs.readFileSync('account.js', 'utf8');
 const familyMigration = fs.readFileSync('database/migrations/002_neon_auth_family_security.sql', 'utf8');
 const scoreMigration = fs.readFileSync('database/migrations/003_serialize_daily_score_awards.sql', 'utf8');
 const mixedScoreMigration = fs.readFileSync('database/migrations/004_mixed_quiz_scoring.sql', 'utf8');
+const xpMigration = fs.readFileSync('database/migrations/005_xp_progression_scoring.sql', 'utf8');
 const html = fs.readFileSync('index.html', 'utf8');
 const packageJson = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 const serviceWorker = fs.readFileSync('sw.js', 'utf8');
@@ -137,7 +138,7 @@ assert.ok(serviceWorker.includes("'./account.js'"), 'Service worker must precach
 assert.ok(serviceWorker.includes("'./quran-typography.css'"), 'Service worker must precache Quran typography');
 assert.ok(serviceWorker.includes("'./accessibility-responsive.css'"), 'Service worker must precache accessibility and responsive styles');
 assert.ok(serviceWorker.includes("'./quiz/questions.json'"), 'Service worker must precache quiz questions');
-assert.ok(serviceWorker.includes("const CACHE_NAME = 'redro-islamic-v15'"), 'The remote-site proxy cache version must advance');
+assert.ok(serviceWorker.includes("const CACHE_NAME = 'redro-islamic-v16'"), 'The remote-site proxy cache version must advance');
 assert.ok(serviceWorker.includes('// Browser/PWA users use their own hosted origin with a network-first cache.'), 'Browser/PWA assets must use their own hosted origin');
 assert.ok(serviceWorker.includes("if (url.origin !== self.location.origin) return;"), 'The app must not cache arbitrary third-party responses');
 assert.ok(serviceWorker.includes("if (request.mode === 'navigate')"), 'Offline navigation must fall back to the cached app shell');
@@ -180,5 +181,20 @@ assert.ok(scoreMigration.includes('pg_advisory_xact_lock'), 'Daily score awards 
 assert.ok(mixedScoreMigration.includes("p_activity_key IN ('quiz-quran','quiz-seerah','quiz-azkar','quiz-all')"), 'The forward scoring migration must support the mixed quiz category');
 assert.ok(app.includes('await recordMyActivity(`quiz-${activeQuizCategory}`'), 'Quiz results must wait for server confirmation before showing success');
 assert.ok(app.includes('myActivitiesReportSummary') && app.includes("document.getElementById('myActivitiesPeriod')?.addEventListener('change', renderMyActivities)"), 'Activity reports must respond to the selected date range');
+assert.ok(app.includes('function getXpLevelProgress(totalXp = 0)'), 'XP levels must use a cumulative progression formula');
+assert.ok(app.includes('myWeeklyChallenges') && app.includes('myAchievements'), 'Weekly goals and achievements must render in the activity view');
+assert.ok(app.includes("recordMyActivity('prayer-' + prayerKey") && app.includes("progress?.schemaReady"), 'Prayer scoring must wait until the XP migration is available');
+assert.ok(accountModule.includes("select('id,activity_key,activity_date,points,xp_points,created_at')"), 'Activity history must load server-calculated XP values');
+assert.ok(accountModule.includes('async function loadProgress()') && accountModule.includes('currentStreak') && accountModule.includes('bestStreak'), 'Personal XP and streak progress must come from server summaries');
+assert.ok(accountModule.includes('familyLeaderboardPeriod') && accountModule.includes("period === 'week'") && accountModule.includes("period === 'month'"), 'Family leaderboard must support date ranges');
+assert.ok(html.includes('id="myXpTotal"') && html.includes('id="myXpBar"') && html.includes('id="myWeeklyChallenges"') && html.includes('id="myAchievements"'), 'XP progression, weekly goals and achievements must have UI targets');
+assert.ok(html.includes('id="familyLeaderboardPeriod"'), 'Family leaderboard must expose a time-range selector');
+assert.ok(xpMigration.includes('ADD COLUMN IF NOT EXISTS xp_points') && xpMigration.includes('ADD COLUMN IF NOT EXISTS xp_total'), 'XP migration must add separate event and daily XP totals');
+assert.ok(xpMigration.includes('pg_advisory_xact_lock') && xpMigration.includes('v_total + v_points > 150'), 'XP scoring must retain concurrency locking and enforce a daily competition cap');
+assert.ok(xpMigration.includes('v_xp := CASE WHEN v_repeat_count < 10 THEN 2 ELSE 0 END'), 'Repeated Quran reading must use diminishing XP rewards');
+assert.ok(xpMigration.includes('LEAST(10, v_streak * 2)') && xpMigration.includes('300 - v_existing_xp'), 'Daily streak bonuses and a separate XP cap must be enforced server-side');
+assert.ok(xpMigration.includes("'prayer-Fajr','prayer-Dhuhr','prayer-Asr','prayer-Maghrib','prayer-Isha'"), 'Prayer check-ins must have fixed server-side scoring');
+assert.ok(fs.readFileSync('styles.css', 'utf8').includes('.weekly-challenges-grid') && fs.readFileSync('styles.css', 'utf8').includes('.achievement-item.is-unlocked'), 'New progression panels must have responsive styling');
+
 
 assert.ok(familyMigration.includes('FROM PUBLIC, anonymous'), 'Family RPCs must not be executable by anonymous or PUBLIC roles');
