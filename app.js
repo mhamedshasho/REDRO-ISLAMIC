@@ -295,41 +295,11 @@ function getMyActivityLog() {
   // Never import pre-login local activity into a newly authenticated account.
   if (!window.RedroAccount?.isAuthenticated || !Array.isArray(window.RedroAccount.activityLog)) return [];
   return window.RedroAccount.activityLog;
-  try {
-    let value = JSON.parse(localStorage.getItem(MY_ACTIVITY_KEY) || '[]');
-    if (!Array.isArray(value)) return [];
-    if (localStorage.getItem('redro_activity_scoring_v2') !== '1') {
-      // Remove old "opened Surah" awards and replace randomized legacy values
-      // with the current fixed values without deleting the user's activity history.
-      value = value
-        .filter(item => !String(item.key || '').startsWith('quran-surah-'))
-        .map(item => {
-          const key = String(item.key || '');
-          let points = 0;
-          if (key.startsWith('deed-')) points = 2;
-          else if (key.startsWith('azkar-category-')) points = 5;
-          else if (key.startsWith('azkar-')) points = 1;
-          else points = Math.max(0, Math.min(200, Math.floor(Number(item.points) || 0)));
-          return { ...item, points };
-        });
-      localStorage.setItem(MY_ACTIVITY_KEY, JSON.stringify(value));
-      localStorage.setItem('redro_activity_scoring_v2', '1');
-    }
-    return value;
-  } catch (_) { return []; }
 }
 function recordMyActivity(key, title, detail, points = 1, options = {}) {
   // No local/offline point accumulation. Only the authenticated server ledger may award points.
   if (!window.RedroAccount?.isAuthenticated || typeof window.RedroAccount.recordActivity !== 'function') return false;
   return window.RedroAccount.recordActivity({ key, title, detail: detail || '', points, options });
-  const today = localDateKey();
-  const log = getMyActivityLog();
-  const eventKey = options.onceEver ? `ever:${key}` : `${today}:${key}`;
-  if (log.some(item => item.eventKey === eventKey)) return false;
-  const safePoints = Math.max(0, Math.min(200, Math.floor(Number(points) || 0)));
-  log.unshift({ id: (window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`), eventKey, key, title, detail: detail || '', points: safePoints, createdAt: new Date().toISOString(), date: today });
-  localStorage.setItem(MY_ACTIVITY_KEY, JSON.stringify(log.slice(0, 1500)));
-  return true;
 }
 function getQuranAyahRepeatCount(surahNumber, ayahNumber) {
   const today = localDateKey();
