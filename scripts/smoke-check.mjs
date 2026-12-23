@@ -11,7 +11,7 @@ const packageJson = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 const serviceWorker = fs.readFileSync('sw.js', 'utf8');
 const capacitorConfig = fs.readFileSync('capacitor.config.ts', 'utf8');
 const developmentGuide = fs.readFileSync('DEVELOPMENT.md', 'utf8');
-const vercelConfig = JSON.parse(fs.readFileSync('vercel.json', 'utf8'));
+const pagesWorkflow = fs.readFileSync('.github/workflows/web-updates.yml', 'utf8');
 const accessibilityCss = fs.readFileSync('accessibility-responsive.css', 'utf8');
 const offlineData = fs.readFileSync('offline-data.js', 'utf8');
 const questionsPayload = JSON.parse(fs.readFileSync('quiz/questions.json', 'utf8'));
@@ -29,12 +29,14 @@ assert.ok(app.includes("document.addEventListener('click', event =>"), 'Primary 
 assert.ok(app.includes("document.body.classList.toggle('section-open', id !== 'home')"), 'Primary navigation must hide when a section is opened and return on home');
 assert.ok(fs.readFileSync('styles.css', 'utf8').includes('body.section-open .bottom-nav'), 'Primary navigation hidden state must be styled');
 assert.ok(!capacitorConfig.includes('server.url') && !capacitorConfig.includes('REDRO_SERVER_URL'), 'The WebView must retain its local origin to preserve existing local data');
-assert.ok(serviceWorker.includes("const REMOTE_SITE_BASE = 'https://redro-islamic-aleppo-center.vercel.app';"), 'The Android WebView must use the configured hosted website');
+assert.ok(serviceWorker.includes("const REMOTE_SITE_BASE = 'https://mhamedshasho.github.io/REDRO-ISLAMIC/';"), 'The Android WebView must use the GitHub Pages website');
+assert.ok(serviceWorker.includes("localUrl.pathname.startsWith('/') ? localUrl.pathname.slice(1) : localUrl.pathname"), 'The hosted asset proxy must preserve the GitHub Pages project subpath');
+assert.ok(pagesWorkflow.includes('actions/upload-pages-artifact@v3') && pagesWorkflow.includes('actions/deploy-pages@v4'), 'GitHub Actions must publish the built web application to GitHub Pages');
+assert.ok(pagesWorkflow.includes('pages: write') && pagesWorkflow.includes('id-token: write'), 'GitHub Pages deployment must use the required scoped permissions');
+assert.ok(!serviceWorker.includes('vercel.app') && !developmentGuide.toLowerCase().includes('vercel'), 'The app and developer guide must not depend on Vercel');
 assert.ok(serviceWorker.includes('async function fetchRemoteSiteAsset(request)'), 'The service worker must proxy web assets from the hosted site');
 assert.ok(serviceWorker.includes("self.location.origin === 'https://localhost'"), 'Only the native Capacitor origin may use the hosted-site proxy');
 assert.ok(serviceWorker.includes("credentials: 'omit'") && serviceWorker.includes("cache: 'no-store'"), 'Remote site requests must omit credentials and revalidate content');
-assert.ok(vercelConfig.outputDirectory === 'www', 'Vercel must publish the built web application directory');
-assert.ok(vercelConfig.headers?.some(rule => rule.headers?.some(header => header.key === 'Access-Control-Allow-Origin' && header.value === 'https://localhost')), 'Hosted assets must permit the native service worker CORS fetch');
 assert.ok(developmentGuide.includes('hosted website proxy'), 'Documentation must explain the hosted website proxy architecture');
 assert.ok(developmentGuide.includes('localStorage') && developmentGuide.includes('IndexedDB'), 'Documentation must explain preservation of local user data');
 
