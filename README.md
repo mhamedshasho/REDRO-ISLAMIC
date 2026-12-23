@@ -34,7 +34,7 @@
 
 يُبنى APK عند تغييرات Android الأصلية أو إعدادات Capacitor أو التبعيات الأصلية عبر [Build Android APK](../../actions/workflows/android-apk.yml). تغييرات الويب وحدها تُنشر عبر Vercel ولا تتطلب بناء APK جديداً.
 
-لتفعيل Release الموقّع مرة واحدة، أضف أسرار التوقيع الأربعة من **Settings → Secrets and variables → Actions**: `ANDROID_KEYSTORE_BASE64`، `ANDROID_KEYSTORE_PASSWORD`، `ANDROID_KEY_ALIAS`، `ANDROID_KEY_PASSWORD`. لا تضع ملف keystore أو كلمات المرور داخل Git.
+يبني سير العمل حالياً APK تجريبياً ويرفعه كـ GitHub Actions Artifact فقط؛ لا ينشر إصداراً عاماً تلقائياً. لا تُصدر نسخة عامة قبل اختبارها على أجهزة Android فعلية. تبقى مفاتيح التوقيع وكلمات المرور خارج Git، ضمن GitHub Actions Secrets عند إعداد توقيع الإصدار لاحقاً.
 
 ## تشغيل وبناء محلي
 
