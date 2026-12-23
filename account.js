@@ -324,10 +324,11 @@ accountState.recordActivity = ({ key, title, detail, points }) => {
     return Promise.resolve(false);
   }
 
-  // Coalesce simultaneous taps for the same activity. A later intentional action
-  // can be recorded after the first request has settled.
-  if (accountState.pendingActivities.has(activityKey)) {
-    return accountState.pendingActivities.get(activityKey);
+  // Coalesce duplicate submissions for once-per-day activities. Quran ayah
+  // repeats are intentionally repeatable, so every tap remains a distinct event.
+  const coalesceKey = activityKey.startsWith('quran-ayah-repeat-') ? null : activityKey;
+  if (coalesceKey && accountState.pendingActivities.has(coalesceKey)) {
+    return accountState.pendingActivities.get(coalesceKey);
   }
 
   const familyId = accountState.activeFamilyId;
@@ -359,10 +360,10 @@ accountState.recordActivity = ({ key, title, detail, points }) => {
     }
   })();
 
-  accountState.pendingActivities.set(activityKey, request);
+  if (coalesceKey) accountState.pendingActivities.set(coalesceKey, request);
   request.finally(() => {
-    if (accountState.pendingActivities.get(activityKey) === request) {
-      accountState.pendingActivities.delete(activityKey);
+    if (coalesceKey && accountState.pendingActivities.get(coalesceKey) === request) {
+      accountState.pendingActivities.delete(coalesceKey);
     }
   });
   return request;
