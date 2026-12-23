@@ -256,6 +256,14 @@ async function refreshSession() {
   if (accountState.isAuthenticated) await loadFamilies();
 }
 
+function throwIfAuthError(result) {
+  if (result?.error) {
+    const error = result.error;
+    throw error instanceof Error ? error : new Error(error.message || 'تعذر إكمال عملية الحساب.');
+  }
+  return result?.data ?? result;
+}
+
 function setBusy(form, busy) {
   const button = form?.querySelector('button[type="submit"]');
   if (!button) return;
@@ -303,8 +311,9 @@ byId('accountSignInForm')?.addEventListener('submit', async (event) => {
   setBusy(form, true);
   setMessage('جارٍ تسجيل الدخول…');
   try {
-    await auth.signIn.email({ email, password, rememberMe: true });
+    throwIfAuthError(await auth.signIn.email({ email, password, rememberMe: true }));
     await refreshSession();
+    if (!accountState.isAuthenticated) throw new Error('لم تكتمل جلسة الدخول. تحقق من بيانات الحساب وحاول مجدداً.');
     setMessage('تم تسجيل الدخول بنجاح.');
   } catch (error) {
     setMessage(error?.message || 'تعذر تسجيل الدخول. تحقق من البريد وكلمة المرور.', true);
@@ -326,9 +335,11 @@ byId('accountSignUpForm')?.addEventListener('submit', async (event) => {
   setBusy(form, true);
   setMessage('جارٍ إنشاء الحساب…');
   try {
-    await auth.signUp.email({ name, email, password });
+    throwIfAuthError(await auth.signUp.email({ name, email, password }));
     await refreshSession();
-    setMessage('تم إنشاء الحساب وتسجيل الدخول.');
+    setMessage(accountState.isAuthenticated
+      ? 'تم إنشاء الحساب وتسجيل الدخول.'
+      : 'تم إنشاء الحساب. إذا طُلب تأكيد البريد، افتح رسالة التحقق ثم سجّل الدخول.');
   } catch (error) {
     setMessage(error?.message || 'تعذر إنشاء الحساب. تحقق من البيانات وحاول مجدداً.', true);
   } finally {
@@ -388,7 +399,7 @@ byId('joinFamilyForm')?.addEventListener('submit', async (event) => {
 
 byId('accountSignOut')?.addEventListener('click', async () => {
   try {
-    await auth.signOut();
+    throwIfAuthError(await auth.signOut());
     accountState.activityLog = [];
     accountState.activeFamilyId = null;
     localStorage.removeItem('redro_active_family_id');
