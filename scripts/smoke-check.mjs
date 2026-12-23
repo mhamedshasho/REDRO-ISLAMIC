@@ -145,3 +145,10 @@ assert.ok(app.includes('Never import pre-login local activity'), 'Legacy local a
 assert.ok(app.includes('window.RedroAccount.activityLog'), 'Competition history must use the authenticated server ledger cache');
 assert.ok(html.includes('type="module" src="account.js"'), 'Neon account client must load in the web app');
 assert.ok(packageJson.scripts.build.includes('account.js'), 'Account client must be included in the web build');
+
+assert.ok(accountModule.includes('async function loadLeaderboard()'), 'Family leaderboard must load from the authenticated database');
+assert.ok(accountModule.includes("neon.rpc('create_family'") && accountModule.includes("neon.rpc('join_family'"), 'Family creation and invitation joining must use secured RPCs');
+assert.ok(html.includes('id="familyLeaderboard"'), 'Family competition leaderboard UI must be present');
+assert.ok(familyMigration.includes('auth.user_id()') && familyMigration.includes('public.is_family_member'), 'Family data must be protected by authenticated RLS policies');
+assert.ok(familyMigration.includes('GRANT SELECT (id, name, owner_user_id, created_at, archived_at)'), 'Invite hashes must not be readable through the Data API');
+assert.ok(familyMigration.includes("p_activity_key IN ('quiz-quran','quiz-seerah','quiz-azkar')"), 'Quiz points must be restricted to supported categories');
