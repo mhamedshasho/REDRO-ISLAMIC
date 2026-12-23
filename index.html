@@ -518,6 +518,17 @@
         <input id="accountSignUpPassword" type="password" autocomplete="new-password" required minlength="8">
         <button class="primary-btn settings-action" type="submit">إنشاء الحساب</button>
       </form>
+      <form id="accountVerifyEmailForm" class="settings-section hidden">
+        <h4><i class="fas fa-envelope-circle-check"></i> تأكيد البريد الإلكتروني</h4>
+        <p class="setting-hint">أرسلنا رمز تحقق من 6 أرقام إلى بريدك. أدخل الرمز لإكمال تفعيل الحساب.</p>
+        <label class="field-label" for="accountVerifyEmail">البريد الإلكتروني</label>
+        <input id="accountVerifyEmail" type="email" autocomplete="email" required>
+        <label class="field-label" for="accountVerificationCode">رمز التحقق</label>
+        <input id="accountVerificationCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required>
+        <button class="primary-btn settings-action" type="submit">تأكيد البريد</button>
+        <button class="secondary-btn settings-action" id="resendAccountVerification" type="button">إعادة إرسال الرمز</button>
+        <button class="secondary-btn settings-action" id="cancelAccountVerification" type="button">رجوع</button>
+      </form>
       <p id="accountMessage" class="setting-hint" role="status" aria-live="polite"></p>
       <section id="familyCompetitionPanel" class="settings-section hidden">
         <h4><i class="fas fa-people-group"></i> المنافسة العائلية</h4>
