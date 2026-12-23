@@ -36,8 +36,27 @@ function normalizeAuthResult(result) {
   };
 }
 
+async function sendVerificationOtp({ email }) {
+  const response = await fetch(`${AUTH_URL}/email-otp/send-verification-otp`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, type: 'email-verification' })
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(payload?.message || payload?.error?.message || 'تعذر إرسال رمز التحقق.');
+  }
+  return { data: payload, error: null };
+}
+
 const auth = {
   getSession: currentSession,
+  emailOtp: {
+    sendVerificationOtp,
+    verifyEmail: async ({ email, otp }) => normalizeAuthResult(
+      await CapacitorNeon.verifyOtp({ email, token: otp, type: 'signup' })
+    )
+  },
   signIn: {
     email: async ({ email, password }) => normalizeAuthResult(
       await CapacitorNeon.signInWithPassword({ email, password })
