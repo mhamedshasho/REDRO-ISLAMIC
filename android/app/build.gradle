@@ -9,8 +9,8 @@ android {
         applicationId "com.redro.islamic"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 5
-        versionName "1.5.1"
+        versionCode 6
+        versionName "1.5.2"
     // Includes mandatory Neon Auth email verification and native OTP handling.
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
