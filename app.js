@@ -309,28 +309,15 @@ function getQuranAyahRepeatCount(surahNumber, ayahNumber) {
 }
 function recordQuranAyahRepeat(surahNumber, ayahNumber, surahName) {
   if (!window.RedroAccount?.isAuthenticated || typeof window.RedroAccount.recordActivity !== 'function') return 0;
-  const today = localDateKey();
   const key = `quran-ayah-repeat-${surahNumber}-${ayahNumber}`;
-  const eventKey = `${today}:${key}`;
-  const log = getMyActivityLog();
-  const existing = log.find(item => item.eventKey === eventKey);
-  if (existing) {
-    existing.points = (Number(existing.points) || 0) + 1;
-    const count = existing.points;
-    existing.title = `تكرار قراءة آية من سورة ${surahName}`;
-    existing.detail = `الآية رقم ${ayahNumber} · ${count} مرات اليوم`;
-    existing.lastUpdatedAt = new Date().toISOString();
-    localStorage.setItem(MY_ACTIVITY_KEY, JSON.stringify(log));
-    return count;
-  }
-  log.unshift({
-    id: (window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`),
-    eventKey, key, title: `تكرار قراءة آية من سورة ${surahName}`,
-    detail: `الآية رقم ${ayahNumber} · قراءة مسجلة اليوم`,
-    points: 1, createdAt: new Date().toISOString(), date: today
+  const count = getQuranAyahRepeatCount(surahNumber, ayahNumber) + 1;
+  window.RedroAccount.recordActivity({
+    key,
+    title: `تكرار قراءة آية من سورة ${surahName}`,
+    detail: `الآية رقم ${ayahNumber} · ${count} مرات اليوم`,
+    points: 1
   });
-  localStorage.setItem(MY_ACTIVITY_KEY, JSON.stringify(log.slice(0, 1500)));
-  return 1;
+  return count;
 }
 function renderMyActivities() {
   const log = getMyActivityLog();
