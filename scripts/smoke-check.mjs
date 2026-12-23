@@ -27,6 +27,13 @@ assert.ok(fs.readFileSync('android/app/src/main/java/com/redro/islamic/RedroShar
 assert.ok(fs.readFileSync('android/app/src/main/java/com/redro/islamic/MainActivity.java', 'utf8').includes('registerPlugin(RedroSharePlugin.class)'), 'Native share plugin must be registered with Capacitor');
 assert.ok(capacitorConfig.includes("webDir: 'www'"), 'Android must keep a local bootstrap shell');
 assert.ok(capacitorConfig.includes("androidScheme: 'https'"), 'Capacitor Android must keep the stable HTTPS local origin');
+assert.ok(packageJson.dependencies['@capgo/capacitor-neon'], 'Android must include the native Neon authentication plugin');
+assert.ok(packageJson.scripts.build.includes('npx esbuild account.js --bundle --format=esm --outfile=www/account.js'), 'The account module must bundle its native Capacitor plugin bridge');
+assert.ok(accountModule.includes('CapacitorNeon.initialize') && accountModule.includes('CapacitorNeon.getSession'), 'Native startup must initialize Neon and restore the device-stored session');
+assert.ok(accountModule.includes('CapacitorNeon.signInWithPassword') && accountModule.includes('CapacitorNeon.signUp') && accountModule.includes('CapacitorNeon.signOut'), 'Native account actions must use the Capacitor Neon auth plugin');
+assert.ok(accountModule.includes('getToken: async () =>') && accountModule.includes('session?.accessToken'), 'Native Data API requests must attach the refreshed Neon JWT');
+assert.ok(accountModule.includes('const auth = isNativePlatform ? nativeAuth : neon.auth'), 'Browser/PWA authentication must remain on the existing web Neon client');
+
 assert.ok(!app.includes('checkForRedroWebUpdate') && !app.includes('updater.download('), 'The app must not use a separate OTA bundle updater');
 assert.ok(!html.includes('capgo-updater.js'), 'The hosted app must not load a duplicate OTA updater bridge');
 assert.ok(html.includes("navigator.serviceWorker.addEventListener('controllerchange'"), 'The bootstrap shell must reload once the remote-site proxy controls the WebView');
