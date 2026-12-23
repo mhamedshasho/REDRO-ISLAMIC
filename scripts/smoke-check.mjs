@@ -25,6 +25,8 @@ assert.ok(!app.includes('checkForRedroWebUpdate') && !app.includes('updater.down
 assert.ok(!html.includes('capgo-updater.js'), 'The hosted app must not load a duplicate OTA updater bridge');
 assert.ok(html.includes("navigator.serviceWorker.addEventListener('controllerchange'"), 'The bootstrap shell must reload once the remote-site proxy controls the WebView');
 assert.ok(app.includes("document.addEventListener('click', event =>"), 'Primary navigation must use resilient delegated click handling');
+assert.ok(app.includes("document.body.classList.toggle('section-open', id !== 'home')"), 'Primary navigation must hide when a section is opened and return on home');
+assert.ok(fs.readFileSync('styles.css', 'utf8').includes('body.section-open .bottom-nav'), 'Primary navigation hidden state must be styled');
 assert.ok(!capacitorConfig.includes('server.url') && !capacitorConfig.includes('REDRO_SERVER_URL'), 'The WebView must retain its local origin to preserve existing local data');
 assert.ok(serviceWorker.includes("const REMOTE_SITE_BASE = 'https://redro-islamic-aleppo-center.vercel.app';"), 'The Android WebView must use the configured hosted website');
 assert.ok(serviceWorker.includes('async function fetchRemoteSiteAsset(request)'), 'The service worker must proxy web assets from the hosted site');

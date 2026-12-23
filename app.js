@@ -766,6 +766,8 @@ function showSection(id) {
   if (sec) {
     sec.classList.add('active');
     state.currentSection = id;
+    // Keep the primary tab bar on the home screen only; section pages use their own back navigation.
+    document.body.classList.toggle('section-open', id !== 'home');
   }
   $$('.nav-item').forEach(n => {
     n.classList.toggle('active', n.dataset.section === id || (id === 'more' && n.dataset.section === 'more'));
