@@ -100,7 +100,7 @@ assert.ok(app.includes("'redro_prayer_log'"), 'Prayer history must be included i
 assert.ok(html.includes('id="dailyPrayerList"') && html.includes('id="dailyPrayerHistory"'), 'Daily prayer tracker controls and history must be present in the UI');
 assert.ok(fs.readFileSync('styles.css', 'utf8').includes('.daily-prayer-row.is-done'), 'Completed prayer rows must have a distinct visual state');
 assert.ok(app.includes('data-ayah-repeat='), 'Every rendered Quran ayah must expose the repeat-reading action');
-assert.ok(app.includes('completed[String(number)]'), 'Surah completion must remain one-time');
+assert.ok(app.includes("completed[String(number)]?.completedAt?.slice(0, 10) === localDateKey()"), 'Surah completion rewards must be available again on a new local day');
 assert.ok(app.includes('file.size > 25 * 1024 * 1024'), 'Backup import must reject oversized files');
 assert.ok(app.includes('seenSurahNumbers'), 'Backup import must reject duplicate Surahs');
 assert.ok(app.includes('previousStorage'), 'Backup restore must preserve local storage if a write fails');
