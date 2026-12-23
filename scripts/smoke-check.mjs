@@ -168,7 +168,7 @@ assert.ok(accountModule.includes('إذا طُلب تأكيد البريد'), 'Si
 assert.ok(accountModule.includes('if (!accountState.isAuthenticated) throw new Error'), 'Sign-in must verify that an authenticated session was actually established');
 assert.ok(accountModule.includes('const result = throwIfAuthError(await auth.getSession())'), 'Session refresh must surface returned Neon Auth errors');
 assert.ok(accountModule.includes('sessionCheckFailed') && accountModule.includes('تعذر التحقق من جلسة الحساب حالياً'), 'Session lookup outages must be visible instead of silently appearing as a signed-out state');
-assert.ok(accountModule.includes('Redro activity submission failed:') && accountModule.includes('لم يتم تأكيد تسجيل النشاط'), 'Network failures during score submission must be caught without claiming points were saved');
+assert.ok(accountModule.includes('Redro activity submission failed:') && accountModule.includes('تعذر تأكيد تسجيل النشاط'), 'Network failures during score submission must be caught without claiming points were saved');
 assert.ok(accountModule.includes('Redro activity was saved, but its history could not be refreshed:') && accountModule.includes('تم تسجيل النقاط على الخادم، لكن تعذر تحديث السجل حالياً'), 'A history refresh failure must not misreport a successfully recorded score as lost');
 assert.ok(accountModule.includes('accountState.pendingActivities') && accountModule.includes("activityKey.startsWith('quran-ayah-repeat-') ? null : activityKey"), 'Concurrent duplicate submissions must be coalesced without suppressing intentional Quran repeat taps');
 assert.ok(accountModule.includes("neon.rpc('create_family'") && accountModule.includes("neon.rpc('join_family'"), 'Family creation and invitation joining must use secured RPCs');
