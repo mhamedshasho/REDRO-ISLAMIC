@@ -193,6 +193,7 @@ assert.ok(xpMigration.includes('ADD COLUMN IF NOT EXISTS xp_points') && xpMigrat
 assert.ok(xpMigration.includes('pg_advisory_xact_lock') && xpMigration.includes('v_total + v_points > 150'), 'XP scoring must retain concurrency locking and enforce a daily competition cap');
 assert.ok(xpMigration.includes('v_xp := CASE WHEN v_repeat_count < 10 THEN 2 ELSE 0 END'), 'Repeated Quran reading must use diminishing XP rewards');
 assert.ok(xpMigration.includes('LEAST(10, v_streak * 2)') && xpMigration.includes('300 - v_existing_xp'), 'Daily streak bonuses and a separate XP cap must be enforced server-side');
+assert.ok(xpMigration.includes('quran_reference_invalid') && xpMigration.includes('10[0-9]|11[0-4]'), 'Quran scoring keys must reject invalid Surah and ayah references');
 assert.ok(xpMigration.includes("'prayer-Fajr','prayer-Dhuhr','prayer-Asr','prayer-Maghrib','prayer-Isha'"), 'Prayer check-ins must have fixed server-side scoring');
 assert.ok(fs.readFileSync('styles.css', 'utf8').includes('.weekly-challenges-grid') && fs.readFileSync('styles.css', 'utf8').includes('.achievement-item.is-unlocked'), 'New progression panels must have responsive styling');
 
