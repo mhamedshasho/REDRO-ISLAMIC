@@ -349,13 +349,14 @@ function renderMyActivities() {
     return age >= 0 && age < days;
   });
   const total = filteredLog.reduce((sum, item) => sum + (Number(item.points) || 0), 0);
+  const progress = window.RedroAccount?.progress || {};
+  const displayTotal = period === 'all' && total === 0 ? (Number(progress.totalPoints) || 0) : total;
   const score = document.getElementById('myActivitiesScore');
   const count = document.getElementById('myActivitiesCount');
   const list = document.getElementById('myActivitiesList');
-  if (score) score.textContent = total.toLocaleString('ar');
+  if (score) score.textContent = displayTotal.toLocaleString('ar');
   if (count) count.textContent = filteredLog.length.toLocaleString('ar');
 
-  const progress = window.RedroAccount?.progress || {};
   const xpTotal = Number(progress.totalXp) || 0;
   const level = getXpLevelProgress(xpTotal);
   const setText = (id, value) => {
@@ -377,7 +378,7 @@ function renderMyActivities() {
   const report = document.getElementById('myActivitiesReportSummary');
   if (report) {
     const periodLabel = period === 'today' ? 'اليوم' : period === 'all' ? 'كل السجل المحمّل' : 'آخر ' + period + ' أيام';
-    report.textContent = periodLabel + ': ' + total.toLocaleString('ar') + ' نقطة من ' + filteredLog.length.toLocaleString('ar') + ' نشاطاً مسجلاً.';
+    report.textContent = periodLabel + ': ' + displayTotal.toLocaleString('ar') + ' نقطة من ' + filteredLog.length.toLocaleString('ar') + ' نشاطاً مسجلاً.';
   }
 
   const breakdown = document.getElementById('myActivitiesBreakdown');
@@ -385,7 +386,9 @@ function renderMyActivities() {
     const groups = [
       { id: 'prayer-', title: 'الصلوات', icon: 'fa-mosque' },
       { id: 'quran-ayah-repeat-', title: 'تكرار قراءة الآيات', icon: 'fa-repeat' },
-      { id: 'quran-complete-surah-', title: 'إكمال القرآن', icon: 'fa-book-quran' },
+      { id: 'quran-complete-surah-', title: 'إكمال السور', icon: 'fa-book-quran' },
+      { id: 'quran-page-', title: 'صفحات القرآن', icon: 'fa-book-open' },
+      { id: 'sebha-', title: 'التسبيح', icon: 'fa-circle-dot' },
       { id: 'quiz-', title: 'المسابقات', icon: 'fa-brain' },
       { id: 'azkar-', title: 'الأذكار', icon: 'fa-hands-praying' },
       { id: 'deed-', title: 'الأعمال اليومية', icon: 'fa-list-check' }
@@ -873,7 +876,10 @@ function showSection(id) {
   }
   if (id === 'qibla') initQibla();
   if (id === 'ramadan') initRamadan();
-  if (id === 'my-activities') renderMyActivities();
+  if (id === 'my-activities') {
+    renderMyActivities();
+    window.RedroAccount?.refreshActivity?.();
+  }
   if (id === 'quiz') renderQuizHome();
   window.scrollTo(0, 0);
 }
@@ -1833,7 +1839,7 @@ function toggleDailyPrayer(prayerKey) {
   entry[prayerKey] = true;
   state.prayerLog[dateKey] = entry;
   const prayer = TRACKED_PRAYERS.find(item => item.key === prayerKey);
-  if (window.RedroAccount?.progress?.schemaReady) recordMyActivity('prayer-' + prayerKey, 'تسجيل صلاة ' + prayer.label, 'تسجيل الصلاة اليومية', 4);
+  recordMyActivity('prayer-' + prayerKey, 'تسجيل صلاة ' + prayer.label, 'تسجيل الصلاة اليومية', 4);
   saveState();
   renderPrayerTracker();
 }
@@ -1995,6 +2001,28 @@ function init() {
   };
 
   $('#surahSearch').oninput = (e) => renderSurahList(e.target.value);
+
+  $('#quranPageCompleteBtn')?.addEventListener('click', async () => {
+    const pageInput = $('#quranPageNumber');
+    const status = $('#quranPageCompletionStatus');
+    const page = Number(pageInput?.value);
+    if (!Number.isInteger(page) || page < 1 || page > 604) {
+      if (status) status.textContent = 'أدخل رقم صفحة صحيحاً من 1 إلى 604.';
+      return;
+    }
+    const key = `quran-page-${page}`;
+    const alreadyRecorded = getMyActivityLog().some(item => item.eventKey === `${localDateKey()}:${key}`);
+    if (alreadyRecorded) {
+      if (status) status.textContent = 'تم تسجيل هذه الصفحة في حسابك اليوم مسبقاً.';
+      return;
+    }
+    if (status) status.textContent = 'جارٍ حفظ إنجاز الصفحة…';
+    const saved = await recordMyActivity(key, 'إكمال صفحة من القرآن', `إكمال الصفحة رقم ${page}`, 5);
+    if (status) status.textContent = saved
+      ? 'تم تأكيد تسجيل الصفحة والنقاط في حسابك.'
+      : 'لم يتم تأكيد التسجيل. سجّل الدخول وتأكد من اتصالك بالعائلة ثم أعد المحاولة.';
+    if (saved) renderMyActivities();
+  });
 
   $('#sebhaTap').onclick = sebhaTap;
   $('#sebhaReset').onclick = () => {
@@ -2454,7 +2482,19 @@ const _sebhaOriginal = sebhaTap;
 sebhaTap = function() {
   state.sebha.count++;
   const p = SEBHA_PHRASES[state.sebha.index];
-  
+
+  // Award one server-validated point for each completed 10-count milestone,
+  // plus the phrase's exact target (33 or 100). The server rejects duplicates.
+  if (state.sebha.count <= p.target && (state.sebha.count % 10 === 0 || state.sebha.count === p.target)) {
+    const milestone = state.sebha.count;
+    recordMyActivity(
+      `sebha-${state.sebha.index}-${milestone}`,
+      'التسبيح بالسبحة الإلكترونية',
+      `${p.text} · إكمال ${milestone} تسبيحة`,
+      1
+    );
+  }
+
   Sound.sebha();
   
   // Visual bounce
