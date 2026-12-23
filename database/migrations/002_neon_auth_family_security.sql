@@ -71,15 +71,22 @@ CREATE POLICY daily_score_summaries_select_family ON public.daily_score_summarie
   FOR SELECT TO authenticated USING (public.is_family_member(family_id));
 
 GRANT USAGE ON SCHEMA public TO authenticated;
-GRANT SELECT ON public.app_users, public.family_groups, public.family_members,
-  public.activity_events, public.daily_score_summaries TO authenticated;
-
 REVOKE ALL ON public.app_users, public.family_groups, public.family_members,
   public.activity_events, public.daily_score_summaries FROM anonymous;
 
-REVOKE INSERT, UPDATE, DELETE ON public.app_users, public.family_groups,
+REVOKE SELECT, INSERT, UPDATE, DELETE ON public.app_users, public.family_groups,
   public.family_members, public.activity_events, public.daily_score_summaries
   FROM authenticated;
+
+GRANT SELECT (id, display_name, avatar_url) ON public.app_users TO authenticated;
+GRANT SELECT (id, name, owner_user_id, created_at, archived_at)
+  ON public.family_groups TO authenticated;
+GRANT SELECT (family_id, user_id, role, joined_at)
+  ON public.family_members TO authenticated;
+GRANT SELECT (id, family_id, user_id, activity_key, activity_date, points, created_at)
+  ON public.activity_events TO authenticated;
+GRANT SELECT (family_id, user_id, score_date, points_total, updated_at)
+  ON public.daily_score_summaries TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.ensure_app_user() RETURNS uuid
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
