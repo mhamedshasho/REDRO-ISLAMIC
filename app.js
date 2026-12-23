@@ -368,7 +368,10 @@ function renderMyActivities() {
   setText('myXpStreak', (Number(progress.currentStreak) || 0).toLocaleString('ar'));
   setText('myXpBestStreak', (Number(progress.bestStreak) || 0).toLocaleString('ar'));
   const xpBar = document.getElementById('myXpBar');
-  if (xpBar) xpBar.style.width = level.percent + '%';
+  if (xpBar) {
+    xpBar.style.width = level.percent + '%';
+    xpBar.parentElement?.setAttribute('aria-valuenow', String(level.percent));
+  }
   setText('myXpLevelCaption', level.level >= 20 ? 'متقدم' : level.level >= 10 ? 'متمرس' : level.level >= 5 ? 'مستمر' : 'بداية التقدم');
 
   const report = document.getElementById('myActivitiesReportSummary');
