@@ -178,7 +178,7 @@ assert.ok(packageJson.scripts.build.includes('account.js'), 'Account client must
 assert.ok(accountModule.includes('async function loadLeaderboard()'), 'Family leaderboard must load from the authenticated database');
 assert.ok(accountModule.includes('row.rank = row.points === previousPoints ? previousRank : index + 1'), 'Equal leaderboard scores must share a competition rank');
 assert.ok(accountModule.includes('function throwIfAuthError(result)') && accountModule.includes('if (result?.error)'), 'Neon Auth result errors must not be reported as successful sign-in or sign-out');
-assert.ok(accountModule.includes('إذا طُلب تأكيد البريد'), 'Sign-up must explain the email-verification path when no session is issued');
+assert.ok(accountModule.includes('أدخل رمز التحقق الذي أرسلناه') && accountModule.includes('showEmailVerification(email, password)'), 'Sign-up must route users into the required email OTP verification flow');
 assert.ok(accountModule.includes('if (!accountState.isAuthenticated) throw new Error'), 'Sign-in must verify that an authenticated session was actually established');
 assert.ok(accountModule.includes('result = throwIfAuthError(await auth.getSession())'), 'Session refresh must surface returned Neon Auth errors');
 assert.ok(accountModule.includes('for (let attempt = 0; attempt < 3; attempt += 1)'), 'Session restoration must retry transient launch-time network failures');
