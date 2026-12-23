@@ -483,6 +483,22 @@
         <button class="primary-btn settings-action" type="submit">إنشاء الحساب</button>
       </form>
       <p id="accountMessage" class="setting-hint" role="status" aria-live="polite"></p>
+      <section id="familyCompetitionPanel" class="settings-section hidden">
+        <h4><i class="fas fa-people-group"></i> المنافسة العائلية</h4>
+        <label class="field-label" for="accountFamilySelect">العائلة النشطة</label>
+        <select id="accountFamilySelect" class="settings-select"><option value="">لا توجد عائلة بعد</option></select>
+        <form id="createFamilyForm" class="settings-section">
+          <label class="field-label" for="createFamilyName">إنشاء عائلة جديدة</label>
+          <input id="createFamilyName" type="text" maxlength="60" minlength="2" placeholder="مثلاً: عائلة شاشو" required>
+          <button class="primary-btn settings-action" type="submit">إنشاء العائلة</button>
+        </form>
+        <form id="joinFamilyForm" class="settings-section">
+          <label class="field-label" for="joinFamilyCode">الانضمام باستخدام رمز دعوة</label>
+          <input id="joinFamilyCode" type="text" maxlength="32" minlength="8" autocomplete="off" placeholder="أدخل رمز الدعوة" required>
+          <button class="secondary-btn settings-action" type="submit">الانضمام للعائلة</button>
+        </form>
+        <p id="familyInviteCode" class="setting-hint" aria-live="polite"></p>
+      </section>
       <button id="accountSignOut" class="secondary-btn settings-action hidden" type="button">تسجيل الخروج</button>
       <p class="setting-hint">مهم: النشاط السابق قبل تسجيل الدخول لا يتحول إلى نقاط. يبدأ رصيد المنافسة من صفر، ولا تُمنح نقاط إلا بعد تسجيل الدخول وعبر سجل الخادم.</p>
     </div>
