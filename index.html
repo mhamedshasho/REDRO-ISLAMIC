@@ -438,6 +438,7 @@
           <button class="close-modal" id="closeMore"><i class="fas fa-times"></i></button>
         </div>
         <div class="more-grid">
+          <button class="more-item" id="accountBtn"><i class="fas fa-user-circle"></i> الحساب والمنافسات</button>
           <button class="more-item" data-section="qibla"><i class="fas fa-compass"></i> القبلة</button>
           <button class="more-item" data-section="zakat"><i class="fas fa-calculator"></i> حاسبة الزكاة</button>
           <button class="more-item" data-section="deeds"><i class="fas fa-list-check"></i> عمل اليوم</button>\n          <button class="more-item" data-section="my-activities"><i class="fas fa-chart-line"></i> أعمالي</button>
@@ -450,6 +451,43 @@
       </div>
     </div>
 
+
+<!-- Account and family competition -->
+<div id="accountModal" class="modal hidden">
+  <div class="modal-content settings-modal">
+    <div class="modal-header">
+      <h3><i class="fas fa-user-circle"></i> الحساب والمنافسات</h3>
+      <button class="close-modal" id="closeAccount"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="settings-body">
+      <div id="accountSessionPanel" class="card" aria-live="polite">
+        <h4 id="accountStatusTitle">استخدم التطبيق دون حساب</h4>
+        <p id="accountStatusText">تسجيل الدخول اختياري. تحتاج إلى حساب فقط لحفظ نقاط المنافسة العائلية ومزامنتها.</p>
+      </div>
+      <form id="accountSignInForm" class="settings-section">
+        <h4>تسجيل الدخول</h4>
+        <label class="field-label" for="accountSignInEmail">البريد الإلكتروني</label>
+        <input id="accountSignInEmail" type="email" autocomplete="email" required>
+        <label class="field-label" for="accountSignInPassword">كلمة المرور</label>
+        <input id="accountSignInPassword" type="password" autocomplete="current-password" required minlength="8">
+        <button class="primary-btn settings-action" type="submit">تسجيل الدخول</button>
+      </form>
+      <form id="accountSignUpForm" class="settings-section">
+        <h4>إنشاء حساب جديد</h4>
+        <label class="field-label" for="accountSignUpName">الاسم الظاهر</label>
+        <input id="accountSignUpName" type="text" autocomplete="name" required maxlength="80">
+        <label class="field-label" for="accountSignUpEmail">البريد الإلكتروني</label>
+        <input id="accountSignUpEmail" type="email" autocomplete="email" required>
+        <label class="field-label" for="accountSignUpPassword">كلمة المرور (8 أحرف على الأقل)</label>
+        <input id="accountSignUpPassword" type="password" autocomplete="new-password" required minlength="8">
+        <button class="primary-btn settings-action" type="submit">إنشاء الحساب</button>
+      </form>
+      <p id="accountMessage" class="setting-hint" role="status" aria-live="polite"></p>
+      <button id="accountSignOut" class="secondary-btn settings-action hidden" type="button">تسجيل الخروج</button>
+      <p class="setting-hint">مهم: النشاط السابق قبل تسجيل الدخول لا يتحول إلى نقاط. يبدأ رصيد المنافسة من صفر، ولا تُمنح نقاط إلا بعد تسجيل الدخول وعبر سجل الخادم.</p>
+    </div>
+  </div>
+</div>
 
 <!-- Settings Modal -->
 <div id="settingsModal" class="modal hidden">
@@ -588,6 +626,7 @@
   <script src="offline-data.js"></script>
   <script src="adhkar-api-data.js"></script>
   <script src="app.js"></script>
+  <script type="module" src="account.js"></script>
   <script>
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').then(function () {
