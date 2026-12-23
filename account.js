@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { CapacitorNeon } from '@capgo/capacitor-neon';
-import { createClient } from 'https://esm.sh/@neon/neon-js@latest';
+import { createClient } from 'https://esm.sh/@neondatabase/neon-js@latest';
 
 const AUTH_URL = 'https://ep-lucky-voice-bl2dh2ss.neonauth.c-17.us-east-1.aws.neon.tech/redro_islamic/auth';
 const DATA_API_URL = 'https://ep-lucky-voice-bl2dh2ss.apirest.c-17.us-east-1.aws.neon.tech/redro_islamic/rest/v1';
