@@ -7,6 +7,9 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 ALTER TABLE public.app_users
   ADD COLUMN IF NOT EXISTS auth_user_id uuid;
 
+ALTER TABLE public.app_users
+  ALTER COLUMN google_subject DROP NOT NULL;
+
 CREATE UNIQUE INDEX IF NOT EXISTS app_users_auth_user_id_key
   ON public.app_users(auth_user_id);
 
@@ -93,8 +96,8 @@ BEGIN
     RAISE EXCEPTION 'authenticated_user_not_found' USING ERRCODE = '28000';
   END IF;
 
-  INSERT INTO public.app_users (id, google_subject, auth_user_id, display_name, avatar_url)
-  VALUES (v_auth_id, v_auth_id::text, v_auth_id,
+  INSERT INTO public.app_users (id, auth_user_id, display_name, avatar_url)
+  VALUES (v_auth_id, v_auth_id,
           COALESCE(NULLIF(trim(v_name), ''), 'مستخدم Redro'), v_avatar)
   ON CONFLICT (auth_user_id) DO UPDATE
     SET display_name = EXCLUDED.display_name,
