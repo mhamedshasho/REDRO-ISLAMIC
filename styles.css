@@ -2515,3 +2515,32 @@ body { min-height:100dvh; }
   .my-activities-report-summary { grid-template-columns:1fr; }
   .my-activities-report-stat { grid-template-columns:1fr auto; align-items:center; text-align:right; }
 }
+
+
+/* Family competition */
+.family-leaderboard-card { margin-top: 16px; }
+.family-leaderboard-card > h4 { margin: 0 0 8px; }
+.family-leaderboard-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 4px;
+  border-bottom: 1px solid var(--border-color, rgba(128,128,128,.18));
+}
+.family-leaderboard-row:last-child { border-bottom: 0; }
+.family-leaderboard-rank {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: rgba(22, 163, 74, .10);
+  font-weight: 700;
+}
+.family-leaderboard-row strong { min-width: 0; overflow-wrap: anywhere; }
+.family-leaderboard-row b { white-space: nowrap; font-size: .9rem; }
+@media (max-width: 420px) {
+  .family-leaderboard-row { grid-template-columns: 30px minmax(0, 1fr); }
+  .family-leaderboard-row b { grid-column: 2; }
+}
