@@ -448,6 +448,37 @@ function throwIfAuthError(result) {
   return result?.data ?? result;
 }
 
+let pendingVerificationEmail = '';
+let pendingVerificationPassword = '';
+
+function showEmailVerification(email, password = '') {
+  pendingVerificationEmail = String(email || '').trim();
+  pendingVerificationPassword = password;
+  const verifyForm = byId('accountVerifyEmailForm');
+  const signIn = byId('accountSignInForm');
+  const signUp = byId('accountSignUpForm');
+  if (signIn) signIn.classList.add('hidden');
+  if (signUp) signUp.classList.add('hidden');
+  if (verifyForm) {
+    verifyForm.classList.remove('hidden');
+    const emailField = byId('accountVerifyEmail');
+    if (emailField) emailField.value = pendingVerificationEmail;
+    byId('accountVerificationCode')?.focus();
+  }
+}
+
+async function sendEmailVerificationCode(email = pendingVerificationEmail) {
+  const targetEmail = String(email || '').trim();
+  if (!targetEmail) throw new Error('أدخل البريد الإلكتروني أولاً.');
+  const result = await auth.emailOtp.sendVerificationOtp({
+    email: targetEmail,
+    type: 'email-verification'
+  });
+  throwIfAuthError(result);
+  pendingVerificationEmail = targetEmail;
+  return true;
+}
+
 function setBusy(form, busy) {
   const button = form?.querySelector('button[type="submit"]');
   if (!button) return;
@@ -546,7 +577,19 @@ byId('accountSignInForm')?.addEventListener('submit', async (event) => {
     if (!accountState.isAuthenticated) throw new Error('لم تكتمل جلسة الدخول. تحقق من بيانات الحساب وحاول مجدداً.');
     setMessage('تم تسجيل الدخول بنجاح.');
   } catch (error) {
-    setMessage(friendlyAccountError(error, 'تعذر تسجيل الدخول. تحقق من البريد وكلمة المرور.'), true);
+    const code = String(error?.code || error?.cause?.code || '').toLowerCase();
+    const message = String(error?.message || '').toLowerCase();
+    if (code.includes('email_not_verified') || message.includes('email not verified') || message.includes('email_not_verified')) {
+      showEmailVerification(email, password);
+      try {
+        await sendEmailVerificationCode(email);
+        setMessage('هذا البريد غير مؤكّد بعد. أرسلنا رمز تحقق جديداً؛ افحص الوارد والرسائل غير المرغوبة.');
+      } catch (sendError) {
+        setMessage(friendlyAccountError(sendError, 'تعذر إرسال رمز التحقق. استخدم زر إعادة إرسال الرمز.'), true);
+      }
+    } else {
+      setMessage(friendlyAccountError(error, 'تعذر تسجيل الدخول. تحقق من البريد وكلمة المرور.'), true);
+    }
   } finally {
     setBusy(form, false);
   }
@@ -572,17 +615,90 @@ byId('accountSignUpForm')?.addEventListener('submit', async (event) => {
       accountState.isAuthenticated = true;
       renderSession();
       await loadFamilies();
+      setMessage('تم إنشاء الحساب وتأكيد الجلسة بنجاح.');
     } else {
-      await refreshSession();
+      showEmailVerification(email, password);
+      setMessage('أنشأنا الحساب. أدخل رمز التحقق الذي أرسلناه إلى بريدك الإلكتروني لإكمال التسجيل.');
     }
-    setMessage(accountState.isAuthenticated
-      ? 'تم إنشاء الحساب وتسجيل الدخول.'
-      : 'تم إنشاء الحساب. إذا طُلب تأكيد البريد، افتح رسالة التحقق ثم سجّل الدخول.');
   } catch (error) {
     setMessage(friendlyAccountError(error, 'تعذر إنشاء الحساب. تحقق من البيانات وحاول مجدداً.'), true);
   } finally {
     setBusy(form, false);
   }
+});
+
+byId('accountVerifyEmailForm')?.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const email = (byId('accountVerifyEmail')?.value || pendingVerificationEmail).trim();
+  const otp = (byId('accountVerificationCode')?.value || '').trim();
+  if (!email || !/^\\d{6}$/.test(otp)) {
+    setMessage('أدخل البريد الإلكتروني ورمز التحقق المكوّن من 6 أرقام.', true);
+    return;
+  }
+  setBusy(form, true);
+  setMessage('جارٍ التحقق من الرمز…');
+  try {
+    const verified = throwIfAuthError(await auth.emailOtp.verifyEmail({ email, otp }));
+    let session = verified?.session || null;
+    let user = verified?.user || verified?.data?.user || null;
+    if (!session && pendingVerificationPassword) {
+      const signedIn = throwIfAuthError(await auth.signIn.email({
+        email,
+        password: pendingVerificationPassword,
+        rememberMe: true
+      }));
+      session = signedIn?.session || null;
+      user = signedIn?.user || user;
+    }
+    if (session && user) {
+      accountState.session = session;
+      accountState.user = user;
+      accountState.isAuthenticated = true;
+      pendingVerificationPassword = '';
+      pendingVerificationEmail = '';
+      form.classList.add('hidden');
+      if (byId('accountSignInForm')) byId('accountSignInForm').classList.add('hidden');
+      if (byId('accountSignUpForm')) byId('accountSignUpForm').classList.add('hidden');
+      renderSession();
+      await loadFamilies();
+      setMessage('تم تأكيد بريدك الإلكتروني وتفعيل حسابك بنجاح.');
+    } else {
+      pendingVerificationPassword = '';
+      pendingVerificationEmail = '';
+      form.classList.add('hidden');
+      if (byId('accountSignInForm')) byId('accountSignInForm').classList.remove('hidden');
+      if (byId('accountSignUpForm')) byId('accountSignUpForm').classList.remove('hidden');
+      setMessage('تم تأكيد البريد الإلكتروني. سجّل الدخول الآن باستخدام كلمة مرورك.');
+    }
+  } catch (error) {
+    setMessage(friendlyAccountError(error, 'رمز التحقق غير صحيح أو انتهت صلاحيته. اطلب رمزاً جديداً.'), true);
+  } finally {
+    setBusy(form, false);
+  }
+});
+
+byId('resendAccountVerification')?.addEventListener('click', async () => {
+  const email = (byId('accountVerifyEmail')?.value || pendingVerificationEmail).trim();
+  const button = byId('resendAccountVerification');
+  if (button) button.disabled = true;
+  try {
+    await sendEmailVerificationCode(email);
+    setMessage('تم إرسال رمز تحقق جديد. افحص بريدك الإلكتروني.');
+  } catch (error) {
+    setMessage(friendlyAccountError(error, 'تعذر إعادة إرسال رمز التحقق.'), true);
+  } finally {
+    if (button) button.disabled = false;
+  }
+});
+
+byId('cancelAccountVerification')?.addEventListener('click', () => {
+  pendingVerificationPassword = '';
+  pendingVerificationEmail = '';
+  byId('accountVerifyEmailForm')?.classList.add('hidden');
+  byId('accountSignInForm')?.classList.remove('hidden');
+  byId('accountSignUpForm')?.classList.remove('hidden');
+  setMessage('يمكنك متابعة تسجيل الدخول أو إنشاء الحساب لاحقاً.');
 });
 
 byId('accountFamilySelect')?.addEventListener('change', async (event) => {
