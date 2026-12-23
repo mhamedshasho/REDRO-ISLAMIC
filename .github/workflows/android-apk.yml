@@ -40,7 +40,7 @@ jobs:
           cache: npm
 
       - name: Install JavaScript dependencies
-        run: npm ci
+        run: npm install
 
       - name: Run source and content smoke checks
         run: npm test
