@@ -1091,9 +1091,10 @@ function observeQuranReading() {
   if (!ayahs.length || !finish) return;
   const completed = getCompletedSurahs();
   const current = String(state.currentSurah);
-  if (completed[current]) {
+  const completedToday = completed[current]?.completedAt?.slice(0, 10) === localDateKey();
+  if (completedToday) {
     finish.disabled = true;
-    finish.innerHTML = '<i class="fas fa-check-circle"></i> سبق وسجّلت إكمال هذه السورة';
+    finish.innerHTML = '<i class="fas fa-check-circle"></i> تم تسجيل إكمال السورة اليوم';
     finish.classList.remove('hidden');
     return;
   }
@@ -1123,7 +1124,7 @@ function observeQuranReading() {
 function completeCurrentSurahReading() {
   const number = Number(state.currentSurah);
   const completed = getCompletedSurahs();
-  if (!number || completed[String(number)]) return;
+  if (!number || completed[String(number)]?.completedAt?.slice(0, 10) === localDateKey()) return;
   const expectedAyahs = state.currentAyahs.length;
   if (!expectedAyahs || quranSeenAyahs.size !== expectedAyahs) return;
   const container = document.getElementById('ayahsContainer');
@@ -1133,7 +1134,7 @@ function completeCurrentSurahReading() {
   const points = getSurahPoints(expectedAyahs, number);
   completed[String(number)] = { completedAt: new Date().toISOString(), points };
   localStorage.setItem(QURAN_COMPLETIONS_KEY, JSON.stringify(completed));
-  recordMyActivity(`quran-complete-surah-${number}`, `إكمال سورة ${name}`, `${expectedAyahs} آية · إكمال لمرة واحدة`, points, { onceEver: true });
+  recordMyActivity(`quran-complete-surah-${number}`, `إكمال سورة ${name}`, `${expectedAyahs} آية · إكمال السورة اليوم`, points, { onceEver: true });
   const button = document.getElementById('finishSurahReading');
   if (button) {
     button.disabled = true;
