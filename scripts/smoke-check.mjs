@@ -74,6 +74,7 @@ for (const id of requiredInitIds) {
   assert.ok(htmlIds.has(id), 'Initialization references a missing HTML element: #' + id);
 }
 
+assert.ok(app.includes('function refreshPrayerNotificationsOnReturn()') && app.includes("document.addEventListener('visibilitychange', refreshPrayerNotificationsOnReturn)"), 'Prayer notifications must refresh after the app returns from a long background period');
 assert.ok(app.includes('function recordQuranAyahRepeat('), 'Repeat-reading scoring helper is required');
 assert.ok(!app.includes("toLocaleDateString('en-CA')"), 'Activity and quiz date keys must not depend on locale formatting');
 assert.ok(accountModule.includes('p_activity_date: localDateKey()'), 'Server activity records must use the device local date');
