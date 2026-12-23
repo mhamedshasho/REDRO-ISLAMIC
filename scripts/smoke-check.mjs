@@ -164,6 +164,7 @@ assert.ok(html.includes('type="module" src="account.js"'), 'Neon account client 
 assert.ok(packageJson.scripts.build.includes('account.js'), 'Account client must be included in the web build');
 
 assert.ok(accountModule.includes('async function loadLeaderboard()'), 'Family leaderboard must load from the authenticated database');
+assert.ok(accountModule.includes('row.rank = row.points === previousPoints ? previousRank : index + 1'), 'Equal leaderboard scores must share a competition rank');
 assert.ok(accountModule.includes('function throwIfAuthError(result)') && accountModule.includes('if (result?.error)'), 'Neon Auth result errors must not be reported as successful sign-in or sign-out');
 assert.ok(accountModule.includes('إذا طُلب تأكيد البريد'), 'Sign-up must explain the email-verification path when no session is issued');
 assert.ok(accountModule.includes('if (!accountState.isAuthenticated) throw new Error'), 'Sign-in must verify that an authenticated session was actually established');
@@ -190,9 +191,9 @@ assert.ok(accountModule.includes('familyLeaderboardPeriod') && accountModule.inc
 assert.ok(html.includes('id="myXpTotal"') && html.includes('id="myXpBar"') && html.includes('id="myWeeklyChallenges"') && html.includes('id="myAchievements"'), 'XP progression, weekly goals and achievements must have UI targets');
 assert.ok(html.includes('id="familyLeaderboardPeriod"'), 'Family leaderboard must expose a time-range selector');
 assert.ok(xpMigration.includes('ADD COLUMN IF NOT EXISTS xp_points') && xpMigration.includes('ADD COLUMN IF NOT EXISTS xp_total'), 'XP migration must add separate event and daily XP totals');
-assert.ok(xpMigration.includes('pg_advisory_xact_lock') && xpMigration.includes('v_total + v_points > 150'), 'XP scoring must retain concurrency locking and enforce a daily competition cap');
-assert.ok(xpMigration.includes('v_xp := CASE WHEN v_repeat_count < 10 THEN 2 ELSE 0 END'), 'Repeated Quran reading must use diminishing XP rewards');
-assert.ok(xpMigration.includes('LEAST(10, v_streak * 2)') && xpMigration.includes('300 - v_existing_xp'), 'Daily streak bonuses and a separate XP cap must be enforced server-side');
+assert.ok(xpMigration.includes('pg_advisory_xact_lock') && xpMigration.includes('ON CONFLICT DO NOTHING'), 'XP scoring must retain concurrency locking and idempotent retries');
+assert.ok(!/daily_points_limit_reached|daily_azkar_activity_limit_reached|300\\s*-\\s*v_existing_xp|v_repeat_count\\s*>=\\s*100|v_repeat_count\\s*<\\s*10/.test(xpMigration), 'Scoring must not impose daily caps or diminishing returns');
+assert.ok(xpMigration.includes('v_streak_bonus := v_streak * 2') && !xpMigration.includes('LEAST('), 'Streak XP must grow without an artificial ceiling');
 assert.ok(xpMigration.includes('quran_reference_invalid') && xpMigration.includes('10[0-9]|11[0-4]'), 'Quran scoring keys must reject invalid Surah and ayah references');
 assert.ok(xpMigration.includes("'prayer-Fajr','prayer-Dhuhr','prayer-Asr','prayer-Maghrib','prayer-Isha'"), 'Prayer check-ins must have fixed server-side scoring');
 assert.ok(fs.readFileSync('styles.css', 'utf8').includes('.weekly-challenges-grid') && fs.readFileSync('styles.css', 'utf8').includes('.achievement-item.is-unlocked'), 'New progression panels must have responsive styling');
