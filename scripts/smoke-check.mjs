@@ -160,6 +160,9 @@ assert.ok(html.includes('type="module" src="account.js"'), 'Neon account client 
 assert.ok(packageJson.scripts.build.includes('account.js'), 'Account client must be included in the web build');
 
 assert.ok(accountModule.includes('async function loadLeaderboard()'), 'Family leaderboard must load from the authenticated database');
+assert.ok(accountModule.includes('function throwIfAuthError(result)') && accountModule.includes('if (result?.error)'), 'Neon Auth result errors must not be reported as successful sign-in or sign-out');
+assert.ok(accountModule.includes('إذا طُلب تأكيد البريد'), 'Sign-up must explain the email-verification path when no session is issued');
+assert.ok(accountModule.includes('if (!accountState.isAuthenticated) throw new Error'), 'Sign-in must verify that an authenticated session was actually established');
 assert.ok(accountModule.includes("neon.rpc('create_family'") && accountModule.includes("neon.rpc('join_family'"), 'Family creation and invitation joining must use secured RPCs');
 assert.ok(html.includes('id="familyLeaderboard"'), 'Family competition leaderboard UI must be present');
 assert.ok(familyMigration.includes('auth.user_id()') && familyMigration.includes('public.is_family_member'), 'Family data must be protected by authenticated RLS policies');
