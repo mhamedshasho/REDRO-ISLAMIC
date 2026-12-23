@@ -22,6 +22,9 @@ const questions = questionsPayload.questions;
 const syntax = spawnSync(process.execPath, ['--check', 'app.js'], { encoding: 'utf8' });
 assert.equal(syntax.status, 0, syntax.stderr || 'app.js syntax check failed');
 
+assert.ok(html.includes('id="shareAppBtn"'), 'About panel must expose the official store share action');
+assert.ok(fs.readFileSync('android/app/src/main/java/com/redro/islamic/RedroSharePlugin.java', 'utf8').includes('Intent.createChooser'), 'Android sharing must use the native system share sheet');
+assert.ok(fs.readFileSync('android/app/src/main/java/com/redro/islamic/MainActivity.java', 'utf8').includes('registerPlugin(RedroSharePlugin.class)'), 'Native share plugin must be registered with Capacitor');
 assert.ok(capacitorConfig.includes("webDir: 'www'"), 'Android must keep a local bootstrap shell');
 assert.ok(capacitorConfig.includes("androidScheme: 'https'"), 'Capacitor Android must keep the stable HTTPS local origin');
 assert.ok(!app.includes('checkForRedroWebUpdate') && !app.includes('updater.download('), 'The app must not use a separate OTA bundle updater');
