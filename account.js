@@ -357,8 +357,16 @@ byId('accountSignInForm')?.addEventListener('submit', async (event) => {
   setBusy(form, true);
   setMessage('جارٍ تسجيل الدخول…');
   try {
-    throwIfAuthError(await auth.signIn.email({ email, password, rememberMe: true }));
-    await refreshSession();
+    const signedIn = throwIfAuthError(await auth.signIn.email({ email, password, rememberMe: true }));
+    if (signedIn?.session && signedIn?.user) {
+      accountState.session = signedIn.session;
+      accountState.user = signedIn.user;
+      accountState.isAuthenticated = true;
+      renderSession();
+      await loadFamilies();
+    } else {
+      await refreshSession();
+    }
     if (!accountState.isAuthenticated) throw new Error('لم تكتمل جلسة الدخول. تحقق من بيانات الحساب وحاول مجدداً.');
     setMessage('تم تسجيل الدخول بنجاح.');
   } catch (error) {
@@ -381,8 +389,16 @@ byId('accountSignUpForm')?.addEventListener('submit', async (event) => {
   setBusy(form, true);
   setMessage('جارٍ إنشاء الحساب…');
   try {
-    throwIfAuthError(await auth.signUp.email({ name, email, password }));
-    await refreshSession();
+    const createdAccount = throwIfAuthError(await auth.signUp.email({ name, email, password }));
+    if (createdAccount?.session && createdAccount?.user) {
+      accountState.session = createdAccount.session;
+      accountState.user = createdAccount.user;
+      accountState.isAuthenticated = true;
+      renderSession();
+      await loadFamilies();
+    } else {
+      await refreshSession();
+    }
     setMessage(accountState.isAuthenticated
       ? 'تم إنشاء الحساب وتسجيل الدخول.'
       : 'تم إنشاء الحساب. إذا طُلب تأكيد البريد، افتح رسالة التحقق ثم سجّل الدخول.');
