@@ -2048,6 +2048,35 @@ function init() {
   };
 
 
+  async function shareRedroApp() {
+    const url = 'https://mhamedshasho.github.io/Redro_store/?app=redro-islamic';
+    const title = 'Redro Islamic';
+    const message = 'حمّل Redro Islamic من متجر Redro الرسمي';
+    const nativeShare = window.Capacitor?.Plugins?.RedroShare;
+    try {
+      if (isNativeAndroid() && nativeShare?.share) {
+        await nativeShare.share({ title, message, url });
+        return;
+      }
+      if (navigator.share) {
+        await navigator.share({ title, text: message, url });
+        return;
+      }
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        alert('تم نسخ رابط التطبيق من متجر Redro.');
+        return;
+      }
+      window.prompt('انسخ رابط مشاركة التطبيق:', url);
+    } catch (error) {
+      if (error?.name !== 'AbortError') {
+        console.error('Redro app sharing failed:', error);
+        alert('تعذرت مشاركة الرابط حالياً. حاول مرة أخرى.');
+      }
+    }
+  }
+
+  $('#shareAppBtn')?.addEventListener('click', shareRedroApp);
   $('#closeMore').onclick = () => $('#moreMenu').classList.add('hidden');
   $('#closeAbout').onclick = () => $('#aboutModal').classList.add('hidden');
   $('#aboutBtn').onclick = () => {
