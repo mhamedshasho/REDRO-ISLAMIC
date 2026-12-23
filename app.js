@@ -16,6 +16,7 @@ let state = {
   qiblaAngle: 0,
   deviceHeading: 0,
   deeds: [],
+  prayerLog: {},
   azkarProgress: {},
   azkarViewMode: 'full',
   azkarCategory: null,
@@ -367,6 +368,7 @@ function escapeActivityText(value) {
 
 function saveState() {
   localStorage.setItem('redro_deeds', JSON.stringify(state.deeds));
+  localStorage.setItem('redro_prayer_log', JSON.stringify(state.prayerLog));
   localStorage.setItem('redro_sebha', JSON.stringify(state.sebha));
   localStorage.setItem('redro_azkar', JSON.stringify(state.azkarProgress));
   localStorage.setItem('redro_favorites', JSON.stringify(state.favorites));
@@ -379,6 +381,8 @@ function loadState() {
     const deeds = localStorage.getItem('redro_deeds');
     if (deeds) state.deeds = JSON.parse(deeds);
     else state.deeds = DEEDS_LIST.map(() => false);
+    const prayerLog = localStorage.getItem('redro_prayer_log');
+    if (prayerLog) state.prayerLog = JSON.parse(prayerLog);
 
     const sebha = localStorage.getItem('redro_sebha');
     if (sebha) state.sebha = JSON.parse(sebha);
@@ -402,6 +406,18 @@ function loadState() {
 function normalizePersistedState() {
   if (!Array.isArray(state.deeds)) state.deeds = [];
   state.deeds = DEEDS_LIST.map((_, index) => state.deeds[index] === true);
+  if (!state.prayerLog || typeof state.prayerLog !== 'object' || Array.isArray(state.prayerLog)) state.prayerLog = {};
+  Object.keys(state.prayerLog).forEach(dateKey => {
+    const entry = state.prayerLog[dateKey];
+    if (!/^\d{4}-\\d{2}-\\d{2}$/.test(dateKey) || !entry || typeof entry !== 'object' || Array.isArray(entry)) {
+      delete state.prayerLog[dateKey];
+      return;
+    }
+    Object.keys(entry).forEach(prayer => {
+      if (!['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'].includes(prayer) || entry[prayer] !== true) delete entry[prayer];
+    });
+    if (!Object.keys(entry).length) delete state.prayerLog[dateKey];
+  });
 
   if (!state.sebha || typeof state.sebha !== 'object' || Array.isArray(state.sebha)) {
     state.sebha = { count: 0, index: 0, target: 33 };
@@ -1125,7 +1141,7 @@ async function downloadCurrentAudio() {
 }
 const REDRO_BACKUP_KEYS = new Set([
   'redro_deeds', 'redro_sebha', 'redro_azkar', 'redro_favorites',
-  'redro_fasting', 'redro_settings', 'redro_location', 'redro_notifications',
+  'redro_fasting', 'redro_prayer_log', 'redro_settings', 'redro_location', 'redro_notifications',
   'redro_permission_setup_done', 'redro_quran_reciter', 'redro_reciter',
   'redro_sound', 'redro_theme', 'redro_vibration', 'redro_activity_scoring_v2', 'redro_prayer_times_cache_v1',
   MY_ACTIVITY_KEY, QURAN_COMPLETIONS_KEY
@@ -1663,6 +1679,71 @@ function calcZakat() {
   $('#zakatExtra').textContent = extra;
 }
 
+
+// ==================== Daily prayer tracker ====================
+const TRACKED_PRAYERS = [
+  { key: 'Fajr', label: 'الفجر', icon: 'fa-sunrise' },
+  { key: 'Dhuhr', label: 'الظهر', icon: 'fa-sun' },
+  { key: 'Asr', label: 'العصر', icon: 'fa-cloud-sun' },
+  { key: 'Maghrib', label: 'المغرب', icon: 'fa-sunset' },
+  { key: 'Isha', label: 'العشاء', icon: 'fa-moon' }
+];
+
+function getPrayerLogForDate(dateKey = localDateKey()) {
+  return state.prayerLog[dateKey] || {};
+}
+
+function renderPrayerTracker() {
+  const list = document.getElementById('dailyPrayerList');
+  const progress = document.getElementById('dailyPrayerProgress');
+  const history = document.getElementById('dailyPrayerHistory');
+  if (!list || !progress || !history) return;
+
+  const todayKey = localDateKey();
+  const today = getPrayerLogForDate(todayKey);
+  const completed = TRACKED_PRAYERS.filter(prayer => today[prayer.key] === true).length;
+  progress.textContent = `${completed} من 5 صلوات مكتملة اليوم`;
+
+  list.innerHTML = TRACKED_PRAYERS.map(prayer => {
+    const done = today[prayer.key] === true;
+    return `
+      <button type="button" class="daily-prayer-row${done ? ' is-done' : ''}" data-daily-prayer="${prayer.key}" aria-pressed="${done}">
+        <span class="daily-prayer-icon"><i class="fas ${prayer.icon}" aria-hidden="true"></i></span>
+        <span class="daily-prayer-name">${prayer.label}</span>
+        <span class="daily-prayer-action">${done ? '<i class="fas fa-check" aria-hidden="true"></i> تم' : 'تسجيل الصلاة'}</span>
+      </button>`;
+  }).join('');
+
+  const dates = Object.keys(state.prayerLog).sort((a, b) => b.localeCompare(a));
+  if (!dates.length) {
+    history.innerHTML = '<p class="daily-prayer-empty">سيظهر سجل الصلوات هنا بعد تسجيل أول صلاة.</p>';
+    return;
+  }
+  history.innerHTML = dates.map(dateKey => {
+    const entry = state.prayerLog[dateKey];
+    const count = TRACKED_PRAYERS.filter(prayer => entry[prayer.key] === true).length;
+    const names = TRACKED_PRAYERS.filter(prayer => entry[prayer.key] === true).map(prayer => prayer.label);
+    const dateText = new Intl.DateTimeFormat('ar', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(dateKey + 'T12:00:00'));
+    return `
+      <article class="daily-prayer-history-row">
+        <div><strong>${dateText}</strong><small>${names.join(' · ')}</small></div>
+        <b>${count}/5</b>
+      </article>`;
+  }).join('');
+}
+
+function toggleDailyPrayer(prayerKey) {
+  if (!TRACKED_PRAYERS.some(prayer => prayer.key === prayerKey)) return;
+  const dateKey = localDateKey();
+  const entry = { ...getPrayerLogForDate(dateKey) };
+  if (entry[prayerKey]) delete entry[prayerKey];
+  else entry[prayerKey] = true;
+  if (Object.keys(entry).length) state.prayerLog[dateKey] = entry;
+  else delete state.prayerLog[dateKey];
+  saveState();
+  renderPrayerTracker();
+}
+
 // ==================== Deeds ====================
 function renderDeeds() {
   const list = $('#deedsList');
@@ -1759,12 +1840,17 @@ function init() {
   initializeView('trusted adhkar data', useTrustedAdhkarApiData);
   initializeView('Quran list', renderSurahList);
   initializeView('adhkar categories', renderAzkarCategories);
+  initializeView('daily prayer tracker', renderPrayerTracker);
   initializeView('daily deeds', renderDeeds);
   initializeView('Kunuz list', renderKunuzList);
   initializeView('Quran reciter', setupQuranReciter);
   initializeView('sebha', updateSebhaUI);
 
   // Events
+  document.getElementById('dailyPrayerList')?.addEventListener('click', event => {
+    const button = event.target.closest('[data-daily-prayer]');
+    if (button) toggleDailyPrayer(button.dataset.dailyPrayer);
+  });
   // Delegate primary navigation so refreshed cards remain interactive.
   document.addEventListener('click', event => {
     const navButton = event.target.closest('.nav-item');

@@ -2544,3 +2544,31 @@ body { min-height:100dvh; }
   .family-leaderboard-row { grid-template-columns: 30px minmax(0, 1fr); }
   .family-leaderboard-row b { grid-column: 2; }
 }
+
+
+/* Daily prayer tracker */
+.daily-prayer-tracker { display: grid; gap: 14px; }
+.daily-prayer-heading { display: grid; gap: 6px; }
+.daily-prayer-heading h3 { margin: 0; font-size: 1rem; display: flex; align-items: center; gap: 8px; }
+.daily-prayer-heading h3 i { color: var(--primary); }
+.daily-prayer-heading p { margin: 5px 0 0; color: var(--text-muted); font-size: .76rem; line-height: 1.7; }
+.daily-prayer-heading > strong { color: var(--primary); font-size: .8rem; }
+.daily-prayer-list { display: grid; gap: 8px; }
+.daily-prayer-row { width: 100%; min-height: 54px; display: grid; grid-template-columns: 38px minmax(0,1fr) auto; align-items: center; gap: 10px; padding: 8px 11px; border: 1px solid var(--border, rgba(148,163,184,.22)); border-radius: 13px; background: var(--bg); color: var(--text); font: inherit; text-align: right; cursor: pointer; }
+.daily-prayer-icon { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: rgba(220,38,38,.10); color: var(--primary); }
+.daily-prayer-name { font-weight: 800; font-size: .9rem; }
+.daily-prayer-action { color: var(--text-muted); font-size: .73rem; font-weight: 700; white-space: nowrap; }
+.daily-prayer-row.is-done { border-color: rgba(22,163,74,.35); background: rgba(22,163,74,.055); }
+.daily-prayer-row.is-done .daily-prayer-icon, .daily-prayer-row.is-done .daily-prayer-action { color: var(--success); }
+.daily-prayer-history-wrap { border-top: 1px solid var(--border, rgba(148,163,184,.18)); padding-top: 12px; }
+.daily-prayer-history-wrap h4 { margin: 0 0 8px; font-size: .85rem; }
+.daily-prayer-history { display: grid; gap: 7px; max-height: 270px; overflow-y: auto; }
+.daily-prayer-history-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 10px; border-radius: 10px; background: var(--bg); }
+.daily-prayer-history-row div { min-width: 0; display: grid; gap: 3px; }
+.daily-prayer-history-row strong { font-size: .78rem; }
+.daily-prayer-history-row small { color: var(--text-muted); font-size: .68rem; overflow-wrap: anywhere; }
+.daily-prayer-history-row b { color: var(--primary); font-size: .82rem; white-space: nowrap; }
+.daily-prayer-empty { margin: 0; color: var(--text-muted); font-size: .76rem; }
+@media (min-width: 600px) {
+  .daily-prayer-list { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}

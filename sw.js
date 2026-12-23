@@ -1,4 +1,4 @@
-const CACHE_NAME = 'redro-islamic-v12';
+const CACHE_NAME = 'redro-islamic-v13';
 const REMOTE_SITE_BASE = 'https://redro-islamic-aleppo-center.vercel.app';
 const ASSETS = [
   './',
