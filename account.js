@@ -1,0 +1,403 @@
+import { createClient } from 'https://esm.sh/@neon/neon-js@latest';
+
+const AUTH_URL = 'https://ep-lucky-voice-bl2dh2ss.neonauth.c-17.us-east-1.aws.neon.tech/redro_islamic/auth';
+const DATA_API_URL = 'https://ep-lucky-voice-bl2dh2ss.apirest.c-17.us-east-1.aws.neon.tech/redro_islamic/rest/v1';
+const neon = createClient({ auth: { url: AUTH_URL }, dataApi: { url: DATA_API_URL } });
+const auth = neon.auth;
+
+const byId = (id) => document.getElementById(id);
+const accountState = {
+  isAuthenticated: false,
+  user: null,
+  session: null,
+  activityLog: [],
+  families: [],
+  activeFamilyId: null,
+  recordActivity: null
+};
+window.RedroAccount = accountState;
+
+function setMessage(message, isError = false) {
+  const node = byId('accountMessage');
+  if (!node) return;
+  node.textContent = message;
+  node.dataset.state = isError ? 'error' : 'success';
+}
+
+function localDateKey() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function makeIdempotencyKey() {
+  if (window.crypto?.randomUUID) return window.crypto.randomUUID();
+  const bytes = new Uint8Array(16);
+  window.crypto.getRandomValues(bytes);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('').replace(
+    /^(\w{8})(\w{4})(\w{4})(\w{4})(\w{12})$/,
+    '$1-$2-$3-$4-$5'
+  );
+}
+
+function titleForActivity(key) {
+  if (key.startsWith('deed-')) return 'إكمال عمل يومي';
+  if (key.startsWith('azkar-category-')) return 'إكمال باب من الأذكار';
+  if (key.startsWith('azkar-')) return 'إكمال ذكر';
+  if (key.startsWith('quran-ayah-repeat-')) return 'تكرار قراءة آية';
+  if (key.startsWith('quran-complete-surah-')) return 'إكمال سورة';
+  if (key.startsWith('quiz-')) return 'تحدي المعلومات الإسلامية';
+  return 'نشاط في Redro Islamic';
+}
+
+function renderSession() {
+  const title = byId('accountStatusTitle');
+  const text = byId('accountStatusText');
+  const signIn = byId('accountSignInForm');
+  const signUp = byId('accountSignUpForm');
+  const signOut = byId('accountSignOut');
+  const familyPanel = byId('familyCompetitionPanel');
+
+  if (accountState.isAuthenticated && accountState.user) {
+    if (title) title.textContent = 'أهلاً ' + (accountState.user.name || accountState.user.email);
+    if (text) text.textContent = 'حسابك متصل. يمكنك إنشاء عائلة أو الانضمام إليها لمزامنة نقاط المنافسة بين أجهزتك.';
+    if (signIn) signIn.classList.add('hidden');
+    if (signUp) signUp.classList.add('hidden');
+    if (signOut) signOut.classList.remove('hidden');
+    if (familyPanel) familyPanel.classList.remove('hidden');
+  } else {
+    if (title) title.textContent = 'استخدم التطبيق دون حساب';
+    if (text) text.textContent = 'تسجيل الدخول اختياري. تحتاج إلى حساب فقط لحفظ نقاط المنافسة العائلية ومزامنتها.';
+    if (signIn) signIn.classList.remove('hidden');
+    if (signUp) signUp.classList.remove('hidden');
+    if (signOut) signOut.classList.add('hidden');
+    if (familyPanel) familyPanel.classList.add('hidden');
+    accountState.families = [];
+    accountState.activeFamilyId = null;
+    accountState.activityLog = [];
+  }
+  window.dispatchEvent(new CustomEvent('redro:auth-change', { detail: { user: accountState.user } }));
+  if (typeof window.renderMyActivities === 'function') window.renderMyActivities();
+}
+
+async function loadActivity() {
+  if (!accountState.isAuthenticated || !accountState.user || !accountState.activeFamilyId) {
+    accountState.activityLog = [];
+    if (typeof window.renderMyActivities === 'function') window.renderMyActivities();
+    return;
+  }
+  const { data, error } = await neon
+    .from('activity_events')
+    .select('id,activity_key,activity_date,points,created_at')
+    .eq('family_id', accountState.activeFamilyId)
+    .eq('user_id', accountState.user.id)
+    .order('created_at', { ascending: false })
+    .limit(1500);
+  if (error) {
+    setMessage(error.message || 'تعذر تحميل سجل النقاط.', true);
+    return;
+  }
+
+  const grouped = new Map();
+  (data || []).forEach((row) => {
+    const key = String(row.activity_key || '');
+    const date = String(row.activity_date || '');
+    const groupKey = `${date}:${key}`;
+    const existing = grouped.get(groupKey);
+    if (existing) {
+      existing.points += Number(row.points) || 0;
+      existing.repeatCount += 1;
+    } else {
+      grouped.set(groupKey, {
+        id: groupKey,
+        eventKey: groupKey,
+        key,
+        title: titleForActivity(key),
+        detail: key.startsWith('quran-ayah-repeat-') ? 'تكرارات القراءة المسجلة' : 'نشاط مسجل في حسابك',
+        points: Number(row.points) || 0,
+        repeatCount: 1,
+        createdAt: row.created_at,
+        date
+      });
+    }
+  });
+  accountState.activityLog = Array.from(grouped.values()).sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  );
+  if (typeof window.renderMyActivities === 'function') window.renderMyActivities();
+  await loadLeaderboard();
+}
+
+function escapeAccountText(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[char]));
+}
+
+async function loadLeaderboard() {
+  const host = byId('familyLeaderboard');
+  if (!host) return;
+  if (!accountState.isAuthenticated || !accountState.activeFamilyId) {
+    host.innerHTML = '<p class="setting-hint">أنشئ عائلة أو انضم إلى عائلة لعرض الترتيب.</p>';
+    return;
+  }
+
+  const { data: members, error: memberError } = await neon
+    .from('family_members')
+    .select('user_id')
+    .eq('family_id', accountState.activeFamilyId);
+  if (memberError) {
+    host.textContent = 'تعذر تحميل أعضاء العائلة.';
+    return;
+  }
+  const userIds = (members || []).map((member) => member.user_id);
+  if (!userIds.length) {
+    host.innerHTML = '<p class="setting-hint">لا يوجد أعضاء في هذه العائلة بعد.</p>';
+    return;
+  }
+
+  const [profilesResult, scoresResult] = await Promise.all([
+    neon.from('app_users').select('id,display_name').in('id', userIds),
+    neon.from('daily_score_summaries').select('user_id,points_total')
+      .eq('family_id', accountState.activeFamilyId)
+      .eq('score_date', localDateKey())
+  ]);
+  if (profilesResult.error || scoresResult.error) {
+    host.textContent = 'تعذر تحميل ترتيب المنافسة.';
+    return;
+  }
+
+  const scoreByUser = new Map((scoresResult.data || []).map((row) => [row.user_id, Number(row.points_total) || 0]));
+  const rows = (profilesResult.data || []).map((profile) => ({
+    id: profile.id,
+    name: profile.display_name || 'مستخدم Redro',
+    points: scoreByUser.get(profile.id) || 0
+  })).sort((a, b) => b.points - a.points || a.name.localeCompare(b.name));
+
+  host.innerHTML = rows.map((row, index) => `
+    <div class="family-leaderboard-row">
+      <span class="family-leaderboard-rank">${index + 1}</span>
+      <strong>${escapeAccountText(row.name)}</strong>
+      <b>${row.points.toLocaleString('ar')} نقطة</b>
+    </div>
+  `).join('') || '<p class="setting-hint">لا توجد نتائج لهذا اليوم حتى الآن.</p>';
+}
+
+async function loadFamilies(preferredFamilyId = null) {
+  if (!accountState.isAuthenticated || !accountState.user) return;
+  const { data: memberships, error: memberError } = await neon
+    .from('family_members')
+    .select('family_id,role')
+    .eq('user_id', accountState.user.id);
+  if (memberError) {
+    setMessage(memberError.message || 'تعذر تحميل عضويات العائلة.', true);
+    return;
+  }
+
+  const ids = (memberships || []).map((item) => item.family_id);
+  if (!ids.length) {
+    accountState.families = [];
+    accountState.activeFamilyId = null;
+    accountState.activityLog = [];
+    const board = byId('familyLeaderboard');
+    if (board) board.innerHTML = '<p class="setting-hint">أنشئ عائلة أو انضم إلى عائلة لعرض الترتيب.</p>';
+    const select = byId('accountFamilySelect');
+    if (select) select.innerHTML = '<option value="">أنشئ عائلة أو انضم إلى عائلة</option>';
+    if (typeof window.renderMyActivities === 'function') window.renderMyActivities();
+    return;
+  }
+
+  const { data: groups, error: groupError } = await neon
+    .from('family_groups')
+    .select('id,name')
+    .in('id', ids);
+  if (groupError) {
+    setMessage(groupError.message || 'تعذر تحميل بيانات العائلات.', true);
+    return;
+  }
+
+  accountState.families = (groups || []).map((group) => ({
+    ...group,
+    role: memberships.find((item) => item.family_id === group.id)?.role || 'member'
+  }));
+  const saved = preferredFamilyId || localStorage.getItem('redro_active_family_id');
+  accountState.activeFamilyId = accountState.families.some((item) => item.id === saved)
+    ? saved
+    : accountState.families[0].id;
+  localStorage.setItem('redro_active_family_id', accountState.activeFamilyId);
+
+  const select = byId('accountFamilySelect');
+  if (select) {
+    select.innerHTML = accountState.families.map((family) =>
+      `<option value="${family.id}">${String(family.name).replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]))}</option>`
+    ).join('');
+    select.value = accountState.activeFamilyId;
+  }
+  await loadActivity();
+}
+
+async function refreshSession() {
+  try {
+    const result = await auth.getSession();
+    accountState.session = result?.data?.session || null;
+    accountState.user = result?.data?.user || null;
+    accountState.isAuthenticated = Boolean(accountState.session && accountState.user);
+  } catch (error) {
+    accountState.session = null;
+    accountState.user = null;
+    accountState.isAuthenticated = false;
+    console.error('Redro account session check failed:', error);
+  }
+  renderSession();
+  if (accountState.isAuthenticated) await loadFamilies();
+}
+
+function setBusy(form, busy) {
+  const button = form?.querySelector('button[type="submit"]');
+  if (!button) return;
+  button.disabled = busy;
+  button.dataset.originalText ||= button.textContent;
+  button.textContent = busy ? 'يرجى الانتظار…' : button.dataset.originalText;
+}
+
+accountState.recordActivity = async ({ key, title, detail, points }) => {
+  if (!accountState.isAuthenticated || !accountState.user) {
+    setMessage('سجّل الدخول أولاً؛ لن تُحتسب نقاط دون حساب.', true);
+    return false;
+  }
+  if (!accountState.activeFamilyId) {
+    setMessage('أنشئ عائلة أو انضم إلى عائلة قبل تسجيل نقاط المنافسة.', true);
+    return false;
+  }
+  const { error } = await neon.rpc('record_activity', {
+    p_family_id: accountState.activeFamilyId,
+    p_activity_key: key,
+    p_points: Math.max(0, Math.floor(Number(points) || 0)),
+    p_idempotency_key: makeIdempotencyKey(),
+    p_activity_date: localDateKey()
+  });
+  if (error) {
+    setMessage(error.message || 'تعذر تسجيل النقاط على الخادم.', true);
+    return false;
+  }
+  await loadActivity();
+  return true;
+};
+
+byId('accountBtn')?.addEventListener('click', () => {
+  byId('moreMenu')?.classList.add('hidden');
+  byId('accountModal')?.classList.remove('hidden');
+  refreshSession();
+});
+byId('closeAccount')?.addEventListener('click', () => byId('accountModal')?.classList.add('hidden'));
+
+byId('accountSignInForm')?.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const email = byId('accountSignInEmail').value.trim();
+  const password = byId('accountSignInPassword').value;
+  setBusy(form, true);
+  setMessage('جارٍ تسجيل الدخول…');
+  try {
+    await auth.signIn.email({ email, password, rememberMe: true });
+    await refreshSession();
+    setMessage('تم تسجيل الدخول بنجاح.');
+  } catch (error) {
+    setMessage(error?.message || 'تعذر تسجيل الدخول. تحقق من البريد وكلمة المرور.', true);
+  } finally {
+    setBusy(form, false);
+  }
+});
+
+byId('accountSignUpForm')?.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const name = byId('accountSignUpName').value.trim();
+  const email = byId('accountSignUpEmail').value.trim();
+  const password = byId('accountSignUpPassword').value;
+  if (password.length < 8) {
+    setMessage('كلمة المرور يجب ألا تقل عن 8 أحرف.', true);
+    return;
+  }
+  setBusy(form, true);
+  setMessage('جارٍ إنشاء الحساب…');
+  try {
+    await auth.signUp.email({ name, email, password });
+    await refreshSession();
+    setMessage('تم إنشاء الحساب وتسجيل الدخول.');
+  } catch (error) {
+    setMessage(error?.message || 'تعذر إنشاء الحساب. تحقق من البيانات وحاول مجدداً.', true);
+  } finally {
+    setBusy(form, false);
+  }
+});
+
+byId('accountFamilySelect')?.addEventListener('change', async (event) => {
+  accountState.activeFamilyId = event.target.value || null;
+  if (accountState.activeFamilyId) localStorage.setItem('redro_active_family_id', accountState.activeFamilyId);
+  else localStorage.removeItem('redro_active_family_id');
+  await loadActivity();
+});
+
+byId('createFamilyForm')?.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const name = byId('createFamilyName').value.trim();
+  setBusy(form, true);
+  setMessage('جارٍ إنشاء العائلة…');
+  try {
+    const { data, error } = await neon.rpc('create_family', { p_name: name });
+    if (error) throw error;
+    const created = Array.isArray(data) ? data[0] : data;
+    if (!created?.family_id || !created?.invite_code) throw new Error('لم يصل رمز دعوة العائلة من الخادم.');
+    byId('familyInviteCode').textContent = 'رمز الدعوة: ' + created.invite_code + ' — شاركه مع أفراد أسرتك.';
+    byId('createFamilyName').value = '';
+    await loadFamilies(created.family_id);
+    setMessage('تم إنشاء العائلة بنجاح.');
+  } catch (error) {
+    setMessage(error?.message || 'تعذر إنشاء العائلة.', true);
+  } finally {
+    setBusy(form, false);
+  }
+});
+
+byId('joinFamilyForm')?.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const code = byId('joinFamilyCode').value.trim().toUpperCase();
+  setBusy(form, true);
+  setMessage('جارٍ التحقق من رمز الدعوة…');
+  try {
+    const { data, error } = await neon.rpc('join_family', { p_invite_code: code });
+    if (error) throw error;
+    const familyId = Array.isArray(data) ? data[0] : data;
+    if (!familyId) throw new Error('رمز الدعوة غير صالح أو منتهي.');
+    byId('joinFamilyCode').value = '';
+    await loadFamilies(familyId);
+    setMessage('تم الانضمام إلى العائلة بنجاح.');
+  } catch (error) {
+    setMessage(error?.message || 'تعذر الانضمام. تحقق من رمز الدعوة.', true);
+  } finally {
+    setBusy(form, false);
+  }
+});
+
+byId('accountSignOut')?.addEventListener('click', async () => {
+  try {
+    await auth.signOut();
+    accountState.activityLog = [];
+    accountState.activeFamilyId = null;
+    localStorage.removeItem('redro_active_family_id');
+    await refreshSession();
+    setMessage('تم تسجيل الخروج. لن تُسجّل نقاط جديدة دون تسجيل الدخول.');
+  } catch (error) {
+    setMessage(error?.message || 'تعذر تسجيل الخروج.', true);
+  }
+});
+
+window.addEventListener('online', refreshSession);
+refreshSession();

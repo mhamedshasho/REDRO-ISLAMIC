@@ -5,6 +5,7 @@ const KAABA = { lat: 21.4225, lng: 39.8262 };
 const DEFAULT_LOC = { lat: 36.2021, lng: 37.1343, name: 'حلب، سوريا' };
 
 // State
+let prayerTimesRequestToken = 0;
 let state = {
   location: { ...DEFAULT_LOC },
   prayerTimes: null,
@@ -15,6 +16,7 @@ let state = {
   qiblaAngle: 0,
   deviceHeading: 0,
   deeds: [],
+  prayerLog: {},
   azkarProgress: {},
   azkarViewMode: 'full',
   azkarCategory: null,
@@ -286,8 +288,87 @@ const SURAH_NAMES = [
 function $(sel) { return document.querySelector(sel); }
 function $$(sel) { return document.querySelectorAll(sel); }
 
+
+// ==================== My Activities (local-first history) ====================
+const MY_ACTIVITY_KEY = 'redro_my_activity_log_v1';
+function getMyActivityLog() {
+  // Competition history is account-only and comes exclusively from the server ledger.
+  // Never import pre-login local activity into a newly authenticated account.
+  if (!window.RedroAccount?.isAuthenticated || !Array.isArray(window.RedroAccount.activityLog)) return [];
+  return window.RedroAccount.activityLog;
+}
+function recordMyActivity(key, title, detail, points = 1, options = {}) {
+  // No local/offline point accumulation. Only the authenticated server ledger may award points.
+  if (!window.RedroAccount?.isAuthenticated || typeof window.RedroAccount.recordActivity !== 'function') return false;
+  return window.RedroAccount.recordActivity({ key, title, detail: detail || '', points, options });
+}
+function getQuranAyahRepeatCount(surahNumber, ayahNumber) {
+  const today = localDateKey();
+  const key = `quran-ayah-repeat-${surahNumber}-${ayahNumber}`;
+  const item = getMyActivityLog().find(entry => entry.eventKey === `${today}:${key}`);
+  return Math.max(0, Number(item?.points) || 0);
+}
+function recordQuranAyahRepeat(surahNumber, ayahNumber, surahName) {
+  if (!window.RedroAccount?.isAuthenticated || typeof window.RedroAccount.recordActivity !== 'function') return 0;
+  const key = `quran-ayah-repeat-${surahNumber}-${ayahNumber}`;
+  const count = getQuranAyahRepeatCount(surahNumber, ayahNumber) + 1;
+  window.RedroAccount.recordActivity({
+    key,
+    title: `تكرار قراءة آية من سورة ${surahName}`,
+    detail: `الآية رقم ${ayahNumber} · ${count} مرات اليوم`,
+    points: 1
+  });
+  return count;
+}
+function renderMyActivities() {
+  const log = getMyActivityLog();
+  const total = log.reduce((sum, item) => sum + (Number(item.points) || 0), 0);
+  const score = document.getElementById('myActivitiesScore');
+  const count = document.getElementById('myActivitiesCount');
+  const list = document.getElementById('myActivitiesList');
+  if (score) score.textContent = total.toLocaleString('ar');
+  if (count) count.textContent = log.length.toLocaleString('ar');
+  const breakdown = document.getElementById('myActivitiesBreakdown');
+  if (breakdown) {
+    const groups = [
+      { id: 'quran-ayah-repeat-', title: 'تكرار قراءة الآيات', icon: 'fa-repeat' },
+      { id: 'quran-complete-surah-', title: 'إكمال القرآن', icon: 'fa-book-quran' },
+      { id: 'quiz-', title: 'المسابقات', icon: 'fa-brain' },
+      { id: 'azkar-', title: 'الأذكار', icon: 'fa-hands-praying' },
+      { id: 'deed-', title: 'الأعمال اليومية', icon: 'fa-list-check' }
+    ];
+    const totals = groups.map(group => ({
+      ...group,
+      points: log.reduce((sum, item) => {
+        const key = String(item.key || '');
+        const belongs = group.id === 'azkar-'
+          ? key.startsWith('azkar-')
+          : key.startsWith(group.id);
+        return sum + (belongs ? (Number(item.points) || 0) : 0);
+      }, 0)
+    }));
+    breakdown.innerHTML = totals.map(group =>
+      `<div class="my-activity-breakdown-item"><i class="fas ${group.icon}"></i><span>${group.title}</span><strong>${group.points.toLocaleString('ar')}</strong></div>`
+    ).join('');
+  }
+  if (!list) return;
+  if (!log.length) {
+    list.innerHTML = '<div class="my-activity-empty"><i class="fas fa-seedling"></i><strong>لسه ما سجلنا أعمال</strong><span>لما تكمل مهمة أو ذكراً، رح يظهر هون سجل نشاطك.</span></div>';
+    return;
+  }
+  list.innerHTML = log.map(item => {
+    const date = new Date(item.createdAt);
+    const dateText = Number.isNaN(date.getTime()) ? item.date : date.toLocaleString('ar', { dateStyle: 'medium', timeStyle: 'short' });
+    return `<article class="my-activity-row"><span class="my-activity-icon"><i class="fas fa-check"></i></span><span class="my-activity-copy"><strong>${escapeActivityText(item.title)}</strong><small>${escapeActivityText(item.detail || '')} · ${escapeActivityText(dateText)}</small></span><b>+${Number(item.points) || 0}</b></article>`;
+  }).join('');
+}
+function escapeActivityText(value) {
+  return String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+}
+
 function saveState() {
   localStorage.setItem('redro_deeds', JSON.stringify(state.deeds));
+  localStorage.setItem('redro_prayer_log', JSON.stringify(state.prayerLog));
   localStorage.setItem('redro_sebha', JSON.stringify(state.sebha));
   localStorage.setItem('redro_azkar', JSON.stringify(state.azkarProgress));
   localStorage.setItem('redro_favorites', JSON.stringify(state.favorites));
@@ -300,6 +381,8 @@ function loadState() {
     const deeds = localStorage.getItem('redro_deeds');
     if (deeds) state.deeds = JSON.parse(deeds);
     else state.deeds = DEEDS_LIST.map(() => false);
+    const prayerLog = localStorage.getItem('redro_prayer_log');
+    if (prayerLog) state.prayerLog = JSON.parse(prayerLog);
 
     const sebha = localStorage.getItem('redro_sebha');
     if (sebha) state.sebha = JSON.parse(sebha);
@@ -317,6 +400,51 @@ function loadState() {
   } catch (e) {
     state.deeds = DEEDS_LIST.map(() => false);
   }
+}
+
+// Repair malformed or outdated saved values in memory without deleting user data.
+function normalizePersistedState() {
+  if (!Array.isArray(state.deeds)) state.deeds = [];
+  state.deeds = DEEDS_LIST.map((_, index) => state.deeds[index] === true);
+  if (!state.prayerLog || typeof state.prayerLog !== 'object' || Array.isArray(state.prayerLog)) state.prayerLog = {};
+  Object.keys(state.prayerLog).forEach(dateKey => {
+    const entry = state.prayerLog[dateKey];
+    if (!/^\d{4}-\\d{2}-\\d{2}$/.test(dateKey) || !entry || typeof entry !== 'object' || Array.isArray(entry)) {
+      delete state.prayerLog[dateKey];
+      return;
+    }
+    Object.keys(entry).forEach(prayer => {
+      if (!['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'].includes(prayer) || entry[prayer] !== true) delete entry[prayer];
+    });
+    if (!Object.keys(entry).length) delete state.prayerLog[dateKey];
+  });
+
+  if (!state.sebha || typeof state.sebha !== 'object' || Array.isArray(state.sebha)) {
+    state.sebha = { count: 0, index: 0, target: 33 };
+  }
+  const phraseIndex = Number.isInteger(Number(state.sebha.index)) ? Number(state.sebha.index) : 0;
+  state.sebha.index = phraseIndex >= 0 && phraseIndex < SEBHA_PHRASES.length ? phraseIndex : 0;
+  const count = Number(state.sebha.count);
+  state.sebha.count = Number.isFinite(count) && count >= 0 ? Math.floor(count) : 0;
+  state.sebha.target = SEBHA_PHRASES[state.sebha.index].target;
+
+  if (!state.azkarProgress || typeof state.azkarProgress !== 'object' || Array.isArray(state.azkarProgress)) state.azkarProgress = {};
+  Object.keys(state.azkarProgress).forEach(key => {
+    const value = Number(state.azkarProgress[key]);
+    if (!Number.isFinite(value) || value < 0) delete state.azkarProgress[key];
+    else state.azkarProgress[key] = Math.floor(value);
+  });
+  if (!Array.isArray(state.favorites)) state.favorites = [];
+  if (!state.fastingDays || typeof state.fastingDays !== 'object' || Array.isArray(state.fastingDays)) state.fastingDays = {};
+  if (!state.settings || typeof state.settings !== 'object' || Array.isArray(state.settings)) state.settings = {};
+  if (!state.location || typeof state.location !== 'object') state.location = { ...DEFAULT_LOC };
+  const lat = Number(state.location.lat), lng = Number(state.location.lng);
+  state.location.lat = Number.isFinite(lat) && lat >= -90 && lat <= 90 ? lat : DEFAULT_LOC.lat;
+  state.location.lng = Number.isFinite(lng) && lng >= -180 && lng <= 180 ? lng : DEFAULT_LOC.lng;
+  if (typeof state.location.name !== 'string' || !state.location.name.trim()) state.location.name = DEFAULT_LOC.name;
+  if (!['full', 'short'].includes(state.azkarViewMode)) state.azkarViewMode = 'full';
+  const readerIndex = Number(state.azkarReaderIndex);
+  state.azkarReaderIndex = Number.isInteger(readerIndex) && readerIndex >= 0 ? readerIndex : 0;
 }
 
 function toRad(d) { return d * Math.PI / 180; }
@@ -349,32 +477,59 @@ function formatTime(t) {
 }
 
 // ==================== Prayer Times ====================
+function localDateKey(date = new Date()) {
+  return date.getFullYear() + '-' + String(date.getMonth()+1).padStart(2,'0') + '-' + String(date.getDate()).padStart(2,'0');
+}
 async function fetchPrayerTimes() {
+  const requestToken = ++prayerTimesRequestToken;
   const { lat, lng } = state.location;
   const date = new Date();
-  const dateStr = `${date.getDate().toString().padStart(2,'0')}-${(date.getMonth()+1).toString().padStart(2,'0')}-${date.getFullYear()}`;
+  const dateKey = localDateKey(date);
+  const dateStr = String(date.getDate()).padStart(2,'0') + '-' + String(date.getMonth()+1).padStart(2,'0') + '-' + date.getFullYear();
   try {
-    const res = await fetch(`https://api.aladhan.com/v1/timings/${dateStr}?latitude=${lat}&longitude=${lng}&method=4`);
+    const res = await fetch('https://api.aladhan.com/v1/timings/' + dateStr + '?latitude=' + lat + '&longitude=' + lng + '&method=4');
+    if (!res.ok) throw new Error('prayer-api-http-' + res.status);
     const data = await res.json();
-    if (data.code === 200) {
-      state.prayerTimes = data.data.timings;
-      const hijri = data.data.date.hijri;
-      $('#hijriDate').textContent = `${hijri.day} ${hijri.month.ar} ${hijri.year} هـ`;
-      $('#gregorianDate').textContent = data.data.date.readable;
-      applySeasonalTheme(hijri);
-      renderPrayerTimes();
-      startCountdown();
-      if (state.settings?.notifications) schedulePrayerNotifications();
-    }
-  } catch (e) {
-    console.error('Prayer times error', e);
-    // Fallback approximate for Aleppo
-    state.prayerTimes = {
-      Fajr: '05:37', Sunrise: '07:15', Dhuhr: '12:18', Asr: '15:01', Maghrib: '17:20', Isha: '18:48'
-    };
+    if (requestToken !== prayerTimesRequestToken || state.location.lat !== lat || state.location.lng !== lng || localDateKey() !== dateKey) return;
+    if (data.code !== 200 || !data.data || !data.data.timings) throw new Error('prayer-api-invalid-response');
+    state.prayerTimes = data.data.timings;
+    const hijri = data.data.date.hijri;
+    const hijriText = hijri ? hijri.day + ' ' + hijri.month.ar + ' ' + hijri.year + ' هـ' : '';
+    const readableDate = data.data.date.readable || date.toLocaleDateString('ar');
+    $('#hijriDate').textContent = hijriText;
+    $('#gregorianDate').textContent = readableDate;
+    localStorage.setItem('redro_prayer_times_cache_v1', JSON.stringify({
+      date: dateKey, lat, lng, timings: state.prayerTimes,
+      hijriText, hijri, readableDate, savedAt: new Date().toISOString()
+    }));
+    applySeasonalTheme(hijri);
     renderPrayerTimes();
     startCountdown();
     if (state.settings?.notifications) schedulePrayerNotifications();
+  } catch (e) {
+    if (requestToken !== prayerTimesRequestToken || state.location.lat !== lat || state.location.lng !== lng || localDateKey() !== dateKey) return;
+    console.error('Prayer times error', e);
+    let cached = null;
+    try { cached = JSON.parse(localStorage.getItem('redro_prayer_times_cache_v1') || 'null'); } catch (_) {}
+    const sameLocation = cached && Math.abs(Number(cached.lat) - lat) < 0.001 && Math.abs(Number(cached.lng) - lng) < 0.001;
+    if (cached && cached.date === dateKey && sameLocation && cached.timings) {
+      state.prayerTimes = cached.timings;
+      $('#hijriDate').textContent = cached.hijriText || 'التاريخ الهجري غير متاح';
+      $('#gregorianDate').textContent = cached.readableDate || date.toLocaleDateString('ar');
+      if (cached.hijri) applySeasonalTheme(cached.hijri);
+      renderPrayerTimes();
+      startCountdown();
+      if (state.settings?.notifications) schedulePrayerNotifications();
+      return;
+    }
+    state.prayerTimes = null;
+    state.nextPrayer = null;
+    if (state.countdownInterval) clearInterval(state.countdownInterval);
+    $('#hijriDate').textContent = 'التاريخ الهجري غير متاح دون إنترنت';
+    $('#gregorianDate').textContent = date.toLocaleDateString('ar');
+    $('#prayerTimesGrid').innerHTML = '<p class="prayer-offline-message">لا توجد مواقيت محفوظة لهذا اليوم والموقع. اتصل بالإنترنت لتحديثها.</p>';
+    $('#nextPrayerName').textContent = 'غير متاح';
+    $('#countdown').textContent = '--:--:--';
   }
 }
 
@@ -384,7 +539,7 @@ function renderPrayerTimes() {
     Sunrise: { ar: 'الشروق', icon: 'fa-sun' },
     Dhuhr: { ar: 'الظهر', icon: 'fa-sun' },
     Asr: { ar: 'العصر', icon: 'fa-cloud-sun' },
-    Maghrib: { ar: 'المغرب', icon: 'fa-sunset' },
+    Maghrib: { ar: 'المغرب', icon: 'fa-cloud-sun' },
     Isha: { ar: 'العشاء', icon: 'fa-moon' }
   };
   const order = ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
@@ -451,12 +606,168 @@ function startCountdown() {
 }
 
 // ==================== Navigation ====================
+
+// ==================== Offline Islamic Quiz ====================
+// Curated, reviewed starter bank. The adapter is API-shaped so a trusted remote
+// source can be added later without making the quiz depend on internet access.
+const ISLAMIC_QUIZ_BANK = [
+  { id:'q1', source:'ترتيب المصحف الشريف', category:'quran', question:'ما هي السورة التي تُفتتح بها المصاحف؟', options:['سورة البقرة','سورة الفاتحة','سورة الإخلاص','سورة الناس'], answer:1, explanation:'سورة الفاتحة هي أول سورة في ترتيب المصحف.' },
+  { id:'q2', source:'سورة البقرة وعدد آياتها', category:'quran', question:'ما أطول سورة في القرآن الكريم؟', options:['آل عمران','النساء','البقرة','المائدة'], answer:2, explanation:'سورة البقرة هي أطول سور القرآن الكريم.' },
+  { id:'q3', source:'عدد سور المصحف الشريف', category:'quran', question:'كم عدد سور القرآن الكريم؟', options:['110','112','114','120'], answer:2, explanation:'عدد سور القرآن الكريم 114 سورة.' },
+  { id:'q4', source:'سورة البقرة، الآية 255', category:'quran', question:'في أي سورة توجد آية الكرسي؟', options:['آل عمران','البقرة','الرحمن','يس'], answer:1, explanation:'آية الكرسي هي الآية 255 من سورة البقرة.' },
+  { id:'q5', source:'صحيح البخاري، بدء الوحي؛ سورة العلق 1–5', category:'quran', question:'ما أول ما نزل من القرآن؟', options:['أول آيات سورة العلق','سورة الفاتحة كاملة','سورة المدثر كاملة','آية الكرسي'], answer:0, explanation:'أول ما نزل صدر سورة العلق: اقرأ باسم ربك الذي خلق.' },
+  { id:'q6', source:'كتب السيرة النبوية', category:'seerah', question:'أين وُلد النبي محمد ﷺ؟', options:['المدينة المنورة','الطائف','مكة المكرمة','بيت المقدس'], answer:2, explanation:'وُلد النبي ﷺ في مكة المكرمة.' },
+  { id:'q7', source:'كتب السيرة النبوية', category:'seerah', question:'إلى أين كانت هجرة النبي ﷺ؟', options:['الطائف','المدينة المنورة','اليمن','الشام'], answer:1, explanation:'هاجر النبي ﷺ من مكة إلى المدينة المنورة.' },
+  { id:'q8', source:'صحيح البخاري، بدء الوحي', category:'seerah', question:'ما اسم الغار الذي نزل فيه الوحي أول مرة؟', options:['غار ثور','غار حراء','غار أحد','غار بدر'], answer:1, explanation:'كان النبي ﷺ يتعبد في غار حراء.' },
+  { id:'q9', source:'صحيح البخاري، بدء الوحي', category:'seerah', question:'من أول زوجات النبي ﷺ؟', options:['عائشة رضي الله عنها','حفصة رضي الله عنها','خديجة رضي الله عنها','زينب رضي الله عنها'], answer:2, explanation:'أول زوجات النبي ﷺ هي خديجة بنت خويلد رضي الله عنها.' },
+  { id:'q10', source:'القرآن الكريم: الأحزاب 41؛ الروم 17–18', category:'azkar', question:'متى تُقرأ أذكار الصباح والمساء؟', options:['الصباح والمساء','مرة واحدة في الأسبوع','بعد صلاة الجمعة فقط','في رمضان فقط'], answer:0, explanation:'للمسلم أذكار يحافظ عليها في الصباح والمساء.' },
+  { id:'q11', source:'صحيح البخاري وصحيح مسلم، كتاب الأطعمة', category:'azkar', question:'ما الذكر الذي يبدأ به المسلم عند تناول الطعام؟', options:['سبحان الله','بسم الله','الحمد لله','أستغفر الله'], answer:1, explanation:'يسمي المسلم الله قبل الطعام.' },
+  { id:'q12', source:'صحيح البخاري، حديث 2311', category:'azkar', question:'أي آية يُستحب قراءتها قبل النوم كما ورد في الحديث؟', options:['آية الكرسي','آية الدين','آخر آية من الفاتحة','آية النور فقط'], answer:0, explanation:'ورد فضل قراءة آية الكرسي عند النوم.' },
+  { id:'q13', source:'ترتيب المصحف الشريف', category:'quran', question:'ما السورة التي لا تبدأ بالبسملة؟', options:["سورة الأنفال","سورة التوبة","سورة يونس","سورة هود"], answer:1, explanation:'سورة التوبة هي السورة الوحيدة التي لا تبدأ بالبسملة.' },
+  { id:'q14', source:'سورة النمل، الآية 30', category:'quran', question:'في أي سورة وردت البسملة مرتين؟', options:["النمل","القصص","الفاتحة","مريم"], answer:0, explanation:'وردت البسملة في أول سورة النمل، وضمن الآية 30 منها.' },
+  { id:'q15', source:'سورة البقرة، الآية 282', category:'quran', question:'ما أطول آية في القرآن الكريم؟', options:["آية الكرسي","آية الدين","آية النور","آخر آية من البقرة"], answer:1, explanation:'آية الدين هي الآية 282 من سورة البقرة.' },
+  { id:'q16', source:'سورة الإخلاص', category:'quran', question:'أي سورة تُعرف بسورة الإخلاص؟', options:["قل أعوذ برب الفلق","قل هو الله أحد","إنا أعطيناك الكوثر","إذا جاء نصر الله"], answer:1, explanation:'سورة الإخلاص تبدأ بقول الله تعالى: قل هو الله أحد.' },
+  { id:'q17', source:'كتب السيرة النبوية', category:'seerah', question:'ما اسم والد النبي محمد ﷺ؟', options:["أبو طالب","عبد الله","عبد المطلب","حمزة"], answer:1, explanation:'والد النبي ﷺ هو عبد الله بن عبد المطلب.' },
+  { id:'q18', source:'كتب السيرة النبوية', category:'seerah', question:'ما اسم والدة النبي ﷺ؟', options:["حليمة السعدية","آمنة بنت وهب","صفية بنت عبد المطلب","فاطمة بنت أسد"], answer:1, explanation:'والدة النبي ﷺ هي آمنة بنت وهب.' },
+  { id:'q19', source:'كتب السيرة النبوية', category:'seerah', question:'ما أول غزوة كبرى في الإسلام؟', options:["أحد","الخندق","بدر","حنين"], answer:2, explanation:'غزوة بدر الكبرى وقعت في السنة الثانية للهجرة.' },
+  { id:'q20', source:'كتب السيرة النبوية', category:'seerah', question:'ما اسم العام الذي وُلد فيه النبي ﷺ؟', options:["عام الفيل","عام الحزن","عام الوفود","عام الفتح"], answer:0, explanation:'وُلد النبي ﷺ في عام الفيل.' },
+  { id:'q21', source:'صحيح البخاري وصحيح مسلم، كتاب الأدب', category:'azkar', question:'ماذا يقول المسلم إذا عطس؟', options:["سبحان الله","الحمد لله","الله أكبر","لا حول ولا قوة إلا بالله"], answer:1, explanation:'يقول العاطس: الحمد لله.' },
+  { id:'q22', source:'صحيح مسلم، كتاب صلاة المسافرين', category:'azkar', question:'ما الدعاء الوارد عند دخول المسجد؟', options:["اللهم افتح لي أبواب رحمتك","اللهم إني أسألك العافية","رب زدني علماً","اللهم بارك لنا"], answer:0, explanation:'من الدعاء الوارد عند دخول المسجد: اللهم افتح لي أبواب رحمتك.' },
+  { id:'q23', source:'صحيح مسلم، حديث ثوبان', category:'azkar', question:'كم مرة يُستغفر بعد السلام من الصلاة المفروضة؟', options:["مرة واحدة","مرتين","ثلاث مرات","سبع مرات"], answer:2, explanation:'كان النبي ﷺ يستغفر ثلاثاً بعد السلام.' },
+  { id:'q24', source:'جامع الترمذي، كتاب الدعوات', category:'azkar', question:'أي عبارة من أعظم الذكر؟', options:["لا إله إلا الله","صباح الخير","كيف حالك","إلى اللقاء"], answer:0, explanation:'ورد في الحديث: أفضل الذكر لا إله إلا الله.' }
+];
+function sanitizeIslamicQuizBank(input) {
+  if (!Array.isArray(input)) return [];
+  const allowedCategories = new Set(['quran', 'seerah', 'azkar']);
+  return input.filter(question =>
+    question &&
+    typeof question.id === 'string' &&
+    typeof question.question === 'string' &&
+    question.question.trim().length > 0 &&
+    question.question.length <= 500 &&
+    allowedCategories.has(question.category) &&
+    Array.isArray(question.options) &&
+    question.options.length === 4 &&
+    question.options.every(option => typeof option === 'string' && option.trim().length > 0 && option.length <= 200) &&
+    Number.isInteger(question.answer) &&
+    question.answer >= 0 &&
+    question.answer < 4 &&
+    typeof question.explanation === 'string' &&
+    question.explanation.length <= 1000 &&
+    (!question.source || (typeof question.source === 'string' && question.source.length <= 300))
+  ).map(question => ({
+    id: question.id,
+    category: question.category,
+    question: question.question.trim(),
+    options: question.options.map(option => option.trim()),
+    answer: question.answer,
+    explanation: question.explanation.trim(),
+    source: question.source ? question.source.trim() : ''
+  }));
+}
+let quizQuestionBankCache = null;
+async function fetchIslamicQuizQuestions(category = 'all') {
+  // Load the bundled JSON question API first; keep the in-code bank as offline fallback.
+  if (!quizQuestionBankCache) {
+    try {
+      const response = await fetch('./quiz/questions.json', { cache: 'no-cache' });
+      if (!response.ok) throw new Error('quiz-bank-unavailable');
+      const payload = await response.json();
+      quizQuestionBankCache = sanitizeIslamicQuizBank(payload.questions);
+      if (!quizQuestionBankCache.length) quizQuestionBankCache = ISLAMIC_QUIZ_BANK;
+    } catch (_) {
+      quizQuestionBankCache = ISLAMIC_QUIZ_BANK;
+    }
+  }
+  const pool = category === 'all' ? quizQuestionBankCache : quizQuestionBankCache.filter(q => q.category === category);
+  return pool.slice().sort(() => Math.random() - 0.5).slice(0, Math.min(5, pool.length));
+}
+let activeQuizQuestions = [];
+let activeQuizIndex = 0;
+let activeQuizCorrect = 0;
+let activeQuizCategory = 'all';
+function hasPlayedQuizToday(category) {
+  const today = localDateKey();
+  return getMyActivityLog().some(item => item.eventKey === `${today}:quiz-${category}`);
+}
+function renderQuizHome() {
+  const host = document.getElementById('quizContent');
+  if (!host) return;
+  const categories = [
+    { id:'all', icon:'fa-shapes', title:'تحدي متنوع', subtitle:'5 أسئلة' },
+    { id:'quran', icon:'fa-book-quran', title:'القرآن الكريم', subtitle:'أسئلة قرآنية' },
+    { id:'seerah', icon:'fa-mosque', title:'السيرة النبوية', subtitle:'معلومات من السيرة' },
+    { id:'azkar', icon:'fa-hands-praying', title:'الأذكار', subtitle:'آداب وأذكار' }
+  ];
+  host.innerHTML = `
+    <div class="quiz-intro card"><span class="quiz-icon"><i class="fas fa-brain"></i></span><h3>اختبر معلوماتك الإسلامية</h3><p>أسئلة قصيرة من القرآن الكريم والسيرة والأذكار. تعمل دون إنترنت.</p></div>
+    <div class="quiz-categories">${categories.map(item => {
+      const played = hasPlayedQuizToday(item.id);
+      return `<button class="quiz-category${played ? ' is-completed' : ''}" data-quiz-category="${item.id}" ${played ? 'disabled' : ''}><i class="fas ${item.icon}"></i><strong>${item.title}</strong><small>${played ? 'أنهيت تحدي اليوم' : item.subtitle}</small></button>`;
+    }).join('')}</div>
+    <p class="quiz-note">لكل تصنيف محاولة واحدة يومياً. بعد إنهاء التحدي لن تتمكن من إعادته حتى اليوم التالي. النقاط افتراضية للتحفيز وليست ثواباً أو حسنات.</p>`;
+  host.querySelectorAll('[data-quiz-category]:not(:disabled)').forEach(button => button.onclick = () => startIslamicQuiz(button.dataset.quizCategory));
+}
+async function startIslamicQuiz(category) {
+  if (hasPlayedQuizToday(category)) {
+    renderQuizHome();
+    return;
+  }
+  activeQuizCategory = category;
+  activeQuizQuestions = await fetchIslamicQuizQuestions(category);
+  activeQuizIndex = 0;
+  activeQuizCorrect = 0;
+  const host = document.getElementById('quizContent');
+  if (host) host.dataset.answered = '';
+  renderQuizQuestion();
+}
+function renderQuizQuestion() {
+  const host = document.getElementById('quizContent');
+  if (!host) return;
+  if (activeQuizIndex >= activeQuizQuestions.length) {
+    const points = activeQuizCorrect * 2;
+    const today = localDateKey();
+    const alreadyPlayed = getMyActivityLog().some(item => item.eventKey === `${today}:quiz-${activeQuizCategory}`);
+    const awarded = !alreadyPlayed
+      ? recordMyActivity(`quiz-${activeQuizCategory}`, 'تحدي المعلومات الإسلامية', `${activeQuizCorrect} من ${activeQuizQuestions.length} إجابات صحيحة`, points)
+      : false;
+    host.innerHTML = `<div class="quiz-result card" role="status" aria-live="polite"><i class="fas fa-trophy" aria-hidden="true"></i><h3 id="quizResultTitle" tabindex="-1">انتهى التحدي</h3><strong>${activeQuizCorrect} / ${activeQuizQuestions.length}</strong><p>${awarded ? 'تم تسجيل نتيجتك. افتح صفحة أعمالي لمراجعة رصيدك.' : alreadyPlayed ? 'أنهيت تحدي هذا التصنيف اليوم مسبقاً.' : 'لم يتم تسجيل محاولة جديدة.'}</p><button class="primary-btn" id="quizHomeAgain">العودة للأسئلة</button></div>`;
+    document.getElementById('quizResultTitle')?.focus({ preventScroll: true });
+    document.getElementById('quizHomeAgain').onclick = renderQuizHome;
+    renderMyActivities();
+    return;
+  }
+  const q = activeQuizQuestions[activeQuizIndex];
+  host.innerHTML = `<div class="quiz-progress" role="status" aria-label="تقدم المسابقة"><span>السؤال ${activeQuizIndex + 1} من ${activeQuizQuestions.length}</span><span>${Math.round(activeQuizIndex / activeQuizQuestions.length * 100)}%</span></div><div class="quiz-progress-track" aria-hidden="true"><span style="width:${activeQuizIndex / activeQuizQuestions.length * 100}%"></span></div><article class="quiz-question card"><h3 id="quizQuestionTitle" tabindex="-1">${escapeActivityText(q.question)}</h3><div class="quiz-options">${q.options.map((option,index) => `<button class="quiz-option" data-answer="${index}">${escapeActivityText(option)}</button>`).join('')}</div><p class="quiz-explanation hidden" id="quizExplanation" role="status" aria-live="polite"></p><button class="primary-btn hidden" id="quizContinue">${activeQuizIndex === activeQuizQuestions.length - 1 ? 'عرض النتيجة' : 'السؤال التالي'}</button></article>`;
+  document.getElementById('quizQuestionTitle')?.focus({ preventScroll: true });
+  host.querySelectorAll('[data-answer]').forEach(button => button.onclick = () => {
+    if (host.dataset.answered === q.id) return;
+    host.dataset.answered = q.id;
+    const selected = Number(button.dataset.answer);
+    const correct = selected === q.answer;
+    if (correct) activeQuizCorrect++;
+    host.querySelectorAll('[data-answer]').forEach((option,index) => {
+      option.disabled = true;
+      if (index === q.answer) option.classList.add('correct');
+      else if (index === selected) option.classList.add('incorrect');
+    });
+    const explanation = document.getElementById('quizExplanation');
+    explanation.textContent = (correct ? 'إجابة صحيحة. ' : 'ليست الإجابة الصحيحة. ') + q.explanation + (q.source ? ' المصدر: ' + q.source : '');
+    explanation.classList.remove('hidden');
+    const next = document.getElementById('quizContinue');
+    next.classList.remove('hidden');
+    next.onclick = () => { activeQuizIndex++; host.dataset.answered = ''; renderQuizQuestion(); };
+  });
+}
+
 function showSection(id) {
   $$('.section').forEach(s => s.classList.remove('active'));
   const sec = $(`#${id}`);
   if (sec) {
     sec.classList.add('active');
     state.currentSection = id;
+    // Keep the primary tab bar on the home screen only; section pages use their own back navigation.
+    document.body.classList.toggle('section-open', id !== 'home');
   }
   $$('.nav-item').forEach(n => {
     n.classList.toggle('active', n.dataset.section === id || (id === 'more' && n.dataset.section === 'more'));
@@ -472,6 +783,8 @@ function showSection(id) {
   }
   if (id === 'qibla') initQibla();
   if (id === 'ramadan') initRamadan();
+  if (id === 'my-activities') renderMyActivities();
+  if (id === 'quiz') renderQuizHome();
   window.scrollTo(0, 0);
 }
 
@@ -490,33 +803,56 @@ function setOfflineProgress(percent, message) {
   if (status && message) status.textContent = message;
 }
 function surahAyahsFromApi(arData, enData) {
-  return arData.data.ayahs.map((a, i) => ({
-    numberInSurah: a.numberInSurah,
-    number: a.number,
-    text: a.text,
-    translation: enData && enData.code === 200 && enData.data.ayahs[i] ? enData.data.ayahs[i].text : ''
-  }));
+  if (!arData || arData.code !== 200 || !arData.data || !Array.isArray(arData.data.ayahs) || !arData.data.ayahs.length) {
+    throw new Error('quran-arabic-response-invalid');
+  }
+  const arabicAyahs = arData.data.ayahs;
+  const englishAyahs = enData && enData.code === 200 && enData.data && Array.isArray(enData.data.ayahs) &&
+    enData.data.ayahs.length === arabicAyahs.length
+    ? enData.data.ayahs
+    : [];
+  return arabicAyahs.map((ayah, index) => {
+    if (!ayah || ayah.numberInSurah !== index + 1 || typeof ayah.text !== 'string' || !ayah.text.trim()) {
+      throw new Error('quran-arabic-ayah-invalid');
+    }
+    const translation = englishAyahs[index] && englishAyahs[index].text;
+    return {
+      numberInSurah: ayah.numberInSurah,
+      number: ayah.number,
+      text: ayah.text,
+      translation: typeof translation === 'string' ? translation : ''
+    };
+  });
 }
 async function downloadQuranText() {
   if (!window.RedroOffline) return setOfflineProgress(0, 'التخزين غير المتصل غير متاح على هذا المتصفح.');
-  if (!window.confirm('سيتم تنزيل نص المصحف كاملًا باستخدام الإنترنت. هل تريد المتابعة؟')) return;
+  if (!window.confirm('سيتم تنزيل نص المصحف كاملًا باستخدام الإنترنت. يمكن استكمال السور المحفوظة مسبقًا. هل تريد المتابعة؟')) return;
+  let completed = 0;
   try {
+    const savedSurahs = await RedroOffline.getAllSurahs();
+    const savedNumbers = new Set(savedSurahs.map((surah) => surah.number));
+    completed = SURAH_NAMES.filter((surah) => savedNumbers.has(surah.number)).length;
+    setOfflineProgress((completed / SURAH_NAMES.length) * 100, `المحفوظ مسبقًا: ${completed} من ${SURAH_NAMES.length} سورة`);
     for (let i = 0; i < SURAH_NAMES.length; i += 1) {
       const num = SURAH_NAMES[i].number;
-      const [arRes, enRes] = await Promise.all([
-        fetch(`https://api.alquran.cloud/v1/surah/${num}/quran-uthmani`),
-        fetch(`https://api.alquran.cloud/v1/surah/${num}/en.sahih`)
-      ]);
+      if (savedNumbers.has(num)) continue;
+      const arabicRequest = fetch(`https://api.alquran.cloud/v1/surah/${num}/quran-uthmani`);
+      const translationRequest = fetch(`https://api.alquran.cloud/v1/surah/${num}/en.sahih`)
+        .then((response) => response.ok ? response.json() : null)
+        .catch(() => null);
+      const [arRes, enData] = await Promise.all([arabicRequest, translationRequest]);
+      if (!arRes.ok) throw new Error('quran-arabic-http-' + arRes.status);
       const arData = await arRes.json();
-      const enData = await enRes.json();
-      if (arData.code !== 200) throw new Error('quran-download-failed');
+      if (!arData || !arData.data || arData.data.number !== num) throw new Error('quran-surah-number-mismatch');
       await RedroOffline.putSurah({ number: num, name: SURAH_NAMES[i].name, ayahs: surahAyahsFromApi(arData, enData), downloadedAt: Date.now() });
-      setOfflineProgress(((i + 1) / SURAH_NAMES.length) * 100, `تم تنزيل ${i + 1} من ${SURAH_NAMES.length} سورة`);
+      savedNumbers.add(num);
+      completed += 1;
+      setOfflineProgress((completed / SURAH_NAMES.length) * 100, `تم تنزيل ${completed} من ${SURAH_NAMES.length} سورة`);
     }
     setOfflineProgress(100, 'تم تنزيل المصحف النصي كاملًا ويمكن استخدامه دون إنترنت.');
   } catch (error) {
     console.error('Offline Quran download error', error);
-    setOfflineProgress(0, 'توقف التنزيل. تحقق من الإنترنت ثم أعد المحاولة.');
+    setOfflineProgress((completed / SURAH_NAMES.length) * 100, `توقف التنزيل بعد حفظ ${completed} من ${SURAH_NAMES.length} سورة. أعد المحاولة لاستكمال الباقي.`);
   }
 }
 async function refreshOfflineStatus() {
@@ -586,9 +922,21 @@ function renderSurahList(filter = '') {
   });
 }
 
+let quranLoadRequest = 0;
+
 async function loadSurah(num, name) {
+  const requestId = ++quranLoadRequest;
+  stopAudio();
+  // Opening a Surah does not award points; completion is recorded at the end of reading.
   state.currentSurah = num;
   state.showTranslation = false;
+  const translationButton = document.getElementById('toggleTranslation');
+  if (translationButton) {
+    translationButton.setAttribute('aria-pressed', 'false');
+    translationButton.innerHTML = '<i class="fas fa-language"></i> ترجمة إنجليزية';
+  }
+  const navigation = document.getElementById('quranSurahNavigation');
+  if (navigation) navigation.classList.add('hidden');
   $('#tafsirBox').classList.add('hidden');
   $('#currentSurahName').textContent = `سورة ${name}`;
   $('#surahList').classList.add('hidden');
@@ -600,28 +948,109 @@ async function loadSurah(num, name) {
   try {
     const cached = window.RedroOffline ? await RedroOffline.getSurah(num).catch(() => null) : null;
     if (cached && cached.ayahs) {
+      if (requestId !== quranLoadRequest) return;
       state.currentAyahs = cached.ayahs;
       renderAyahs();
       return;
     }
-    // Fetch Arabic + English translation together
-    const [arRes, enRes] = await Promise.all([
+    // Arabic is essential; an unavailable translation must never block Quran reading.
+    const [arRes, enData] = await Promise.all([
       fetch(`https://api.alquran.cloud/v1/surah/${num}/quran-uthmani`),
       fetch(`https://api.alquran.cloud/v1/surah/${num}/en.sahih`)
+        .then(response => response.ok ? response.json() : null)
+        .catch(() => null)
     ]);
+    if (!arRes.ok) throw new Error('quran-arabic-http-' + arRes.status);
     const arData = await arRes.json();
-    const enData = await enRes.json();
+    if (requestId !== quranLoadRequest) return;
 
-    if (arData.code === 200) {
-      state.currentAyahs = surahAyahsFromApi(arData, enData);
-      if (window.RedroOffline) RedroOffline.putSurah({ number: num, name: name, ayahs: state.currentAyahs, downloadedAt: Date.now() }).catch(() => {});
-      renderAyahs();
-    } else {
-      container.innerHTML = '<p>تعذر تحميل السورة</p>';
-    }
+    state.currentAyahs = surahAyahsFromApi(arData, enData);
+    if (window.RedroOffline) RedroOffline.putSurah({ number: num, name: name, ayahs: state.currentAyahs, downloadedAt: Date.now() }).catch(() => {});
+    renderAyahs();
   } catch (e) {
+    if (requestId !== quranLoadRequest) return;
     container.innerHTML = '<p>خطأ في الاتصال. تحقق من الإنترنت.</p>';
   }
+}
+
+function navigateSurah(offset) {
+  const targetNumber = Number(state.currentSurah) + offset;
+  if (targetNumber < 1 || targetNumber > 114) return;
+  const target = SURAH_NAMES.find(surah => surah.number === targetNumber);
+  if (target) loadSurah(target.number, target.name);
+}
+
+const QURAN_COMPLETIONS_KEY = 'redro_quran_completed_surahs_v1';
+let quranSeenAyahs = new Set();
+let quranSeenObserver = null;
+function getCompletedSurahs() {
+  try { return JSON.parse(localStorage.getItem(QURAN_COMPLETIONS_KEY) || '{}') || {}; }
+  catch (_) { return {}; }
+}
+function getSurahPoints(ayahCount, surahNumber) {
+  if (surahNumber === 1) return 5;
+  return Math.min(180, Math.max(5, Math.round(ayahCount * 0.55)));
+}
+function observeQuranReading() {
+  const container = document.getElementById('ayahsContainer');
+  if (!container) return;
+  if (quranSeenObserver) quranSeenObserver.disconnect();
+  quranSeenAyahs = new Set();
+  const ayahs = [...container.querySelectorAll('.ayah')];
+  const finish = document.getElementById('finishSurahReading');
+  if (!ayahs.length || !finish) return;
+  const completed = getCompletedSurahs();
+  const current = String(state.currentSurah);
+  if (completed[current]) {
+    finish.disabled = true;
+    finish.innerHTML = '<i class="fas fa-check-circle"></i> سبق وسجّلت إكمال هذه السورة';
+    finish.classList.remove('hidden');
+    return;
+  }
+  finish.disabled = true;
+  finish.innerHTML = '<i class="fas fa-lock"></i> تابع القراءة حتى نهاية السورة';
+  finish.classList.add('hidden');
+  const updateFinish = () => {
+    const atEnd = container.scrollTop + container.clientHeight >= container.scrollHeight - 24;
+    if (quranSeenAyahs.size === ayahs.length && atEnd) {
+      finish.disabled = false;
+      finish.innerHTML = '<i class="fas fa-check-circle"></i> أنهيت قراءة السورة';
+      finish.classList.remove('hidden');
+    } else {
+      finish.disabled = true;
+      finish.classList.add('hidden');
+    }
+  };
+  quranSeenObserver = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) quranSeenAyahs.add(Number(entry.target.dataset.ayah));
+    });
+    updateFinish();
+  }, { root: container, threshold: 0.05 });
+  ayahs.forEach(ayah => quranSeenObserver.observe(ayah));
+  container.onscroll = updateFinish;
+}
+function completeCurrentSurahReading() {
+  const number = Number(state.currentSurah);
+  const completed = getCompletedSurahs();
+  if (!number || completed[String(number)]) return;
+  const expectedAyahs = state.currentAyahs.length;
+  if (!expectedAyahs || quranSeenAyahs.size !== expectedAyahs) return;
+  const container = document.getElementById('ayahsContainer');
+  if (!container || container.scrollTop + container.clientHeight < container.scrollHeight - 24) return;
+  const surah = SURAH_NAMES.find(item => item.number === number);
+  const name = surah ? surah.name : `رقم ${number}`;
+  const points = getSurahPoints(expectedAyahs, number);
+  completed[String(number)] = { completedAt: new Date().toISOString(), points };
+  localStorage.setItem(QURAN_COMPLETIONS_KEY, JSON.stringify(completed));
+  recordMyActivity(`quran-complete-surah-${number}`, `إكمال سورة ${name}`, `${expectedAyahs} آية · إكمال لمرة واحدة`, points, { onceEver: true });
+  const button = document.getElementById('finishSurahReading');
+  if (button) {
+    button.disabled = true;
+    button.classList.remove('hidden');
+    button.innerHTML = '<i class="fas fa-check-circle"></i> تم تسجيل إكمال السورة';
+  }
+  if (typeof renderMyActivities === 'function') renderMyActivities();
 }
 
 function renderAyahs() {
@@ -632,14 +1061,43 @@ function renderAyahs() {
     html += `<div class="bismillah">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>`;
   }
   state.currentAyahs.forEach(a => {
+    const repeatCount = getQuranAyahRepeatCount(num, a.numberInSurah);
     html += `<div class="ayah" data-ayah="${a.numberInSurah}">
-      <span class="ayah-number">${a.numberInSurah}</span> ${a.text}
-      ${state.showTranslation && a.translation ? `<span class="ayah-trans">${a.translation}</span>` : ''}
+      <span class="ayah-number">${a.numberInSurah}</span> ${escapeActivityText(a.text)}
+      ${state.showTranslation && a.translation ? `<span class="ayah-trans">${escapeActivityText(a.translation)}</span>` : ''}
+      <button class="ayah-repeat-award" type="button" data-ayah-repeat="${a.numberInSurah}" data-repeat-count="${repeatCount}" aria-label="تسجيل قراءة الآية ${a.numberInSurah} ومنح نقطة">قرأت الآية <span>+1</span>${repeatCount ? ` <small>×${repeatCount}</small>` : ''}</button>
     </div>`;
   });
+  // Closing devotional phrase is displayed separately and is never part of an ayah.
+  html += '<div class="quran-closing" aria-label="ختام التلاوة">صدق الله العظيم</div>';
   container.innerHTML = html;
+  container.scrollTop = 0;
+  const previousButton = document.getElementById('quranPrevSurah');
+  const nextButton = document.getElementById('quranNextSurah');
+  const positionLabel = document.getElementById('quranSurahPosition');
+  if (previousButton) previousButton.disabled = num <= 1;
+  if (nextButton) nextButton.disabled = num >= 114;
+  if (positionLabel) positionLabel.textContent = `السورة ${num} من 114`;
+  const navigation = document.getElementById('quranSurahNavigation');
+  if (navigation) navigation.classList.remove('hidden');
+  observeQuranReading();
+  document.getElementById('finishSurahReading').onclick = completeCurrentSurahReading;
+  container.querySelectorAll('.ayah-repeat-award').forEach(button => {
+    button.onclick = event => {
+      event.stopPropagation();
+      const ayahNumber = Number(button.dataset.ayahRepeat);
+      const surah = SURAH_NAMES.find(item => item.number === Number(state.currentSurah));
+      const title = surah ? surah.name : `رقم ${state.currentSurah}`;
+      const previous = recordQuranAyahRepeat(state.currentSurah, ayahNumber, title);
+      button.dataset.repeatCount = String(previous);
+      button.innerHTML = `قرأت الآية <span>+1</span> <small>×${previous}</small>`;
+      button.setAttribute('aria-label', `تم تسجيل قراءة الآية ${ayahNumber} عدد ${previous} مرات اليوم`);
+      if (typeof renderMyActivities === 'function') renderMyActivities();
+    };
+  });
   container.querySelectorAll('.ayah').forEach((element, index) => {
-    element.onclick = () => {
+    element.onclick = event => {
+      if (event.target.closest('.ayah-repeat-award')) return;
       stopAudio();
       currentAudioIndex = index;
       $('#playAudio').classList.add('hidden');
@@ -666,6 +1124,7 @@ function toggleFavorite() {
 }
 
 let currentAudioIndex = 0;
+let audioPlaybackToken = 0;
 async function downloadCurrentAudio() {
   if (!state.currentAyahs.length) { setOfflineProgress(0, 'افتح سورة أولًا ثم اختر تنزيل صوت السورة.'); return; }
   if (!window.RedroOffline) { setOfflineProgress(0, 'التخزين الصوتي غير متاح على هذا الجهاز.'); return; }
@@ -682,22 +1141,106 @@ async function downloadCurrentAudio() {
     setOfflineProgress(100, 'تم تنزيل صوت السورة للقارئ المختار.');
   } catch (error) { console.error('Offline audio download error', error); setOfflineProgress(0, 'تعذر تنزيل الصوت. تحقق من الإنترنت ثم أعد المحاولة.'); }
 }
+const REDRO_BACKUP_KEYS = new Set([
+  'redro_deeds', 'redro_sebha', 'redro_azkar', 'redro_favorites',
+  'redro_fasting', 'redro_prayer_log', 'redro_settings', 'redro_location', 'redro_notifications',
+  'redro_permission_setup_done', 'redro_quran_reciter', 'redro_reciter',
+  'redro_sound', 'redro_theme', 'redro_vibration', 'redro_activity_scoring_v2', 'redro_prayer_times_cache_v1',
+  MY_ACTIVITY_KEY, QURAN_COMPLETIONS_KEY
+]);
+function validateOfflineBackup(backup) {
+  if (!backup || typeof backup !== 'object' || backup.version !== 1) throw new Error('unsupported-backup-version');
+  if (!backup.localStorage || typeof backup.localStorage !== 'object' || Array.isArray(backup.localStorage)) throw new Error('invalid-backup-storage');
+  const keys = Object.keys(backup.localStorage);
+  if (keys.length > REDRO_BACKUP_KEYS.size) throw new Error('too-many-backup-keys');
+  let totalBytes = 0;
+  keys.forEach(key => {
+    const value = backup.localStorage[key];
+    if (!REDRO_BACKUP_KEYS.has(key) || typeof value !== 'string') throw new Error('invalid-backup-entry');
+    totalBytes += key.length + value.length;
+    if (totalBytes > 4 * 1024 * 1024) throw new Error('backup-too-large');
+  });
+  const surahs = backup.surahs === undefined ? [] : backup.surahs;
+  if (!Array.isArray(surahs) || surahs.length > 114) throw new Error('invalid-backup-surahs');
+  const seenSurahNumbers = new Set();
+  surahs.forEach(surah => {
+    if (!surah || !Number.isInteger(surah.number) || surah.number < 1 || surah.number > 114 ||
+        seenSurahNumbers.has(surah.number) ||
+        typeof surah.name !== 'string' || surah.name.length > 100 ||
+        !Array.isArray(surah.ayahs) || surah.ayahs.length < 1 || surah.ayahs.length > 300) {
+      throw new Error('invalid-backup-surah');
+    }
+    seenSurahNumbers.add(surah.number);
+    surah.ayahs.forEach((ayah, index) => {
+      if (!ayah || ayah.numberInSurah !== index + 1 ||
+          typeof ayah.text !== 'string' || !ayah.text.trim() || ayah.text.length > 5000 ||
+          (ayah.translation !== undefined && (typeof ayah.translation !== 'string' || ayah.translation.length > 5000)) ||
+          (ayah.number !== undefined && (!Number.isInteger(ayah.number) || ayah.number < 1))) {
+        throw new Error('invalid-backup-ayah');
+      }
+    });
+  });
+  return { storage: backup.localStorage, surahs };
+}
 async function exportOfflineBackup() {
-  const surahs = window.RedroOffline ? await RedroOffline.getAllSurahs() : [];
-  const backup = { version: 1, exportedAt: new Date().toISOString(), localStorage: {}, surahs: surahs };
-  for (let i = 0; i < localStorage.length; i += 1) { const key = localStorage.key(i); backup.localStorage[key] = localStorage.getItem(key); }
-  const blob = new Blob([JSON.stringify(backup)], { type: 'application/json' }); const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob); link.download = `redro-islamic-backup-${Date.now()}.json`; link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000); setOfflineProgress(100, 'تم تصدير النسخة الاحتياطية. الصوت لا يُضمّن لصغر حجم الملف.');
+  try {
+    const surahs = window.RedroOffline ? await RedroOffline.getAllSurahs() : [];
+    const storage = {};
+    REDRO_BACKUP_KEYS.forEach(key => {
+      const value = localStorage.getItem(key);
+      if (value !== null) storage[key] = value;
+    });
+    const backup = { version: 1, exportedAt: new Date().toISOString(), localStorage: storage, surahs };
+    const blob = new Blob([JSON.stringify(backup)], { type: 'application/json' });
+    const link = document.createElement('a');
+    const objectUrl = URL.createObjectURL(blob);
+    link.href = objectUrl;
+    link.download = `redro-islamic-backup-${Date.now()}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    setOfflineProgress(100, 'تم تصدير النسخة الاحتياطية. الصوت لا يُضمّن لصغر حجم الملف.');
+  } catch (error) {
+    console.error('Backup export error', error);
+    setOfflineProgress(0, 'تعذر تصدير النسخة الاحتياطية. تحقق من مساحة التخزين ثم أعد المحاولة.');
+  }
 }
 async function importOfflineBackup(file) {
   try {
-    const text = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsText(file); });
-    const backup = JSON.parse(text);
-    Object.keys(backup.localStorage || {}).forEach(key => localStorage.setItem(key, backup.localStorage[key]));
-    if (window.RedroOffline) for (let i = 0; i < (backup.surahs || []).length; i += 1) await RedroOffline.putSurah(backup.surahs[i]);
-    loadState(); setupQuranReciter(); refreshOfflineStatus(); setOfflineProgress(100, 'تم استيراد النسخة الاحتياطية.');
-  } catch (error) { console.error('Backup import error', error); setOfflineProgress(0, 'ملف النسخة الاحتياطية غير صالح.'); }
+    if (!file || file.size > 25 * 1024 * 1024) throw new Error('backup-file-too-large');
+    const text = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error || new Error('backup-read-failed'));
+      reader.readAsText(file);
+    });
+    const parsed = JSON.parse(text);
+    const backup = validateOfflineBackup(parsed);
+    const previousStorage = {};
+    REDRO_BACKUP_KEYS.forEach(key => {
+      const value = localStorage.getItem(key);
+      if (value !== null) previousStorage[key] = value;
+    });
+    try {
+      REDRO_BACKUP_KEYS.forEach(key => localStorage.removeItem(key));
+      for (const [key, value] of Object.entries(backup.storage)) localStorage.setItem(key, value);
+      if (window.RedroOffline) {
+        if (typeof RedroOffline.replaceSurahs === 'function') await RedroOffline.replaceSurahs(backup.surahs);
+        else for (let i = 0; i < backup.surahs.length; i += 1) await RedroOffline.putSurah(backup.surahs[i]);
+      }
+    } catch (restoreError) {
+      REDRO_BACKUP_KEYS.forEach(key => localStorage.removeItem(key));
+      Object.entries(previousStorage).forEach(([key, value]) => localStorage.setItem(key, value));
+      throw restoreError;
+    }
+    loadState();
+    setupQuranReciter();
+    refreshOfflineStatus();
+    renderMyActivities();
+    setOfflineProgress(100, 'تم استيراد النسخة الاحتياطية بنجاح.');
+  } catch (error) {
+    console.error('Backup import error', error);
+    setOfflineProgress(0, 'ملف النسخة الاحتياطية غير صالح أو يتجاوز الحجم المسموح. لم يتم استيراد بياناته.');
+  }
 }
 function playSurahAudio() {
   if (!state.currentAyahs.length) return;
@@ -714,28 +1257,39 @@ async function playNextAyah() {
     stopAudio();
     return;
   }
+  const playbackToken = audioPlaybackToken;
   const ayah = state.currentAyahs[currentAudioIndex];
   const reader = (state.settings && state.settings.quranReciter) || 'ar.alafasy';
   const audioUrl = `https://cdn.islamic.network/quran/audio/128/${reader}/${ayah.number}.mp3`;
   const audioIndex = currentAudioIndex;
   let playableUrl = audioUrl;
+  let cachedObjectUrl = null;
   if (window.RedroOffline) {
-    const cachedUrl = await RedroOffline.getCachedAudio(audioUrl).catch(() => null);
-    if (cachedUrl) { playableUrl = cachedUrl; state.audioObjectUrl = cachedUrl; }
+    cachedObjectUrl = await RedroOffline.getCachedAudio(audioUrl).catch(() => null);
+    if (cachedObjectUrl) playableUrl = cachedObjectUrl;
   }
-  if (audioIndex !== currentAudioIndex) return;
-  state.audio = new Audio(playableUrl);
+  if (playbackToken !== audioPlaybackToken || audioIndex !== currentAudioIndex) {
+    if (cachedObjectUrl) URL.revokeObjectURL(cachedObjectUrl);
+    return;
+  }
+  if (cachedObjectUrl) state.audioObjectUrl = cachedObjectUrl;
+  const audio = new Audio(playableUrl);
+  state.audio = audio;
   $('#audioStatus').textContent = `جاري تشغيل الآية ${ayah.numberInSurah}...`;
-  state.audio.play().catch(() => {
-    $('#audioStatus').textContent = 'تعذر تشغيل الصوت';
+  audio.play().catch(() => {
+    if (playbackToken === audioPlaybackToken && state.audio === audio) {
+      $('#audioStatus').textContent = 'تعذر تشغيل الصوت';
+    }
   });
-  state.audio.onended = () => {
+  audio.onended = () => {
+    if (playbackToken !== audioPlaybackToken || state.audio !== audio) return;
     currentAudioIndex++;
     playNextAyah();
   };
 }
 
 function stopAudio() {
+  audioPlaybackToken++;
   if (state.audio) {
     state.audio.pause();
     state.audio = null;
@@ -810,14 +1364,18 @@ function renderAzkarCategories() {
     btn.innerHTML = featuredMode
       ? `<span class="azkar-featured-icon"><i class="fas ${cat.icon}"></i></span><span class="azkar-card-copy"><strong>${cat.title}</strong><small>${cat.items.length} أذكار</small></span><i class="fas fa-chevron-left azkar-arrow"></i>`
       : `<span class="azkar-list-icon"><i class="fas ${cat.icon}"></i></span><span><strong>${cat.title}</strong><small>${cat.items.length} أذكار</small></span><i class="fas fa-chevron-left azkar-arrow"></i>`;
-    btn.onclick = () => showAzkarList(key);
+    btn.onclick = () => { state.azkarReaderIndex = 0; showAzkarList(key); };
     return btn;
   };
   featuredKeys.forEach(key => featured.appendChild(makeButton(key, true)));
   keys.filter(key => !featuredKeys.includes(key)).forEach(key => all.appendChild(makeButton(key, false)));
   $('#completeAllAzkar').onclick = () => {
     if (!window.confirm('تحديد جميع الأذكار في كل الأقسام كمكتملة؟')) return;
-    keys.forEach(key => AZKAR_DATA[key].items.forEach((item, idx) => { state.azkarProgress[`${key}_${idx}`] = item.count; }));
+    keys.forEach(key => {
+      const wasComplete = AZKAR_DATA[key].items.every((item, idx) => (state.azkarProgress[`${key}_${idx}`] || 0) >= item.count);
+      AZKAR_DATA[key].items.forEach((item, idx) => { state.azkarProgress[`${key}_${idx}`] = item.count; });
+      if (!wasComplete) recordMyActivity(`azkar-category-${key}`, AZKAR_DATA[key].title, 'إكمال باب الأذكار', 5);
+    });
     saveState(); updateDailyProgress(); renderAzkarCategories();
   };
   $('#azkarCategorySearch').oninput = (event) => {
@@ -828,6 +1386,8 @@ function renderAzkarCategories() {
 
 function showAzkarList(key) {
   const cat = AZKAR_DATA[key];
+  if (!cat || !Array.isArray(cat.items) || !cat.items.length) return;
+  if (state.azkarCategory !== key) state.azkarReaderIndex = 0;
   state.azkarCategory = key;
   if (!Number.isInteger(state.azkarReaderIndex)) state.azkarReaderIndex = 0;
   $('#azkarCatTitle').textContent = cat.title;
@@ -850,7 +1410,7 @@ function showAzkarList(key) {
   const div = document.createElement('article');
   div.className = 'azkar-reader-card';
   div.innerHTML = `
-    <div class="azkar-reader-progress">${state.azkarReaderIndex + 1} / ${visibleItems.length}</div>
+    <div class="azkar-reader-progress"><span>الذكر ${state.azkarReaderIndex + 1} من ${visibleItems.length}</span><span>${Math.round(((state.azkarReaderIndex + 1) / visibleItems.length) * 100)}%</span></div><div class="azkar-reader-progress-track"><span style="width:${((state.azkarReaderIndex + 1) / visibleItems.length) * 100}%"></span></div>
     <div class="azkar-text">${item.text}</div>
     <button class="evidence-toggle" type="button" aria-expanded="true"><i class="fas fa-chevron-up"></i> إخفاء الدليل</button>
     <div class="azkar-evidence"><i class="fas fa-book-open"></i> ${evidence}<br>${sourceLink}</div>
@@ -860,8 +1420,8 @@ function showAzkarList(key) {
       <div class="azkar-repeat"><span>عدد مرات الذكر</span><strong>${item.count}</strong></div>
     </div>
     <div class="azkar-reader-actions">
-      <button class="reader-action" data-action="prev"><i class="fas fa-chevron-right"></i><span>السابق</span></button>
-      <button class="reader-action primary" data-action="next"><i class="fas fa-chevron-left"></i><span>التالي</span></button>
+      <button class="reader-action" data-action="prev" ${state.azkarReaderIndex === 0 ? "disabled" : ""}><i class="fas fa-backward-step"></i><span>السابق</span></button>
+      <button class="reader-action primary" data-action="next" ${state.azkarReaderIndex === visibleItems.length - 1 ? "disabled" : ""}><i class="fas fa-forward-step"></i><span>التالي</span></button>
       <button class="reader-action" data-action="reset"><i class="fas fa-rotate-left"></i><span>إعادة</span></button>
       <button class="reader-action" data-action="complete"><i class="fas fa-check"></i><span>إكمال</span></button>
     </div>
@@ -875,7 +1435,9 @@ function showAzkarList(key) {
     evidenceBtn.innerHTML = hidden ? '<i class="fas fa-chevron-down"></i> إظهار الدليل' : '<i class="fas fa-chevron-up"></i> إخفاء الدليل';
   };
   div.querySelector('.reader-count-btn').onclick = () => {
+    const wasComplete = (state.azkarProgress[progKey] || 0) >= item.count;
     state.azkarProgress[progKey] = Math.min((state.azkarProgress[progKey] || 0) + 1, item.count);
+    if (!wasComplete && state.azkarProgress[progKey] >= item.count) recordMyActivity(`azkar-${key}-${idx}`, cat.title, 'إكمال ذكر', 1);
     saveState(); updateDailyProgress(); showAzkarList(key);
   };
   div.querySelectorAll('.reader-action').forEach(btn => btn.onclick = () => {
@@ -883,18 +1445,33 @@ function showAzkarList(key) {
     if (action === 'prev') state.azkarReaderIndex = Math.max(0, state.azkarReaderIndex - 1);
     if (action === 'next') state.azkarReaderIndex = Math.min(visibleItems.length - 1, state.azkarReaderIndex + 1);
     if (action === 'reset') state.azkarProgress[progKey] = 0;
-    if (action === 'complete') state.azkarProgress[progKey] = item.count;
+    if (action === 'complete') {
+      const wasComplete = (state.azkarProgress[progKey] || 0) >= item.count;
+      state.azkarProgress[progKey] = item.count;
+      if (!wasComplete) recordMyActivity(`azkar-${key}-${idx}`, cat.title, 'إكمال ذكر');
+    }
     saveState(); updateDailyProgress(); showAzkarList(key);
   });
 
   let startX = null;
-  items.ontouchstart = (e) => { if (e.touches.length === 1) startX = e.touches[0].clientX; };
+  let startY = null;
+  items.ontouchstart = (e) => {
+    if (e.touches.length !== 1) { startX = null; startY = null; return; }
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+  };
   items.ontouchend = (e) => {
-    if (startX === null) return;
-    const delta = e.changedTouches[0].clientX - startX;
+    if (startX === null || startY === null || !e.changedTouches.length) return;
+    const deltaX = e.changedTouches[0].clientX - startX;
+    const deltaY = e.changedTouches[0].clientY - startY;
     startX = null;
-    if (Math.abs(delta) < 45) return;
-    state.azkarReaderIndex = Math.max(0, Math.min(visibleItems.length - 1, state.azkarReaderIndex + (delta < 0 ? 1 : -1)));
+    startY = null;
+    if (Math.abs(deltaX) < 55 || Math.abs(deltaX) < Math.abs(deltaY) * 1.2) return;
+    // In the RTL reader: swipe left = next, swipe right = previous.
+    const direction = deltaX < 0 ? 1 : -1;
+    const nextIndex = Math.max(0, Math.min(visibleItems.length - 1, state.azkarReaderIndex + direction));
+    if (nextIndex === state.azkarReaderIndex) return;
+    state.azkarReaderIndex = nextIndex;
     showAzkarList(key);
   };
 }
@@ -1104,6 +1681,71 @@ function calcZakat() {
   $('#zakatExtra').textContent = extra;
 }
 
+
+// ==================== Daily prayer tracker ====================
+const TRACKED_PRAYERS = [
+  { key: 'Fajr', label: 'الفجر', icon: 'fa-sun' },
+  { key: 'Dhuhr', label: 'الظهر', icon: 'fa-sun' },
+  { key: 'Asr', label: 'العصر', icon: 'fa-cloud-sun' },
+  { key: 'Maghrib', label: 'المغرب', icon: 'fa-cloud-sun' },
+  { key: 'Isha', label: 'العشاء', icon: 'fa-moon' }
+];
+
+function getPrayerLogForDate(dateKey = localDateKey()) {
+  return state.prayerLog[dateKey] || {};
+}
+
+function renderPrayerTracker() {
+  const list = document.getElementById('dailyPrayerList');
+  const progress = document.getElementById('dailyPrayerProgress');
+  const history = document.getElementById('dailyPrayerHistory');
+  if (!list || !progress || !history) return;
+
+  const todayKey = localDateKey();
+  const today = getPrayerLogForDate(todayKey);
+  const completed = TRACKED_PRAYERS.filter(prayer => today[prayer.key] === true).length;
+  progress.textContent = `${completed} من 5 صلوات مكتملة اليوم`;
+
+  list.innerHTML = TRACKED_PRAYERS.map(prayer => {
+    const done = today[prayer.key] === true;
+    return `
+      <button type="button" class="daily-prayer-row${done ? ' is-done' : ''}" data-daily-prayer="${prayer.key}" aria-pressed="${done}">
+        <span class="daily-prayer-icon"><i class="fas ${prayer.icon}" aria-hidden="true"></i></span>
+        <span class="daily-prayer-name">${prayer.label}</span>
+        <span class="daily-prayer-action">${done ? '<i class="fas fa-check" aria-hidden="true"></i> تم' : 'تسجيل الصلاة'}</span>
+      </button>`;
+  }).join('');
+
+  const dates = Object.keys(state.prayerLog).sort((a, b) => b.localeCompare(a));
+  if (!dates.length) {
+    history.innerHTML = '<p class="daily-prayer-empty">سيظهر سجل الصلوات هنا بعد تسجيل أول صلاة.</p>';
+    return;
+  }
+  history.innerHTML = dates.map(dateKey => {
+    const entry = state.prayerLog[dateKey];
+    const count = TRACKED_PRAYERS.filter(prayer => entry[prayer.key] === true).length;
+    const names = TRACKED_PRAYERS.filter(prayer => entry[prayer.key] === true).map(prayer => prayer.label);
+    const dateText = new Intl.DateTimeFormat('ar', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(dateKey + 'T12:00:00'));
+    return `
+      <article class="daily-prayer-history-row">
+        <div><strong>${dateText}</strong><small>${names.join(' · ')}</small></div>
+        <b>${count}/5</b>
+      </article>`;
+  }).join('');
+}
+
+function toggleDailyPrayer(prayerKey) {
+  if (!TRACKED_PRAYERS.some(prayer => prayer.key === prayerKey)) return;
+  const dateKey = localDateKey();
+  const entry = { ...getPrayerLogForDate(dateKey) };
+  if (entry[prayerKey]) delete entry[prayerKey];
+  else entry[prayerKey] = true;
+  if (Object.keys(entry).length) state.prayerLog[dateKey] = entry;
+  else delete state.prayerLog[dateKey];
+  saveState();
+  renderPrayerTracker();
+}
+
 // ==================== Deeds ====================
 function renderDeeds() {
   const list = $('#deedsList');
@@ -1118,9 +1760,9 @@ function renderDeeds() {
     `;
     div.onclick = () => {
       state.deeds[i] = !state.deeds[i];
+      if (state.deeds[i]) recordMyActivity(`deed-${i}`, text, 'إكمال عمل اليوم', 2);
       saveState();
       renderDeeds();
-  renderKunuzList();
       updateDailyProgress();
     };
     list.appendChild(div);
@@ -1189,28 +1831,39 @@ function init() {
   const savedLocation = localStorage.getItem('redro_location');
   if (savedLocation) { try { state.location = { ...state.location, ...JSON.parse(savedLocation) }; } catch (_) {} }
   loadState();
-  useTrustedAdhkarApiData();
-  renderSurahList();
-  renderAzkarCategories();
-  renderDeeds();
-  renderKunuzList();
-  setupQuranReciter();
-  updateSebhaUI();
+  normalizePersistedState();
+
+  // A failure in one optional renderer must never prevent the rest of the app
+  // from binding its buttons and navigation events.
+  const initializeView = (name, callback) => {
+    try { callback(); }
+    catch (error) { console.error(`Redro initialization failed: ${name}`, error); }
+  };
+  initializeView('trusted adhkar data', useTrustedAdhkarApiData);
+  initializeView('Quran list', renderSurahList);
+  initializeView('adhkar categories', renderAzkarCategories);
+  initializeView('daily prayer tracker', renderPrayerTracker);
+  initializeView('daily deeds', renderDeeds);
+  initializeView('Kunuz list', renderKunuzList);
+  initializeView('Quran reciter', setupQuranReciter);
+  initializeView('sebha', updateSebhaUI);
 
   // Events
-  $$('.nav-item').forEach(btn => {
-    btn.onclick = () => {
-      const sec = btn.dataset.section;
-      if (sec === 'more') {
-        $('#moreMenu').classList.remove('hidden');
-      } else {
-        showSection(sec);
-      }
-    };
+  document.getElementById('dailyPrayerList')?.addEventListener('click', event => {
+    const button = event.target.closest('[data-daily-prayer]');
+    if (button) toggleDailyPrayer(button.dataset.dailyPrayer);
   });
-
-  $$('.action-card').forEach(btn => {
-    btn.onclick = () => showSection(btn.dataset.section);
+  // Delegate primary navigation so refreshed cards remain interactive.
+  document.addEventListener('click', event => {
+    const navButton = event.target.closest('.nav-item');
+    if (navButton) {
+      const section = navButton.dataset.section;
+      if (section === 'more') $('#moreMenu')?.classList.remove('hidden');
+      else if (section) showSection(section);
+      return;
+    }
+    const actionCard = event.target.closest('.action-card');
+    if (actionCard?.dataset.section) showSection(actionCard.dataset.section);
   });
 
   $$('.back-btn').forEach(btn => {
@@ -1220,23 +1873,29 @@ function init() {
   });
 
   $('#backToSurahs').onclick = () => {
+    quranLoadRequest++;
+    stopAudio();
     $('#ayahView').classList.add('hidden');
     $('#surahList').classList.remove('hidden');
+    $('#quranSurahNavigation')?.classList.add('hidden');
   };
 
   $('#backToAzkarCats').onclick = () => {
+    state.azkarReaderIndex = 0;
     $('#azkarListView').classList.add('hidden');
     $('#azkarCategories').classList.remove('hidden');
     $('#azkar').classList.remove('azkar-reading-active');
   };
 
   $('#azkarFullTab').onclick = () => {
+    state.azkarReaderIndex = 0;
     state.azkarViewMode = 'full';
     $('#azkarFullTab').classList.add('active');
     $('#azkarShortTab').classList.remove('active');
     if (state.azkarCategory) showAzkarList(state.azkarCategory);
   };
   $('#azkarShortTab').onclick = () => {
+    state.azkarReaderIndex = 0;
     state.azkarViewMode = 'short';
     $('#azkarShortTab').classList.add('active');
     $('#azkarFullTab').classList.remove('active');
@@ -1271,10 +1930,17 @@ function init() {
   $('#calcZakat').onclick = calcZakat;
 
   // Quran controls
+  $('#quranPrevSurah')?.addEventListener('click', () => navigateSurah(-1));
+  $('#quranNextSurah')?.addEventListener('click', () => navigateSurah(1));
   $('#playAudio')?.addEventListener('click', playSurahAudio);
   $('#stopAudio')?.addEventListener('click', stopAudio);
   $('#toggleTranslation')?.addEventListener('click', () => {
     state.showTranslation = !state.showTranslation;
+    const button = $('#toggleTranslation');
+    button.setAttribute('aria-pressed', String(state.showTranslation));
+    button.innerHTML = state.showTranslation
+      ? '<i class="fas fa-language"></i> إخفاء الإنجليزية'
+      : '<i class="fas fa-language"></i> ترجمة إنجليزية';
     renderAyahs();
   });
   $('#showTafsir')?.addEventListener('click', showTafsir);
@@ -1552,8 +2218,12 @@ function setupSettingsUI() {
 }
 setupSettingsUI();
 applyTheme();
+window.addEventListener('online', () => fetchPrayerTimes());
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && state.settings?.notifications && state.prayerTimes) schedulePrayerNotifications();
+  if (document.visibilityState === 'visible') {
+    renderPrayerTracker();
+    if (state.settings?.notifications && state.prayerTimes) schedulePrayerNotifications();
+  }
 });
 
 // ==================== Seasonal Themes (Ramadan, Eids...) ====================

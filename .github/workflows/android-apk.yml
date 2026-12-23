@@ -3,6 +3,11 @@ name: Build Android APK
 on:
   push:
     branches: [main]
+    paths:
+      - 'android/**'
+      - 'capacitor.config.ts'
+      - 'package.json'
+      - 'package-lock.json'
   workflow_dispatch:
 
 permissions:
@@ -10,7 +15,7 @@ permissions:
 
 env:
   JAVA_VERSION: '21'
-  ANDROID_API: '34'
+  ANDROID_API: '35'
 
 jobs:
   build-apk:
@@ -36,6 +41,9 @@ jobs:
 
       - name: Install JavaScript dependencies
         run: npm ci
+
+      - name: Run source and content smoke checks
+        run: npm test
 
       - name: Build web assets
         run: npm run build

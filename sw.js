@@ -1,42 +1,128 @@
-const CACHE_NAME = 'redro-islamic-v4';
+const CACHE_NAME = 'redro-islamic-v14';
+const REMOTE_SITE_BASE = 'https://redro-islamic-aleppo-center.vercel.app';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
+  './quran-typography.css',
+  './accessibility-responsive.css',
   './app.js',
+  './account.js',
   './adhkar-api-data.js',
   './manifest.json',
   './legacy-polyfills.js',
-  './offline-data.js'
+  './offline-data.js',
+  './quiz/questions.json',
+  './assets/logo-circle-192.png',
+  './assets/logo-circle-512.png',
+  './assets/logo-square-192.png',
+  './assets/logo-square-512.png',
+  './assets/logo-square-1024.png'
 ];
 
-self.addEventListener('install', (e) => {
-  e.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(ASSETS))
+      .then(() => self.skipWaiting())
   );
-  self.skipWaiting();
 });
 
-self.addEventListener('activate', (e) => {
-  e.waitUntil(
-      caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== 'redro-interface-assets-v1' && k !== 'redro-quran-audio-v1').map((k) => caches.delete(k)))
-    )
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) => Promise.all(
+      keys
+        .filter((key) =>
+          key.startsWith('redro-islamic-') &&
+          key !== CACHE_NAME &&
+          key !== 'redro-islamic-audio-v1' &&
+          key !== 'redro-interface-assets-v1' &&
+          key !== 'redro-quran-audio-v1'
+        )
+        .map((key) => caches.delete(key))
+    )).then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
-self.addEventListener('fetch', (e) => {
-  // Network first for APIs, cache first for assets
-  if (e.request.url.includes('api.aladhan.com') || 
-      e.request.url.includes('api.alquran.cloud') ||
-      e.request.url.includes('cdn.islamic.network')) {
-    e.respondWith(
-      fetch(e.request).catch(() => caches.match(e.request))
+async function fetchRemoteSiteAsset(request) {
+  const localUrl = new URL(request.url);
+  const remoteUrl = new URL(localUrl.pathname + localUrl.search, REMOTE_SITE_BASE);
+  const headers = new Headers(request.headers);
+  headers.delete('host');
+
+  const remoteRequest = new Request(remoteUrl.href, {
+    method: 'GET',
+    headers,
+    mode: 'cors',
+    credentials: 'omit',
+    redirect: 'follow',
+    cache: 'no-store'
+  });
+
+  const response = await fetch(remoteRequest);
+  if (response.ok) {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.put(request, response.clone());
+  }
+  return response;
+}
+
+self.addEventListener('fetch', (event) => {
+  const request = event.request;
+  if (request.method !== 'GET') return;
+
+  const url = new URL(request.url);
+  const isApiRequest =
+    url.hostname === 'api.aladhan.com' ||
+    url.hostname === 'api.alquran.cloud' ||
+    url.hostname === 'cdn.islamic.network';
+
+  if (isApiRequest) {
+    event.respondWith(
+      fetch(request).then((response) => {
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+        }
+        return response;
+      }).catch(() => caches.match(request))
     );
     return;
   }
-  e.respondWith(
-    caches.match(e.request).then((res) => res || fetch(e.request))
+
+  if (url.origin !== self.location.origin) return;
+
+  // Native Capacitor keeps the https://localhost origin so existing local
+  // storage and IndexedDB records remain available. Only its web assets are
+  // fetched from the trusted hosted site.
+  const isNativeLocalOrigin = self.location.origin === 'https://localhost';
+  if (isNativeLocalOrigin) {
+    event.respondWith(
+      fetchRemoteSiteAsset(request).catch(async () => {
+        const cached = await caches.match(request);
+        if (cached) return cached;
+        if (request.mode === 'navigate') {
+          return caches.match('./index.html');
+        }
+        return Response.error();
+      })
+    );
+    return;
+  }
+
+  // Browser/PWA users use their own hosted origin with a network-first cache.
+  event.respondWith(
+    fetch(request).then((response) => {
+      if (response.ok && response.type === 'basic') {
+        const copy = response.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+      }
+      return response;
+    }).catch(async () => {
+      const cached = await caches.match(request);
+      if (cached) return cached;
+      if (request.mode === 'navigate') return caches.match('./index.html');
+      return Response.error();
+    })
   );
 });

@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl" data-theme="dark">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#dc2626">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,6 +15,8 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <script>try{var t=localStorage.getItem("redro_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="quran-typography.css">
+  <link rel="stylesheet" href="accessibility-responsive.css">
 </head>
 <body>
   <!-- Loading Overlay -->
@@ -134,12 +136,28 @@
           <div class="ayah-controls">
             <select id="quranReciter" class="settings-select quran-reciter" aria-label="اختيار قارئ القرآن"></select>
             <button id="playAudio" class="ctrl-btn"><i class="fas fa-play"></i> استماع</button>
-            <button id="toggleTranslation" class="ctrl-btn"><i class="fas fa-language"></i> ترجمة</button>
+            <button id="toggleTranslation" class="ctrl-btn" aria-pressed="false"><i class="fas fa-language"></i> ترجمة إنجليزية</button>
             <button id="showTafsir" class="ctrl-btn"><i class="fas fa-book"></i> تفسير</button>
             <button id="stopAudio" class="ctrl-btn hidden"><i class="fas fa-stop"></i> إيقاف</button>
           </div>
           <div id="audioStatus" class="audio-status hidden">جاري التشغيل...</div>
-          <div class="ayahs-container" id="ayahsContainer"></div>
+          <div class="ayahs-container" id="ayahsContainer" aria-live="polite"></div>
+          <button type="button" id="finishSurahReading" class="finish-surah-reading hidden" disabled><i class="fas fa-lock"></i> تابع القراءة حتى نهاية السورة</button>
+          <div id="quranSurahNavigation" class="quran-surah-navigation hidden" dir="rtl">
+            <button type="button" id="quranPrevSurah" class="quran-surah-nav-btn"><i class="fas fa-chevron-right"></i><span>السورة السابقة</span></button>
+            <span id="quranSurahPosition" class="quran-surah-position">السورة 1 من 114</span>
+            <button type="button" id="quranNextSurah" class="quran-surah-nav-btn"><span>السورة التالية</span><i class="fas fa-chevron-left"></i></button>
+          </div>
+          <div class="quran-page-completion card" aria-labelledby="quranPageCompletionTitle">
+            <h3 id="quranPageCompletionTitle"><i class="fas fa-book-open"></i> إكمال صفحة من القرآن</h3>
+            <p>بعد قراءة صفحة كاملة من السورة التي اخترتها، سجّلها هنا. التسجيل ذاتي، والنقاط افتراضية للتحفيز فقط.</p>
+            <label for="quranPageNumber">رقم الصفحة في مصحف المدينة (1–604)</label>
+            <div class="quran-page-completion-controls">
+              <input id="quranPageNumber" type="number" inputmode="numeric" min="1" max="604" step="1" placeholder="مثلاً 12">
+              <button type="button" id="quranPageCompleteBtn"><i class="fas fa-check"></i> سجل الصفحة +5</button>
+            </div>
+            <p id="quranPageCompletionStatus" class="quran-page-completion-status" role="status" aria-live="polite"></p>
+          </div>
           <div id="tafsirBox" class="tafsir-box hidden"></div>
         </div>
       </section>
@@ -160,8 +178,8 @@
             
           </div>
           <div class="azkar-view-tabs"><button class="active" id="azkarFullTab">الأذكار الكاملة</button><button id="azkarShortTab">الأذكار المختصرة</button></div>
-          <p class="azkar-swipe-hint"><i class="fas fa-arrows-left-right"></i> اسحب لليسار أو اليمين للتنقل بين الأذكار</p>
-          <div class="azkar-items" id="azkarItems"></div>
+          <p class="azkar-swipe-hint"><i class="fas fa-arrows-left-right"></i> اسحب لليسار للذكر التالي، ولليمين للذكر السابق</p>
+          <div class="azkar-items" id="azkarItems" aria-live="polite" aria-atomic="true"></div>
         </div>
       </section>
 
@@ -289,6 +307,11 @@
           <button class="back-btn" data-back="home"><i class="fas fa-arrow-right"></i></button>
           <h2>عمل اليوم والليلة</h2>
         </div>
+        <div class="daily-prayer-tracker card">
+          <div class="daily-prayer-heading"><div><h3><i class="fas fa-mosque" aria-hidden="true"></i> متابعة الصلوات الخمس</h3><p>سجّل كل صلاة عند إتمامها، ويُحفظ سجل كل يوم بشكل مستقل.</p></div><strong id="dailyPrayerProgress">0 من 5 صلوات مكتملة اليوم</strong></div>
+          <div id="dailyPrayerList" class="daily-prayer-list"></div>
+          <div class="daily-prayer-history-wrap"><h4>سجل الأيام السابقة</h4><div id="dailyPrayerHistory" class="daily-prayer-history" aria-live="polite"></div></div>
+        </div>
         <div class="deeds-progress card">
           <div class="big-progress">
             <span id="deedsPercent">0%</span>
@@ -298,6 +321,50 @@
         <div class="deeds-list" id="deedsList">
           <!-- Filled by JS -->
         </div>
+      </section>
+
+      
+      <!-- MY ACTIVITIES SECTION -->
+      <section id="my-activities" class="section">
+        <div class="section-header">
+          <button class="back-btn" data-back="home"><i class="fas fa-arrow-right"></i></button>
+          <h2>أعمالي</h2>
+        </div>
+        <div class="my-activities-hero">
+          <div class="my-activities-label"><i class="fas fa-chart-line"></i> رصيد نقاط المنافسة</div>
+          <strong id="myActivitiesScore">0</strong>
+          <span>نقطة تنافسية</span>
+        </div>
+        <div class="my-activities-summary card">
+          <span>الأعمال المسجلة</span><strong id="myActivitiesCount">0</strong>
+        </div>
+        <div class="my-activities-report card">
+          <div class="my-activities-report-heading">
+            <div><h3>تقارير نشاطك</h3><p>تابع إنجازاتك وتواريخ تسجيلها.</p></div>
+            <label for="myActivitiesPeriod">الفترة</label>
+          </div>
+          <select id="myActivitiesPeriod" aria-label="الفترة الزمنية للتقرير">
+            <option value="today">اليوم</option>
+            <option value="7" selected>آخر 7 أيام</option>
+            <option value="30">آخر 30 يوماً</option>
+            <option value="all">كل السجل</option>
+          </select>
+          <div id="myActivitiesReportSummary" class="my-activities-report-summary" aria-live="polite"></div>
+        </div>
+        <h3 class="section-title">تفاصيل رصيدك في الفترة المحددة</h3>
+        <div id="myActivitiesBreakdown" class="my-activities-breakdown"></div>
+        <p class="my-activities-notice">نقاط المنافسة لا تُحتسب إلا بعد تسجيل الدخول وتُحفظ في الحساب عبر الخادم. لا تُحوّل أي أنشطة أو نقاط من الفترة السابقة لتسجيل الدخول.</p>
+        <h3 class="section-title">سجل نشاطك</h3>
+        <div id="myActivitiesList" class="my-activities-list"></div>
+      </section>
+
+
+      <section id="quiz" class="section">
+        <div class="section-header">
+          <button class="back-btn" data-back="home"><i class="fas fa-arrow-right"></i></button>
+          <h2>تحدي المعلومات</h2>
+        </div>
+        <div id="quizContent" class="quiz-content" aria-live="polite" aria-atomic="false"></div>
       </section>
 
       <!-- RAMADAN SECTION -->
@@ -376,9 +443,12 @@
           <button class="close-modal" id="closeMore"><i class="fas fa-times"></i></button>
         </div>
         <div class="more-grid">
+          <button class="more-item" id="accountBtn"><i class="fas fa-user-circle"></i> الحساب والمنافسات</button>
           <button class="more-item" data-section="qibla"><i class="fas fa-compass"></i> القبلة</button>
           <button class="more-item" data-section="zakat"><i class="fas fa-calculator"></i> حاسبة الزكاة</button>
           <button class="more-item" data-section="deeds"><i class="fas fa-list-check"></i> عمل اليوم</button>
+          <button class="more-item" data-section="my-activities"><i class="fas fa-chart-line"></i> أعمالي</button>
+          <button class="more-item" data-section="quiz"><i class="fas fa-brain"></i> تحدي المعلومات</button>
           <button class="more-item" data-section="ramadan"><i class="fas fa-moon"></i> رمضان</button>
           <button class="more-item" data-section="kunuz"><i class="fas fa-gem"></i> كنوز</button>
           <button class="more-item" id="settingsBtn"><i class="fas fa-sliders"></i> الإعدادات</button>
@@ -387,6 +457,64 @@
       </div>
     </div>
 
+
+<!-- Account and family competition -->
+<div id="accountModal" class="modal hidden">
+  <div class="modal-content settings-modal">
+    <div class="modal-header">
+      <h3><i class="fas fa-user-circle"></i> الحساب والمنافسات</h3>
+      <button class="close-modal" id="closeAccount"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="settings-body">
+      <div id="accountSessionPanel" class="card" aria-live="polite">
+        <h4 id="accountStatusTitle">استخدم التطبيق دون حساب</h4>
+        <p id="accountStatusText">تسجيل الدخول اختياري. تحتاج إلى حساب فقط لحفظ نقاط المنافسة العائلية ومزامنتها.</p>
+      </div>
+      <form id="accountSignInForm" class="settings-section">
+        <h4>تسجيل الدخول</h4>
+        <label class="field-label" for="accountSignInEmail">البريد الإلكتروني</label>
+        <input id="accountSignInEmail" type="email" autocomplete="email" required>
+        <label class="field-label" for="accountSignInPassword">كلمة المرور</label>
+        <input id="accountSignInPassword" type="password" autocomplete="current-password" required minlength="8">
+        <button class="primary-btn settings-action" type="submit">تسجيل الدخول</button>
+      </form>
+      <form id="accountSignUpForm" class="settings-section">
+        <h4>إنشاء حساب جديد</h4>
+        <label class="field-label" for="accountSignUpName">الاسم الظاهر</label>
+        <input id="accountSignUpName" type="text" autocomplete="name" required maxlength="80">
+        <label class="field-label" for="accountSignUpEmail">البريد الإلكتروني</label>
+        <input id="accountSignUpEmail" type="email" autocomplete="email" required>
+        <label class="field-label" for="accountSignUpPassword">كلمة المرور (8 أحرف على الأقل)</label>
+        <input id="accountSignUpPassword" type="password" autocomplete="new-password" required minlength="8">
+        <button class="primary-btn settings-action" type="submit">إنشاء الحساب</button>
+      </form>
+      <p id="accountMessage" class="setting-hint" role="status" aria-live="polite"></p>
+      <section id="familyCompetitionPanel" class="settings-section hidden">
+        <h4><i class="fas fa-people-group"></i> المنافسة العائلية</h4>
+        <label class="field-label" for="accountFamilySelect">العائلة النشطة</label>
+        <select id="accountFamilySelect" class="settings-select"><option value="">لا توجد عائلة بعد</option></select>
+        <form id="createFamilyForm" class="settings-section">
+          <label class="field-label" for="createFamilyName">إنشاء عائلة جديدة</label>
+          <input id="createFamilyName" type="text" maxlength="60" minlength="2" placeholder="مثلاً: عائلة شاشو" required>
+          <button class="primary-btn settings-action" type="submit">إنشاء العائلة</button>
+        </form>
+        <form id="joinFamilyForm" class="settings-section">
+          <label class="field-label" for="joinFamilyCode">الانضمام باستخدام رمز دعوة</label>
+          <input id="joinFamilyCode" type="text" maxlength="32" minlength="8" autocomplete="off" placeholder="أدخل رمز الدعوة" required>
+          <button class="secondary-btn settings-action" type="submit">الانضمام للعائلة</button>
+        </form>
+        <p id="familyInviteCode" class="setting-hint" aria-live="polite"></p>
+        <div class="card family-leaderboard-card">
+          <h4>ترتيب العائلة اليوم</h4>
+          <p class="setting-hint">النقاط المسجلة اليوم فقط، وتظهر بعد تسجيل النشاط بالحساب.</p>
+          <div id="familyLeaderboard" aria-live="polite"><p class="setting-hint">اختر عائلة لعرض الترتيب.</p></div>
+        </div>
+      </section>
+      <button id="accountSignOut" class="secondary-btn settings-action hidden" type="button">تسجيل الخروج</button>
+      <p class="setting-hint">مهم: النشاط السابق قبل تسجيل الدخول لا يتحول إلى نقاط. يبدأ رصيد المنافسة من صفر، ولا تُمنح نقاط إلا بعد تسجيل الدخول وعبر سجل الخادم.</p>
+    </div>
+  </div>
+</div>
 
 <!-- Settings Modal -->
 <div id="settingsModal" class="modal hidden">
@@ -413,7 +541,7 @@
         <div id="selectedAdhanReciter" class="selected-reciter" aria-live="polite"></div>
         <button class="secondary-btn settings-action" id="previewAdhan"><i class="fas fa-play"></i> معاينة الأذان</button>
         <audio id="adhanAudio" preload="none"></audio>
-        <p class="setting-hint">عند اختيار المؤذن يبدأ تشغيل المعاينة تلقائيًا. سيستخدم إشعار Android صوت الأذان المضمّن لضمان العمل دون إنترنت، وتُحفظ اختياراتك محليًا.</p>
+        <p class="setting-hint">عند اختيار المؤذن تبدأ المعاينة تلقائيًا وتستخدم مستوى صوت المنبّه. إشعار الأذان المجدول يستخدم قناة إشعارات Android ومستوى صوت الإشعارات؛ إذا كانت القناة صامتة فلن يتجاوز التطبيق إعدادك. فعّل صوت القناة من إعدادات الهاتف ← التطبيقات ← Redro Islamic ← الإشعارات. صوت الأذان مضمّن داخل التطبيق ويعمل دون تنزيل إضافي.</p>
       </div>
       <div class="settings-section offline-section">
         <h4><i class="fas fa-cloud-arrow-down"></i> البيانات دون إنترنت</h4>
@@ -525,9 +653,18 @@
   <script src="offline-data.js"></script>
   <script src="adhkar-api-data.js"></script>
   <script src="app.js"></script>
+  <script type="module" src="account.js"></script>
   <script>
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch(console.log);
+      navigator.serviceWorker.register('./sw.js').then(function () {
+        if (!navigator.serviceWorker.controller) {
+          navigator.serviceWorker.addEventListener('controllerchange', function () {
+            window.location.reload();
+          }, { once: true });
+        }
+      }).catch(function (error) {
+        console.error('Redro offline/web update worker registration failed:', error);
+      });
     }
   </script>
 </body>

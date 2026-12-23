@@ -1,0 +1,83 @@
+/* Accessibility and larger-screen layout layer. Keep mobile dimensions unchanged. */
+:focus-visible {
+  outline: 3px solid var(--accent, #fbbf24);
+  outline-offset: 3px;
+}
+button:focus:not(:focus-visible),
+a:focus:not(:focus-visible) {
+  outline: none;
+}
+button:disabled,
+[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: .62;
+}
+@media (min-width: 760px) {
+  body {
+    max-width: 760px;
+    min-height: 100vh;
+    border-inline: 1px solid rgba(148, 163, 184, .12);
+  }
+  .main-content {
+    padding-inline: 22px;
+  }
+  .section {
+    padding-inline: 20px;
+  }
+  .prayer-times-grid {
+    gap: 14px;
+  }
+  .actions-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .action-card {
+    min-height: 112px;
+    justify-content: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+/* The native toggle inputs are visually hidden; expose focus on their visible switch. */
+.toggle-input:focus-visible + .toggle-ui,
+.mini-toggle input:focus-visible + .toggle-ui {
+  outline: 3px solid var(--accent, #fbbf24);
+  outline-offset: 4px;
+}
+@media (forced-colors: active) {
+  :focus-visible,
+  .toggle-input:focus-visible + .toggle-ui,
+  .mini-toggle input:focus-visible + .toggle-ui {
+    outline-color: Highlight;
+  }
+}
+
+
+/* Final responsive layout overrides — loaded after the core and Quran stylesheets. */
+body { width:min(100%,1180px); max-width:1180px; box-shadow:none; }
+@media (min-width:760px) {
+  .main-content { padding-bottom:40px; }
+  #home.active { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(280px,.9fr); gap:18px; }
+  #home .prayer-hero,#home .prayer-times-grid { grid-column:1 / -1; }
+  #home .quick-actions { grid-column:1; grid-row:3 / span 2; }
+  #home .daily-progress { grid-column:2; grid-row:3; align-self:start; }
+  .bottom-nav { display:none; }
+  body.section-open .main-content { padding-bottom:30px; }
+}
+@media (max-width:600px) {
+  #home.active { display:grid; }
+  #home .prayer-times-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  #home .actions-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media (max-width:360px) {
+  #home .prayer-times-grid,#home .actions-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}

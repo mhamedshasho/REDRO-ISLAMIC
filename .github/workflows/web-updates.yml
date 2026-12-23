@@ -1,0 +1,75 @@
+name: Validate Redro Islamic website
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'styles.css'
+      - 'quran-typography.css'
+      - 'accessibility-responsive.css'
+      - 'app.js'
+      - 'offline-data.js'
+      - 'adhkar-api-data.js'
+      - 'manifest.json'
+      - 'sw.js'
+      - 'quiz/**'
+      - 'assets/**'
+      - 'vercel.json'
+      - 'package.json'
+      - 'package-lock.json'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'styles.css'
+      - 'quran-typography.css'
+      - 'accessibility-responsive.css'
+      - 'app.js'
+      - 'offline-data.js'
+      - 'adhkar-api-data.js'
+      - 'manifest.json'
+      - 'sw.js'
+      - 'quiz/**'
+      - 'assets/**'
+      - 'vercel.json'
+      - 'package.json'
+      - 'package-lock.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: redro-web-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-web:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run source and content checks
+        run: npm test
+
+      - name: Build hosted website
+        run: npm run build
+
+      - name: Verify deployable website output
+        run: |
+          test -s www/index.html
+          test -s www/app.js
+          test -s www/sw.js
+          test -s www/styles.css
+          test -s www/quiz/questions.json
