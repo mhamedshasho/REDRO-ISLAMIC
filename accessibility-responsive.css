@@ -60,3 +60,24 @@ button:disabled,
     outline-color: Highlight;
   }
 }
+
+
+/* Final responsive layout overrides — loaded after the core and Quran stylesheets. */
+body { width:min(100%,1180px); max-width:1180px; box-shadow:none; }
+@media (min-width:760px) {
+  .main-content { padding-bottom:40px; }
+  #home.active { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(280px,.9fr); gap:18px; }
+  #home .prayer-hero,#home .prayer-times-grid { grid-column:1 / -1; }
+  #home .quick-actions { grid-column:1; grid-row:3 / span 2; }
+  #home .daily-progress { grid-column:2; grid-row:3; align-self:start; }
+  .bottom-nav { display:none; }
+  body.section-open .main-content { padding-bottom:30px; }
+}
+@media (max-width:600px) {
+  #home.active { display:grid; }
+  #home .prayer-times-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  #home .actions-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media (max-width:360px) {
+  #home .prayer-times-grid,#home .actions-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
