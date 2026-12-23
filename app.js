@@ -741,7 +741,7 @@ async function startIslamicQuiz(category) {
   if (host) host.dataset.answered = '';
   renderQuizQuestion();
 }
-function renderQuizQuestion() {
+async function renderQuizQuestion() {
   const host = document.getElementById('quizContent');
   if (!host) return;
   if (activeQuizIndex >= activeQuizQuestions.length) {
