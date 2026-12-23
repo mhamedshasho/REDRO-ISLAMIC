@@ -11,6 +11,7 @@ const accountState = {
   user: null,
   session: null,
   activityLog: [],
+  progress: { totalXp: 0, currentStreak: 0, bestStreak: 0, weekly: {} },
   families: [],
   activeFamilyId: null,
   recordActivity: null
@@ -62,6 +63,7 @@ function makeIdempotencyKey() {
 }
 
 function titleForActivity(key) {
+  if (key.startsWith('prayer-')) return 'تسجيل صلاة يومية';
   if (key.startsWith('deed-')) return 'إكمال عمل يومي';
   if (key.startsWith('azkar-category-')) return 'إكمال باب من الأذكار';
   if (key.startsWith('azkar-')) return 'إكمال ذكر';
@@ -96,6 +98,7 @@ function renderSession() {
     accountState.families = [];
     accountState.activeFamilyId = null;
     accountState.activityLog = [];
+    accountState.progress = { totalXp: 0, currentStreak: 0, bestStreak: 0, weekly: {} };
   }
   window.dispatchEvent(new CustomEvent('redro:auth-change', { detail: { user: accountState.user } }));
   if (typeof window.renderMyActivities === 'function') window.renderMyActivities();
@@ -107,13 +110,26 @@ async function loadActivity() {
     if (typeof window.renderMyActivities === 'function') window.renderMyActivities();
     return;
   }
-  const { data, error } = await neon
+  let activityResult = await neon
     .from('activity_events')
-    .select('id,activity_key,activity_date,points,created_at')
+    .select('id,activity_key,activity_date,points,xp_points,created_at')
     .eq('family_id', accountState.activeFamilyId)
     .eq('user_id', accountState.user.id)
     .order('created_at', { ascending: false })
     .limit(1500);
+  let legacyXpMode = false;
+  if (activityResult.error) {
+    // Keep the existing app usable until the forward-only XP migration is applied.
+    activityResult = await neon
+      .from('activity_events')
+      .select('id,activity_key,activity_date,points,created_at')
+      .eq('family_id', accountState.activeFamilyId)
+      .eq('user_id', accountState.user.id)
+      .order('created_at', { ascending: false })
+      .limit(1500);
+    legacyXpMode = true;
+  }
+  const { data, error } = activityResult;
   if (error) {
     setMessage(error.message || 'تعذر تحميل سجل النقاط.', true);
     return;
@@ -136,6 +152,7 @@ async function loadActivity() {
         title: titleForActivity(key),
         detail: key.startsWith('quran-ayah-repeat-') ? 'تكرارات القراءة المسجلة' : 'نشاط مسجل في حسابك',
         points: Number(row.points) || 0,
+        xpPoints: legacyXpMode ? (Number(row.points) || 0) : (Number(row.xp_points) || 0),
         repeatCount: 1,
         createdAt: row.created_at,
         date
@@ -145,8 +162,76 @@ async function loadActivity() {
   accountState.activityLog = Array.from(grouped.values()).sort(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
   );
+  await loadProgress();
   if (typeof window.renderMyActivities === 'function') window.renderMyActivities();
   await loadLeaderboard();
+}
+
+function localDateOffset(days) {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return year + '-' + month + '-' + day;
+}
+
+function localWeekStart() {
+  const date = new Date();
+  date.setHours(0, 0, 0, 0);
+  date.setDate(date.getDate() - ((date.getDay() + 6) % 7));
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return year + '-' + month + '-' + day;
+}
+
+async function loadProgress() {
+  if (!accountState.isAuthenticated || !accountState.user || !accountState.activeFamilyId) {
+    accountState.progress = { totalXp: 0, currentStreak: 0, bestStreak: 0, weekly: {} };
+    return;
+  }
+  let result = await neon.from('daily_score_summaries')
+    .select('score_date,points_total,xp_total,current_streak,streak_bonus')
+    .eq('family_id', accountState.activeFamilyId)
+    .eq('user_id', accountState.user.id)
+    .order('score_date', { ascending: false })
+    .limit(2000);
+  let legacyXpMode = false;
+  if (result.error) {
+    result = await neon.from('daily_score_summaries')
+      .select('score_date,points_total')
+      .eq('family_id', accountState.activeFamilyId)
+      .eq('user_id', accountState.user.id)
+      .order('score_date', { ascending: false })
+      .limit(2000);
+    legacyXpMode = true;
+  }
+  if (result.error) {
+    console.warn('Redro XP progress could not be loaded:', result.error);
+    return;
+  }
+  const rows = result.data || [];
+  const totalXp = rows.reduce((sum, row) => sum + (legacyXpMode ? (Number(row.points_total) || 0) : (Number(row.xp_total) || 0)), 0);
+  const latest = rows[0];
+  const yesterday = localDateOffset(-1);
+  const currentStreak = !legacyXpMode && latest && (latest.score_date === localDateKey() || latest.score_date === yesterday)
+    ? Number(latest.current_streak) || 0
+    : 0;
+  const bestStreak = legacyXpMode ? 0 : rows.reduce((best, row) => Math.max(best, Number(row.current_streak) || 0), 0);
+  const weekStart = localWeekStart();
+  const weeklyXp = rows.reduce((sum, row) => {
+    if (row.score_date < weekStart) return sum;
+    return sum + (legacyXpMode ? (Number(row.points_total) || 0) : (Number(row.xp_total) || 0));
+  }, 0);
+  const weekLog = accountState.activityLog.filter(item => item.date >= weekStart);
+  const weekly = {
+    xp: weeklyXp,
+    prayers: weekLog.filter(item => item.key.startsWith('prayer-')).reduce((sum, item) => sum + item.repeatCount, 0),
+    azkar: weekLog.filter(item => item.key.startsWith('azkar-') && !item.key.startsWith('azkar-category-')).length,
+    quizzes: weekLog.filter(item => item.key.startsWith('quiz-')).length
+  };
+  accountState.progress = { totalXp, currentStreak, bestStreak, weekly };
 }
 
 function escapeAccountText(value) {
@@ -177,18 +262,26 @@ async function loadLeaderboard() {
     return;
   }
 
+  const period = byId('familyLeaderboardPeriod')?.value || 'today';
+  let scoresQuery = neon.from('daily_score_summaries')
+    .select('user_id,points_total,score_date')
+    .eq('family_id', accountState.activeFamilyId);
+  if (period === 'today') scoresQuery = scoresQuery.eq('score_date', localDateKey());
+  if (period === 'week') scoresQuery = scoresQuery.gte('score_date', localWeekStart());
+  if (period === 'month') scoresQuery = scoresQuery.gte('score_date', localDateKey().slice(0, 8) + '01');
   const [profilesResult, scoresResult] = await Promise.all([
     neon.from('app_users').select('id,display_name').in('id', userIds),
-    neon.from('daily_score_summaries').select('user_id,points_total')
-      .eq('family_id', accountState.activeFamilyId)
-      .eq('score_date', localDateKey())
+    scoresQuery
   ]);
   if (profilesResult.error || scoresResult.error) {
     host.textContent = 'تعذر تحميل ترتيب المنافسة.';
     return;
   }
 
-  const scoreByUser = new Map((scoresResult.data || []).map((row) => [row.user_id, Number(row.points_total) || 0]));
+  const scoreByUser = new Map();
+  (scoresResult.data || []).forEach(row => {
+    scoreByUser.set(row.user_id, (scoreByUser.get(row.user_id) || 0) + (Number(row.points_total) || 0));
+  });
   const rows = (profilesResult.data || []).map((profile) => ({
     id: profile.id,
     name: profile.display_name || 'مستخدم Redro',
@@ -501,3 +594,6 @@ byId('accountSignOut')?.addEventListener('click', async () => {
 
 window.addEventListener('online', refreshSession);
 refreshSession();
+
+
+byId('familyLeaderboardPeriod')?.addEventListener('change', () => loadLeaderboard());
