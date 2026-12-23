@@ -299,7 +299,12 @@ accountState.recordActivity = async ({ key, title, detail, points }) => {
       setMessage(error.message || 'تعذر تسجيل النقاط على الخادم.', true);
       return false;
     }
-    await loadActivity();
+    try {
+      await loadActivity();
+    } catch (refreshError) {
+      console.warn('Redro activity was saved, but its history could not be refreshed:', refreshError);
+      setMessage('تم تسجيل النقاط، لكن تعذر تحديث سجل النشاط حالياً.', true);
+    }
     return true;
   } catch (error) {
     console.error('Redro activity submission failed:', error);
