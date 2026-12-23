@@ -18,11 +18,11 @@ ALTER TABLE public.app_users
   FOREIGN KEY (auth_user_id) REFERENCES neon_auth."user"(id) ON DELETE CASCADE;
 
 CREATE UNIQUE INDEX IF NOT EXISTS activity_events_daily_once_key
-  ON public.activity_events(user_id, activity_date, activity_key)
+  ON public.activity_events(family_id, user_id, activity_date, activity_key)
   WHERE activity_key NOT LIKE 'quran-ayah-repeat-%';
 
 CREATE UNIQUE INDEX IF NOT EXISTS activity_events_surah_once_key
-  ON public.activity_events(user_id, activity_key)
+  ON public.activity_events(family_id, user_id, activity_key)
   WHERE activity_key LIKE 'quran-complete-surah-%';
 
 ALTER TABLE public.app_users ENABLE ROW LEVEL SECURITY;
