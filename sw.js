@@ -1,5 +1,5 @@
-const CACHE_NAME = 'redro-islamic-v14';
-const REMOTE_SITE_BASE = 'https://redro-islamic-aleppo-center.vercel.app';
+const CACHE_NAME = 'redro-islamic-v15';
+const REMOTE_SITE_BASE = 'https://mhamedshasho.github.io/REDRO-ISLAMIC/';
 const ASSETS = [
   './',
   './index.html',
@@ -46,7 +46,8 @@ self.addEventListener('activate', (event) => {
 
 async function fetchRemoteSiteAsset(request) {
   const localUrl = new URL(request.url);
-  const remoteUrl = new URL(localUrl.pathname + localUrl.search, REMOTE_SITE_BASE);
+  const remotePath = localUrl.pathname.replace(/^\\/+/, '');
+  const remoteUrl = new URL(remotePath + localUrl.search, REMOTE_SITE_BASE);
   const headers = new Headers(request.headers);
   headers.delete('host');
 
