@@ -291,8 +291,10 @@ function $$(sel) { return document.querySelectorAll(sel); }
 // ==================== My Activities (local-first history) ====================
 const MY_ACTIVITY_KEY = 'redro_my_activity_log_v1';
 function getMyActivityLog() {
-  // Competition history is account-only. Never surface legacy device activity as points.
+  // Competition history is account-only and comes exclusively from the server ledger.
+  // Never import pre-login local activity into a newly authenticated account.
   if (!window.RedroAccount?.isAuthenticated || !Array.isArray(window.RedroAccount.activityLog)) return [];
+  return window.RedroAccount.activityLog;
   try {
     let value = JSON.parse(localStorage.getItem(MY_ACTIVITY_KEY) || '[]');
     if (!Array.isArray(value)) return [];
