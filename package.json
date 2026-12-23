@@ -8,7 +8,7 @@
     "android:add": "cap add android",
     "android:sync": "cap sync android",
     "android:open": "cap open android",
-    "test": "node --check app.js && node --input-type=module --check < account.js && node scripts/smoke-check.mjs"
+    "test": "node --check app.js && node --input-type=module --check < account.js && node --check native-neon-bridge.js && node scripts/smoke-check.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.0.0",
