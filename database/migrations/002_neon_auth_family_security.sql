@@ -205,7 +205,7 @@ BEGIN
     v_points := 1;
   ELSIF p_activity_key LIKE 'quran-complete-surah-%' THEN
     v_points := 5;
-  ELSIF p_activity_key LIKE 'quiz-%' AND p_points BETWEEN 0 AND 10 AND p_points % 2 = 0 THEN
+  ELSIF p_activity_key IN ('quiz-quran','quiz-seerah','quiz-azkar') AND p_points BETWEEN 0 AND 10 AND p_points % 2 = 0 THEN
     v_points := p_points;
   ELSE
     RAISE EXCEPTION 'activity_type_or_points_invalid' USING ERRCODE = '22023';
