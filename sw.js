@@ -46,7 +46,7 @@ self.addEventListener('activate', (event) => {
 
 async function fetchRemoteSiteAsset(request) {
   const localUrl = new URL(request.url);
-  const remotePath = localUrl.pathname.replace(/^\\/+/, '');
+  const remotePath = localUrl.pathname.startsWith('/') ? localUrl.pathname.slice(1) : localUrl.pathname;
   const remoteUrl = new URL(remotePath + localUrl.search, REMOTE_SITE_BASE);
   const headers = new Headers(request.headers);
   headers.delete('host');
