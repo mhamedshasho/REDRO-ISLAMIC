@@ -1,0 +1,44 @@
+name: Validate Redro Islamic
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: redro-islamic-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run source and regression tests
+        run: npm test
+
+      - name: Build hosted website
+        run: npm run build
+
+      - name: Verify deployable website output
+        run: |
+          test -s www/index.html
+          test -s www/account.js
+          test -s www/app.js
+          test -s www/quiz/questions.json
+          test -s www/sw.js
