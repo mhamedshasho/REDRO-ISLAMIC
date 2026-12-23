@@ -8,6 +8,7 @@ Android is a lightweight Capacitor WebView with a small local bootstrap shell an
 - The local origin is intentional: it preserves existing `localStorage` and `IndexedDB` data, including settings, prayer records, activity progress, and cached Quran surahs. Web updates replace cached web resources, not user records.
 - The service worker uses network-first delivery and retains the last successful website assets as an offline fallback. A first installation or first launch still needs internet access to obtain the hosted website.
 - The native Capacitor bridge remains available to the trusted hosted app for Android-only functions such as local prayer notifications, location permissions, and the Android system share sheet. The share action points to the app's detail page in Redro Store.
+- Android authentication uses `@capgo/capacitor-neon` so Better Auth sessions are stored in app-private native storage rather than relying on WebView cookies. The Data API client retrieves the current native session JWT for each request; browser/PWA users continue using the web Neon Auth client. This requires an APK update because it adds a native Capacitor plugin.
 - Prayer notifications are rescheduled when the app returns after a long background period, so changed dates and location data can be reflected in the next schedule. Protect the GitHub repository and GitHub Pages deployment permissions; never load untrusted scripts or third-party app code into this WebView.
 
 A one-time baseline APK update is required to install this bootstrap proxy for existing installations. After that, ordinary website changes deploy through GitHub Pages without another APK. APK updates remain necessary only for Android-native changes such as Java/Kotlin, permissions, native plugins, notification/audio integration, or application identity. Do not configure `server.url`: changing the WebView origin would hide existing local user data and expose the native bridge on a different origin.
@@ -56,7 +57,7 @@ The current web font declarations depend on Google Fonts being reachable. The fa
 
 ## Local build
 ```bash
-npm ci
+npm install
 npm test
 npm run build
 npx cap sync android

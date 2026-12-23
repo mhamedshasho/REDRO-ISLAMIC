@@ -27,6 +27,13 @@ assert.ok(fs.readFileSync('android/app/src/main/java/com/redro/islamic/RedroShar
 assert.ok(fs.readFileSync('android/app/src/main/java/com/redro/islamic/MainActivity.java', 'utf8').includes('registerPlugin(RedroSharePlugin.class)'), 'Native share plugin must be registered with Capacitor');
 assert.ok(capacitorConfig.includes("webDir: 'www'"), 'Android must keep a local bootstrap shell');
 assert.ok(capacitorConfig.includes("androidScheme: 'https'"), 'Capacitor Android must keep the stable HTTPS local origin');
+assert.ok(packageJson.dependencies['@capgo/capacitor-neon'], 'Android must include the native Neon authentication plugin');
+assert.ok(packageJson.scripts.build.includes('npx esbuild account.js --bundle --format=esm --outfile=www/account.js'), 'The account module must bundle its native Capacitor plugin bridge');
+assert.ok(accountModule.includes('CapacitorNeon.initialize') && accountModule.includes('CapacitorNeon.getSession'), 'Native startup must initialize Neon and restore the device-stored session');
+assert.ok(accountModule.includes('CapacitorNeon.signInWithPassword') && accountModule.includes('CapacitorNeon.signUp') && accountModule.includes('CapacitorNeon.signOut'), 'Native account actions must use the Capacitor Neon auth plugin');
+assert.ok(accountModule.includes('getToken: async () =>') && accountModule.includes('session?.accessToken'), 'Native Data API requests must attach the refreshed Neon JWT');
+assert.ok(accountModule.includes('const auth = isNativePlatform ? nativeAuth : neon.auth'), 'Browser/PWA authentication must remain on the existing web Neon client');
+
 assert.ok(!app.includes('checkForRedroWebUpdate') && !app.includes('updater.download('), 'The app must not use a separate OTA bundle updater');
 assert.ok(!html.includes('capgo-updater.js'), 'The hosted app must not load a duplicate OTA updater bridge');
 assert.ok(html.includes("navigator.serviceWorker.addEventListener('controllerchange'"), 'The bootstrap shell must reload once the remote-site proxy controls the WebView');
@@ -142,7 +149,7 @@ assert.ok(serviceWorker.includes("'./account.js'"), 'Service worker must precach
 assert.ok(serviceWorker.includes("'./quran-typography.css'"), 'Service worker must precache Quran typography');
 assert.ok(serviceWorker.includes("'./accessibility-responsive.css'"), 'Service worker must precache accessibility and responsive styles');
 assert.ok(serviceWorker.includes("'./quiz/questions.json'"), 'Service worker must precache quiz questions');
-assert.ok(serviceWorker.includes("const CACHE_NAME = 'redro-islamic-v17'"), 'The remote-site proxy cache version must advance');
+assert.ok(serviceWorker.includes("const CACHE_NAME = 'redro-islamic-v18'"), 'The remote-site proxy cache version must advance');
 assert.ok(serviceWorker.includes('// Browser/PWA users use their own hosted origin with a network-first cache.'), 'Browser/PWA assets must use their own hosted origin');
 assert.ok(serviceWorker.includes("if (url.origin !== self.location.origin) return;"), 'The app must not cache arbitrary third-party responses');
 assert.ok(serviceWorker.includes("if (request.mode === 'navigate')"), 'Offline navigation must fall back to the cached app shell');

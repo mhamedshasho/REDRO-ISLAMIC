@@ -1,9 +1,76 @@
-import { createClient } from 'https://esm.sh/@neon/neon-js@latest';
+import { Capacitor } from '@capacitor/core';
+import { CapacitorNeon } from '@capgo/capacitor-neon';
+import { createClient } from 'https://esm.sh/@neondatabase/neon-js@latest';
 
 const AUTH_URL = 'https://ep-lucky-voice-bl2dh2ss.neonauth.c-17.us-east-1.aws.neon.tech/redro_islamic/auth';
 const DATA_API_URL = 'https://ep-lucky-voice-bl2dh2ss.apirest.c-17.us-east-1.aws.neon.tech/redro_islamic/rest/v1';
-const neon = createClient({ auth: { url: AUTH_URL }, dataApi: { url: DATA_API_URL } });
-const auth = neon.auth;
+const isNativePlatform = Capacitor.isNativePlatform();
+let nativeAuthReady = null;
+
+function ensureNativeAuth() {
+  if (!isNativePlatform) return Promise.resolve();
+  if (!nativeAuthReady) {
+    nativeAuthReady = CapacitorNeon.initialize({
+      authUrl: AUTH_URL,
+      dataApiUrl: DATA_API_URL
+    }).catch((error) => {
+      nativeAuthReady = null;
+      throw error;
+    });
+  }
+  return nativeAuthReady;
+}
+
+async function getNativeSession() {
+  await ensureNativeAuth();
+  const result = await CapacitorNeon.getSession();
+  if (result?.error) throw result.error;
+  const session = result?.session || null;
+  return { data: { session, user: session?.user || null } };
+}
+
+const neon = createClient(isNativePlatform
+  ? {
+      dataApi: {
+        url: DATA_API_URL,
+        getToken: async () => {
+          await ensureNativeAuth();
+          const result = await CapacitorNeon.getSession();
+          if (result?.error) throw result.error;
+          return result?.session?.accessToken || null;
+        }
+      }
+    }
+  : { auth: { url: AUTH_URL }, dataApi: { url: DATA_API_URL } }
+);
+
+const nativeAuth = {
+  getSession: getNativeSession,
+  signIn: {
+    email: async ({ email, password }) => {
+      await ensureNativeAuth();
+      const result = await CapacitorNeon.signInWithPassword({ email, password });
+      if (result?.error) throw result.error;
+      const session = result?.session || null;
+      return { data: { session, user: session?.user || result?.user || null } };
+    }
+  },
+  signUp: {
+    email: async ({ name, email, password }) => {
+      await ensureNativeAuth();
+      const result = await CapacitorNeon.signUp({ name, email, password });
+      if (result?.error) throw result.error;
+      const session = result?.session || null;
+      return { data: { session, user: session?.user || result?.user || null } };
+    }
+  },
+  signOut: async () => {
+    await ensureNativeAuth();
+    return CapacitorNeon.signOut();
+  }
+};
+
+const auth = isNativePlatform ? nativeAuth : neon.auth;
 
 const byId = (id) => document.getElementById(id);
 const accountState = {
