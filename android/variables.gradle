@@ -1,5 +1,6 @@
 ext {
     minSdkVersion = 24
+    // OkHttp 5.4.0 from the native Neon plugin requires API 36 at compile time.
     compileSdkVersion = 36
     targetSdkVersion = 34
     androidxActivityVersion = '1.9.3'
