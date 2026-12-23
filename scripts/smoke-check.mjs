@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 const app = fs.readFileSync('app.js', 'utf8');
 const accountModule = fs.readFileSync('account.js', 'utf8');
 const familyMigration = fs.readFileSync('database/migrations/002_neon_auth_family_security.sql', 'utf8');
+const scoreMigration = fs.readFileSync('database/migrations/003_serialize_daily_score_awards.sql', 'utf8');
 const html = fs.readFileSync('index.html', 'utf8');
 const packageJson = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 const serviceWorker = fs.readFileSync('sw.js', 'utf8');
@@ -73,6 +74,8 @@ assert.ok(app.includes('window.RedroAccount.recordActivity'), 'Quran repeat poin
 assert.ok(accountModule.includes("existing.points += Number(row.points) || 0"), 'Repeated Quran readings must be aggregated from server events');
 assert.ok(familyMigration.includes('activity_events_daily_once_key') && familyMigration.includes('ON CONFLICT DO NOTHING'), 'Server ledger must prevent duplicate daily awards');
 assert.ok(familyMigration.includes('pg_advisory_xact_lock') && familyMigration.indexOf('pg_advisory_xact_lock') < familyMigration.indexOf('IF EXISTS (\n    SELECT 1 FROM public.activity_events ae\n    WHERE ae.user_id = v_user_id AND ae.idempotency_key = p_idempotency_key'), 'Daily score cap must serialize concurrent awards before checking idempotency and totals');
+assert.ok(scoreMigration.includes('CREATE OR REPLACE FUNCTION public.record_activity') && scoreMigration.includes('pg_advisory_xact_lock'), 'Forward migration 003 must deploy serialized score awards to existing Neon databases');
+assert.ok(scoreMigration.indexOf('pg_advisory_xact_lock') < scoreMigration.indexOf('IF EXISTS (\n    SELECT 1 FROM public.activity_events ae\n    WHERE ae.user_id = v_user_id AND ae.idempotency_key = p_idempotency_key'), 'Forward migration must lock before checking idempotency and daily totals');
 assert.ok(app.includes("title: 'تكرار قراءة الآيات'"), 'Repeat-reading points must appear in activity breakdown');
 assert.ok(app.includes('function validateOfflineBackup('), 'Backup validator is required');
 assert.ok(app.includes('REDRO_BACKUP_KEYS'), 'Backup import must use an allowlist');
