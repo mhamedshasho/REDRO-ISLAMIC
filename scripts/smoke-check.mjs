@@ -152,3 +152,5 @@ assert.ok(html.includes('id="familyLeaderboard"'), 'Family competition leaderboa
 assert.ok(familyMigration.includes('auth.user_id()') && familyMigration.includes('public.is_family_member'), 'Family data must be protected by authenticated RLS policies');
 assert.ok(familyMigration.includes('GRANT SELECT (id, name, owner_user_id, created_at, archived_at)'), 'Invite hashes must not be readable through the Data API');
 assert.ok(familyMigration.includes("p_activity_key IN ('quiz-quran','quiz-seerah','quiz-azkar')"), 'Quiz points must be restricted to supported categories');
+
+assert.ok(familyMigration.includes('FROM PUBLIC, anonymous'), 'Family RPCs must not be executable by anonymous or PUBLIC roles');
