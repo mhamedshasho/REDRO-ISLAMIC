@@ -15,6 +15,23 @@ A one-time baseline APK update is required to install this bootstrap proxy for e
 
 GitHub Actions runs `npm test` and `npm run build`, verifies the generated `www/` output, and publishes it to GitHub Pages from `main`. Pull requests run validation and build checks without changing the live site. The production website is served from `https://mhamedshasho.github.io/REDRO-ISLAMIC/`. The Android service worker fetches hosted assets from this fixed HTTPS origin while preserving the app's local `https://localhost` origin and its existing user data. No separate hosting provider or deployment secret is required.
 
+## Competition points and XP progression
+
+Competition Points and XP are separate balances. Family leaderboards use Competition Points only; personal levels use lifetime XP only. The level threshold from level L is `100 + 50L + 15L²` XP. XP earned by activity is stored per event and daily XP totals are stored in `daily_score_summaries`.
+
+Current server scoring rules:
+- Prayer check-in: 4 Competition Points and 8 XP, once per prayer per local day.
+- Daily deed: 2 Competition Points and 4 XP, once per listed deed per day.
+- Completed adhkar item: 1 Competition Point and 2 XP; adhkar activity is capped at 30 awards per day.
+- Completed adhkar category: 5 Competition Points and 10 XP.
+- Completed Surah: 5 Competition Points and 15 XP, once per Surah per account/family.
+- Quran ayah repeats: first 3 repeats per ayah/day can earn 1 point each; repeats 4–10 earn XP only; the daily repeat-event ceiling is 100.
+- Quiz: Competition Points are bounded to 0–10; XP is category-weighted (Quran 1.20×, Seerah 1.10×, Adhkar 1.00×, mixed 1.25×), with a small perfect-score bonus.
+- Daily streak bonus: `min(10, 2 × current streak)` XP, once per active day.
+- Daily ceilings: 150 Competition Points and 300 XP.
+
+The weekly dashboard tracks 100 XP, 15 prayer check-ins, 10 adhkar completions, and 3 quizzes. Achievement badges are derived from server-backed XP, streak, Surah, and quiz history; they do not grant religious claims or additional points. Quiz answer checking still runs in the current client quiz flow, so the server bounds and weights submitted results but this is not yet a fully cheat-proof quiz protocol.
+
 ## Neon database migrations
 
 The dedicated Neon project uses the ordered SQL migrations in `database/migrations/`. Apply `001_family_competition.sql` once, then `002_neon_auth_family_security.sql` once. Migration `003_serialize_daily_score_awards.sql` adds the per-user/day concurrency lock for databases where migration 002 was already applied before that lock existed. Migration `004_mixed_quiz_scoring.sql` retains the lock and adds the mixed `quiz-all` category. Apply 004 after 002 (and after 003 if 003 was already applied). Migration `005_xp_progression_scoring.sql` adds separate personal XP, level progression data, daily streak bonuses, bounded repeat rewards, prayer scoring, and server-side activity caps. Apply 005 after 004. It preserves all existing activity rows and initializes legacy XP from existing competition totals; it does not delete user or family data. The application falls back to the previous schema until 005 is applied, and prayer XP/points remain disabled until the new columns are detected. After applying 005, verify that `activity_events.xp_points`, `daily_score_summaries.xp_total`, `current_streak`, and `streak_bonus` exist, and that `public.record_activity(uuid,text,integer,uuid,date)` contains `pg_advisory_xact_lock`. Do not rerun migration 002 as a shortcut: it includes a one-time foreign-key constraint addition and is not intended as a repeatable migration. Never paste database owner credentials into the browser app or repository.
