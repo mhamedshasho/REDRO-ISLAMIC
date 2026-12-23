@@ -135,3 +135,8 @@ console.log('Quiz bank:', questions.length, 'questions; category distribution:',
 // Account-only scoring regression: local activity must never be treated as competition points.
 assert.match(app, /Competition history is account-only/);
 assert.match(app, /No local\/offline point accumulation/);
+
+assert.ok(app.includes('Never import pre-login local activity'), 'Legacy local activity must never be imported into account points');
+assert.ok(app.includes('window.RedroAccount.activityLog'), 'Competition history must use the authenticated server ledger cache');
+assert.ok(html.includes('type="module" src="account.js"'), 'Neon account client must load in the web app');
+assert.ok(packageJson.scripts.build.includes('account.js'), 'Account client must be included in the web build');
