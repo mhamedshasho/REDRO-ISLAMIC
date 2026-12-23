@@ -268,6 +268,14 @@ BEGIN
 END;
 $$;
 
+REVOKE EXECUTE ON FUNCTION
+  public.ensure_app_user(),
+  public.is_family_member(uuid),
+  public.create_family(text),
+  public.join_family(text),
+  public.record_activity(uuid, text, integer, uuid, date)
+  FROM PUBLIC, anonymous;
+
 GRANT EXECUTE ON FUNCTION public.ensure_app_user() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.is_family_member(uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.create_family(text) TO authenticated;
