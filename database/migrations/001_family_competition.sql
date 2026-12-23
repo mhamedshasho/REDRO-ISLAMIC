@@ -1,5 +1,5 @@
--- Redro Islamic family competition schema (reserved; not connected to the local-only app)
--- Run only against the dedicated Redro Islamic Neon project.
+-- Redro Islamic family competition base schema for the dedicated Neon project.
+-- Apply before 002_neon_auth_family_security.sql; never run against an unrelated database.
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 CREATE TABLE IF NOT EXISTS app_users (
