@@ -36,7 +36,7 @@ jobs:
           cache: npm
 
       - name: Install JavaScript dependencies
-        run: npm ci
+        run: npm install
 
       - name: Report dependency security advisories
         run: |
