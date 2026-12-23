@@ -1,4 +1,4 @@
-name: Validate Redro Islamic website
+name: Build and deploy Redro Islamic to GitHub Pages
 
 on:
   push:
@@ -9,15 +9,17 @@ on:
       - 'quran-typography.css'
       - 'accessibility-responsive.css'
       - 'app.js'
+      - 'account.js'
       - 'offline-data.js'
       - 'adhkar-api-data.js'
       - 'manifest.json'
       - 'sw.js'
+      - 'legacy-polyfills.js'
       - 'quiz/**'
       - 'assets/**'
-      - 'vercel.json'
       - 'package.json'
       - 'package-lock.json'
+      - '.github/workflows/web-updates.yml'
   pull_request:
     branches: [main]
     paths:
@@ -26,22 +28,24 @@ on:
       - 'quran-typography.css'
       - 'accessibility-responsive.css'
       - 'app.js'
+      - 'account.js'
       - 'offline-data.js'
       - 'adhkar-api-data.js'
       - 'manifest.json'
       - 'sw.js'
+      - 'legacy-polyfills.js'
       - 'quiz/**'
       - 'assets/**'
-      - 'vercel.json'
       - 'package.json'
       - 'package-lock.json'
+      - '.github/workflows/web-updates.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: redro-web-validation-${{ github.ref }}
+  group: redro-pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -73,3 +77,27 @@ jobs:
           test -s www/sw.js
           test -s www/styles.css
           test -s www/quiz/questions.json
+
+      - name: Upload website artifact
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: www
+
+  deploy:
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    needs: validate-web
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Deploy website
+        id: deployment
+        uses: actions/deploy-pages@v4
