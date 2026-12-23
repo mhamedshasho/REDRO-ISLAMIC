@@ -172,8 +172,9 @@ assert.ok(accountModule.includes('row.rank = row.points === previousPoints ? pre
 assert.ok(accountModule.includes('function throwIfAuthError(result)') && accountModule.includes('if (result?.error)'), 'Neon Auth result errors must not be reported as successful sign-in or sign-out');
 assert.ok(accountModule.includes('إذا طُلب تأكيد البريد'), 'Sign-up must explain the email-verification path when no session is issued');
 assert.ok(accountModule.includes('if (!accountState.isAuthenticated) throw new Error'), 'Sign-in must verify that an authenticated session was actually established');
-assert.ok(accountModule.includes('const result = throwIfAuthError(await auth.getSession())'), 'Session refresh must surface returned Neon Auth errors');
-assert.ok(accountModule.includes('sessionCheckFailed') && accountModule.includes('تعذر التحقق من جلسة الحساب حالياً'), 'Session lookup outages must be visible instead of silently appearing as a signed-out state');
+assert.ok(accountModule.includes('result = throwIfAuthError(await auth.getSession())'), 'Session refresh must surface returned Neon Auth errors');
+assert.ok(accountModule.includes('for (let attempt = 0; attempt < 3; attempt += 1)'), 'Session restoration must retry transient launch-time network failures');
+assert.ok(accountModule.includes('لم يتم تسجيل خروجك؛ ستتم إعادة المحاولة تلقائياً'), 'A network outage must not be mistaken for a signed-out account');
 assert.ok(accountModule.includes('Redro activity submission failed:') && accountModule.includes('تعذر تأكيد تسجيل النشاط'), 'Network failures during score submission must be caught without claiming points were saved');
 assert.ok(accountModule.includes('Redro activity was saved, but its history could not be refreshed:') && accountModule.includes('تم تسجيل النقاط على الخادم، لكن تعذر تحديث السجل حالياً'), 'A history refresh failure must not misreport a successfully recorded score as lost');
 assert.ok(accountModule.includes('accountState.pendingActivities') && accountModule.includes("activityKey.startsWith('quran-ayah-repeat-') ? null : activityKey"), 'Concurrent duplicate submissions must be coalesced without suppressing intentional Quran repeat taps');
