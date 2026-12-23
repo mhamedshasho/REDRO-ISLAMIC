@@ -22,6 +22,23 @@ function setMessage(message, isError = false) {
   if (!node) return;
   node.textContent = message;
   node.dataset.state = isError ? 'error' : 'success';
+  node.setAttribute('role', isError ? 'alert' : 'status');
+}
+
+function friendlyAccountError(error, fallback = 'تعذر إكمال العملية. حاول مجدداً.') {
+  const code = String(error?.code || error?.cause?.code || '').toLowerCase();
+  const message = String(error?.message || error || '').trim();
+  const normalized = message.toLowerCase();
+  if (error instanceof TypeError || /failed to fetch|networkerror|load failed|network request failed|fetch failed/.test(normalized)) {
+    return 'تعذر الاتصال بخادم الحساب. تحقق من الإنترنت ثم أعد المحاولة. لم يتم تأكيد إنشاء الحساب أو تسجيل الدخول.';
+  }
+  if (code.includes('invalid_credentials') || normalized.includes('invalid email or password')) return 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+  if (code.includes('user_already_exists') || normalized.includes('already exists') || normalized.includes('already registered')) return 'هذا البريد مسجّل مسبقاً. جرّب تسجيل الدخول بدلاً من إنشاء حساب جديد.';
+  if (code.includes('email_not_valid') || normalized.includes('invalid email')) return 'صيغة البريد الإلكتروني غير صحيحة.';
+  if (code.includes('password_too_short') || normalized.includes('password is too short')) return 'كلمة المرور قصيرة جداً؛ استخدم 8 أحرف على الأقل.';
+  if (code.includes('too_many_requests') || normalized.includes('too many requests')) return 'محاولات كثيرة خلال وقت قصير. انتظر قليلاً ثم حاول مجدداً.';
+  if (normalized.includes('cors')) return 'المتصفح منع الاتصال بخادم الحساب. افتح التطبيق من رابط Redro الرسمي وتحقق من الاتصال.';
+  return message && !/^(error|unknown error)$/i.test(message) ? message : fallback;
 }
 
 function localDateKey() {
@@ -240,25 +257,37 @@ async function loadFamilies(preferredFamilyId = null) {
   await loadActivity();
 }
 
+let sessionRefreshPromise = null;
+
 async function refreshSession() {
-  let sessionCheckFailed = false;
+  if (sessionRefreshPromise) return sessionRefreshPromise;
+  sessionRefreshPromise = (async () => {
+    let sessionCheckFailed = false;
+    try {
+      const result = throwIfAuthError(await auth.getSession());
+      accountState.session = result?.session || null;
+      accountState.user = result?.user || null;
+      accountState.isAuthenticated = Boolean(accountState.session && accountState.user);
+    } catch (error) {
+      sessionCheckFailed = true;
+      console.error('Redro account session check failed:', error);
+    }
+    renderSession();
+    if (accountState.isAuthenticated) {
+      try {
+        await loadFamilies();
+      } catch (error) {
+        console.error('Redro family data refresh failed:', error);
+        setMessage(friendlyAccountError(error, 'تعذر تحميل بيانات العائلة. أعد المحاولة.'), true);
+      }
+    } else if (sessionCheckFailed) {
+      setMessage('تعذر التحقق من جلسة الحساب حالياً. تحقق من الاتصال وحاول مجدداً.', true);
+    }
+  })();
   try {
-    const result = throwIfAuthError(await auth.getSession());
-    accountState.session = result?.session || null;
-    accountState.user = result?.user || null;
-    accountState.isAuthenticated = Boolean(accountState.session && accountState.user);
-  } catch (error) {
-    sessionCheckFailed = true;
-    accountState.session = null;
-    accountState.user = null;
-    accountState.isAuthenticated = false;
-    console.error('Redro account session check failed:', error);
-  }
-  renderSession();
-  if (accountState.isAuthenticated) {
-    await loadFamilies();
-  } else if (sessionCheckFailed) {
-    setMessage('تعذر التحقق من جلسة الحساب حالياً. تحقق من الاتصال وحاول مجدداً.', true);
+    await sessionRefreshPromise;
+  } finally {
+    sessionRefreshPromise = null;
   }
 }
 
@@ -333,7 +362,7 @@ byId('accountSignInForm')?.addEventListener('submit', async (event) => {
     if (!accountState.isAuthenticated) throw new Error('لم تكتمل جلسة الدخول. تحقق من بيانات الحساب وحاول مجدداً.');
     setMessage('تم تسجيل الدخول بنجاح.');
   } catch (error) {
-    setMessage(error?.message || 'تعذر تسجيل الدخول. تحقق من البريد وكلمة المرور.', true);
+    setMessage(friendlyAccountError(error, 'تعذر تسجيل الدخول. تحقق من البريد وكلمة المرور.'), true);
   } finally {
     setBusy(form, false);
   }
@@ -358,7 +387,7 @@ byId('accountSignUpForm')?.addEventListener('submit', async (event) => {
       ? 'تم إنشاء الحساب وتسجيل الدخول.'
       : 'تم إنشاء الحساب. إذا طُلب تأكيد البريد، افتح رسالة التحقق ثم سجّل الدخول.');
   } catch (error) {
-    setMessage(error?.message || 'تعذر إنشاء الحساب. تحقق من البيانات وحاول مجدداً.', true);
+    setMessage(friendlyAccountError(error, 'تعذر إنشاء الحساب. تحقق من البيانات وحاول مجدداً.'), true);
   } finally {
     setBusy(form, false);
   }
@@ -387,7 +416,7 @@ byId('createFamilyForm')?.addEventListener('submit', async (event) => {
     await loadFamilies(created.family_id);
     setMessage('تم إنشاء العائلة بنجاح.');
   } catch (error) {
-    setMessage(error?.message || 'تعذر إنشاء العائلة.', true);
+    setMessage(friendlyAccountError(error, 'تعذر إنشاء العائلة.'), true);
   } finally {
     setBusy(form, false);
   }
@@ -408,7 +437,7 @@ byId('joinFamilyForm')?.addEventListener('submit', async (event) => {
     await loadFamilies(familyId);
     setMessage('تم الانضمام إلى العائلة بنجاح.');
   } catch (error) {
-    setMessage(error?.message || 'تعذر الانضمام. تحقق من رمز الدعوة.', true);
+    setMessage(friendlyAccountError(error, 'تعذر الانضمام. تحقق من رمز الدعوة.'), true);
   } finally {
     setBusy(form, false);
   }
@@ -423,7 +452,7 @@ byId('accountSignOut')?.addEventListener('click', async () => {
     await refreshSession();
     setMessage('تم تسجيل الخروج. لن تُسجّل نقاط جديدة دون تسجيل الدخول.');
   } catch (error) {
-    setMessage(error?.message || 'تعذر تسجيل الخروج.', true);
+    setMessage(friendlyAccountError(error, 'تعذر تسجيل الخروج.'), true);
   }
 });
 
