@@ -367,29 +367,57 @@ async function loadFamilies(preferredFamilyId = null) {
 
 let sessionRefreshPromise = null;
 
+const waitForAccountRetry = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 async function refreshSession() {
   if (sessionRefreshPromise) return sessionRefreshPromise;
   sessionRefreshPromise = (async () => {
-    let sessionCheckFailed = false;
-    try {
-      const result = throwIfAuthError(await auth.getSession());
-      accountState.session = result?.session || null;
-      accountState.user = result?.user || null;
-      accountState.isAuthenticated = Boolean(accountState.session && accountState.user);
-    } catch (error) {
-      sessionCheckFailed = true;
-      console.error('Redro account session check failed:', error);
+    let result = null;
+    let lastError = null;
+
+    // A cold app launch can race the WebView/network becoming ready.
+    // Retry transient fetch failures without clearing the user's signed-in state.
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        result = throwIfAuthError(await auth.getSession());
+        lastError = null;
+        break;
+      } catch (error) {
+        lastError = error;
+        console.error('Redro account session check failed:', error);
+        if (attempt < 2) await waitForAccountRetry(700 * (attempt + 1));
+      }
     }
+
+    if (lastError) {
+      // A network failure is not proof that the user signed out.
+      // Keep any already-restored session visible and retry when connectivity returns.
+      setMessage('تعذر الاتصال بخدمة الحساب الآن. لم يتم تسجيل خروجك؛ ستتم إعادة المحاولة تلقائياً.', true);
+      if (navigator.onLine) {
+        setTimeout(() => {
+          if (!sessionRefreshPromise) refreshSession();
+        }, 5000);
+      }
+      return;
+    }
+
+    accountState.session = result?.session || null;
+    accountState.user = result?.user || null;
+    accountState.isAuthenticated = Boolean(accountState.session && accountState.user);
     renderSession();
+
     if (accountState.isAuthenticated) {
       try {
         await loadFamilies();
       } catch (error) {
         console.error('Redro family data refresh failed:', error);
-        setMessage(friendlyAccountError(error, 'تعذر تحميل بيانات العائلة. أعد المحاولة.'), true);
+        setMessage(friendlyAccountError(error, 'تعذر تحميل بيانات العائلة. ستتم إعادة المحاولة.'), true);
+        if (navigator.onLine) {
+          setTimeout(() => {
+            if (accountState.isAuthenticated && !sessionRefreshPromise) refreshSession();
+          }, 5000);
+        }
       }
-    } else if (sessionCheckFailed) {
-      setMessage('تعذر التحقق من جلسة الحساب حالياً. تحقق من الاتصال وحاول مجدداً.', true);
     }
   })();
   try {
