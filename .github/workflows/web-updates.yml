@@ -19,6 +19,9 @@ on:
       - 'assets/**'
       - 'package.json'
       - 'package-lock.json'
+      - 'scripts/**'
+      - 'README.md'
+      - 'DEVELOPMENT.md'
       - '.github/workflows/web-updates.yml'
   pull_request:
     branches: [main]
@@ -77,6 +80,9 @@ jobs:
           test -s www/sw.js
           test -s www/styles.css
           test -s www/quiz/questions.json
+
+      - name: Disable Jekyll processing
+        run: touch www/.nojekyll
 
       - name: Upload website artifact
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
