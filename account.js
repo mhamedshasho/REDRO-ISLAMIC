@@ -82,6 +82,8 @@ function titleForActivity(key) {
   if (key.startsWith('deed-')) return 'إكمال عمل يومي';
   if (key.startsWith('azkar-category-')) return 'إكمال باب من الأذكار';
   if (key.startsWith('azkar-')) return 'إكمال ذكر';
+  if (key.startsWith('sebha-')) return 'تسبيح بالسبحة الإلكترونية';
+  if (key.startsWith('quran-page-')) return 'إكمال صفحة من القرآن';
   if (key.startsWith('quran-ayah-repeat-')) return 'تكرار قراءة آية';
   if (key.startsWith('quran-complete-surah-')) return 'إكمال سورة';
   if (key.startsWith('quiz-')) return 'تحدي المعلومات الإسلامية';
@@ -230,6 +232,7 @@ async function loadProgress() {
     return;
   }
   const rows = result.data || [];
+  const totalPoints = rows.reduce((sum, row) => sum + (Number(row.points_total) || 0), 0);
   const totalXp = rows.reduce((sum, row) => sum + (legacyXpMode ? (Number(row.points_total) || 0) : (Number(row.xp_total) || 0)), 0);
   const latest = rows[0];
   const yesterday = localDateOffset(-1);
@@ -249,7 +252,7 @@ async function loadProgress() {
     azkar: weekLog.filter(item => item.key.startsWith('azkar-') && !item.key.startsWith('azkar-category-')).length,
     quizzes: weekLog.filter(item => item.key.startsWith('quiz-')).length
   };
-  accountState.progress = { totalXp, currentStreak, bestStreak, weekly, schemaReady: !legacyXpMode };
+  accountState.progress = { totalPoints, totalXp, currentStreak, bestStreak, weekly, schemaReady: !legacyXpMode };
 }
 
 function escapeAccountText(value) {
@@ -377,6 +380,13 @@ async function loadFamilies(preferredFamilyId = null) {
   }
   await loadActivity();
 }
+
+// Explicit server refresh used when the user reopens the activity report.
+accountState.refreshActivity = async () => {
+  if (!accountState.isAuthenticated) return refreshSession();
+  if (!accountState.activeFamilyId) return loadFamilies();
+  return loadActivity();
+};
 
 let sessionRefreshPromise = null;
 
