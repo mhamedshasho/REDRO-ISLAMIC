@@ -2795,3 +2795,174 @@ button:active { transform:translateY(1px); }
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { animation:none!important;transition:none!important;scroll-behavior:auto!important; }
 }
+
+
+/* Account experience refresh */
+#accountModal .modal-content {
+  color: var(--text);
+  background: var(--bg);
+  width: min(100%, 560px);
+  max-width: 560px;
+  max-height: min(90dvh, 900px);
+  border: 1px solid rgba(148, 163, 184, .18);
+  border-radius: 24px;
+  padding: clamp(16px, 3vw, 24px);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .28);
+}
+#accountModal .modal-header {
+  position: sticky;
+  top: -1px;
+  z-index: 2;
+  padding: 4px 0 14px;
+  background: var(--bg);
+  border-bottom: 1px solid rgba(148, 163, 184, .16);
+}
+#accountModal .modal-header h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.08rem;
+}
+#accountModal .modal-header h3 i { color: var(--primary); }
+#accountModal .settings-body { gap: 14px; }
+#accountModal #accountSessionPanel {
+  margin: 0;
+  background: linear-gradient(135deg, rgba(220, 38, 38, .13), rgba(220, 38, 38, .035));
+  border: 1px solid rgba(220, 38, 38, .22);
+  box-shadow: none;
+}
+#accountModal #accountSessionPanel h4 {
+  color: var(--text);
+  font-size: 1rem;
+  margin-bottom: 6px;
+}
+#accountModal #accountSessionPanel p {
+  color: var(--text-muted);
+  font-size: .86rem;
+  line-height: 1.8;
+}
+#accountModal .settings-section {
+  background: var(--card);
+  border: 1px solid rgba(148, 163, 184, .18);
+  border-radius: 18px;
+  padding: 16px;
+}
+#accountModal .settings-section h4 {
+  font-size: .98rem;
+  margin-bottom: 14px;
+}
+#accountModal .field-label {
+  margin: 10px 0 6px;
+  font-weight: 700;
+}
+#accountModal input:not([type="checkbox"]),
+#accountModal select {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  margin: 0 0 8px;
+  padding: 11px 13px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid rgba(148, 163, 184, .3);
+  border-radius: 12px;
+  outline: none;
+  font: inherit;
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+#accountModal input:focus,
+#accountModal select:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, .13);
+}
+#accountModal input::placeholder { color: var(--text-muted); opacity: .8; }
+#accountModal button:disabled {
+  opacity: .65;
+  cursor: wait;
+  transform: none;
+}
+#accountModal .primary-btn,
+#accountModal .secondary-btn {
+  min-height: 46px;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 800;
+}
+#accountModal #accountMessage {
+  display: block;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  line-height: 1.8;
+  font-size: .86rem;
+}
+#accountModal #accountMessage:not(:empty) {
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: rgba(22, 163, 74, .09);
+  border: 1px solid rgba(22, 163, 74, .2);
+}
+#accountModal #accountMessage[data-state="error"]:not(:empty) {
+  color: var(--danger);
+  background: rgba(239, 68, 68, .09);
+  border-color: rgba(239, 68, 68, .24);
+}
+#accountModal #accountMessage[data-state="success"]:not(:empty) {
+  color: var(--success);
+}
+#accountModal #familyCompetitionPanel {
+  display: grid;
+  gap: 12px;
+}
+#accountModal #familyCompetitionPanel > h4 { margin: 0; }
+#accountModal #familyCompetitionPanel form.settings-section {
+  background: var(--bg);
+  padding: 13px;
+}
+#accountModal .family-leaderboard-card {
+  margin: 0;
+  color: var(--text);
+  background: var(--bg);
+  box-shadow: none;
+  border: 1px solid rgba(148, 163, 184, .16);
+}
+#accountModal .family-leaderboard-row {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 0;
+  border-bottom: 1px solid rgba(148, 163, 184, .13);
+}
+#accountModal .family-leaderboard-row:last-child { border-bottom: 0; }
+#accountModal .family-leaderboard-rank {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  color: var(--primary);
+  background: rgba(220, 38, 38, .1);
+  font-weight: 800;
+}
+#accountModal .family-leaderboard-row strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#accountModal .family-leaderboard-row b {
+  color: var(--primary);
+  font-size: .82rem;
+  white-space: nowrap;
+}
+@media (max-width: 520px) {
+  #accountModal .modal-content {
+    width: 100%;
+    max-width: none;
+    max-height: 92dvh;
+    border-radius: 22px 22px 0 0;
+    padding: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #accountModal input, #accountModal select { transition: none; }
+}
