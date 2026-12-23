@@ -4,7 +4,7 @@
   "private": true,
   "description": "Redro Islamic Android app",
   "scripts": {
-    "build": "rm -rf www && mkdir -p www && cp index.html styles.css quran-typography.css accessibility-responsive.css manifest.json sw.js legacy-polyfills.js offline-data.js adhkar-api-data.js account.js www/ && mkdir -p www/quiz && cp -R assets www/assets && cp quiz/questions.json www/quiz/ && npx babel app.js --out-file www/app.js",
+    "build": "rm -rf www && mkdir -p www && cp index.html styles.css quran-typography.css accessibility-responsive.css manifest.json sw.js legacy-polyfills.js offline-data.js adhkar-api-data.js account.js www/ && mkdir -p www/quiz && cp -R assets www/assets && cp quiz/questions.json www/quiz/ && npx babel app.js --out-file www/app.js && npx esbuild native-neon-bridge.js --bundle --format=esm --platform=browser --target=es2022 --outfile=www/native-neon-bridge.js",
     "android:add": "cap add android",
     "android:sync": "cap sync android",
     "android:open": "cap open android",
@@ -14,13 +14,16 @@
     "@capacitor/android": "^8.0.0",
     "@capacitor/core": "^8.0.0",
     "@capacitor/geolocation": "^8.2.5",
-    "@capacitor/local-notifications": "^8.0.0"
+    "@capacitor/local-notifications": "^8.0.0",
+    "@capgo/capacitor-neon": "^8.0.0",
+    "@neondatabase/neon-js": "^0.7.0-beta"
   },
   "devDependencies": {
     "@babel/cli": "^8.1.0",
     "@babel/core": "^8.1.3",
     "@babel/preset-env": "^8.0.7",
     "@capacitor/cli": "^8.0.0",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "esbuild": "^0.25.0"
   }
 }
