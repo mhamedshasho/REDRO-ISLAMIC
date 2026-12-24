@@ -832,14 +832,14 @@ async function renderQuizQuestion() {
 }
 
 function showSection(id) {
-  $('.section').forEach(section => section.classList.remove('active'));
+  $$('.section').forEach(section => section.classList.remove('active'));
   const section = $(`#${id}`);
   if (section) {
     section.classList.add('active');
     state.currentSection = id;
     document.body.classList.toggle('section-open', id !== 'home');
   }
-  $('.nav-item').forEach(item => {
+  $$('.nav-item').forEach(item => {
     item.classList.toggle('active', item.dataset.section === id || (id === 'more' && item.dataset.section === 'more'));
   });
   if (id === 'quran') renderMushafPage(state.quranPage || 1);
