@@ -368,9 +368,6 @@ function renderMyActivities() {
   if (breakdown) {
     const groups = [
       { id: 'prayer-', title: 'الصلوات', icon: 'fa-mosque' },
-      { id: 'quran-ayah-repeat-', title: 'تكرار قراءة الآيات', icon: 'fa-repeat' },
-      { id: 'quran-complete-surah-', title: 'إكمال السور', icon: 'fa-book-quran' },
-      { id: 'quran-page-', title: 'صفحات القرآن', icon: 'fa-book-open' },
       { id: 'sebha-', title: 'التسبيح', icon: 'fa-circle-dot' },
       { id: 'quiz-', title: 'المسابقات', icon: 'fa-brain' },
       { id: 'azkar-', title: 'الأذكار', icon: 'fa-hands-praying' },
@@ -404,14 +401,12 @@ function renderMyActivities() {
     }).join('');
   }
 
-  const uniqueSurahs = new Set(log.filter(item => String(item.key || '').startsWith('quran-complete-surah-')).map(item => item.key)).size;
   const quizCount = log.filter(item => String(item.key || '').startsWith('quiz-')).length;
   const achievements = [
     { title: 'أول 100 XP', hint: 'ابدأ رحلتك', unlocked: xpTotal >= 100 },
     { title: '500 XP', hint: 'تقدم ثابت', unlocked: xpTotal >= 500 },
     { title: '1500 XP', hint: 'إنجاز متقدم', unlocked: xpTotal >= 1500 },
     { title: '7 أيام متواصلة', hint: 'استمرارية أسبوع', unlocked: (Number(progress.bestStreak) || 0) >= 7 },
-    { title: '5 سور مكتملة', hint: 'إنجاز قرآني', unlocked: uniqueSurahs >= 5 },
     { title: '5 مسابقات', hint: 'معرفة وتعلّم', unlocked: quizCount >= 5 }
   ];
   const achievementHost = document.getElementById('myAchievements');
@@ -902,45 +897,7 @@ function initMushafReader() {
   const next = document.getElementById('mushafNextPage');
   const input = document.getElementById('mushafPageNumber');
   const go = document.getElementById('mushafGoToPage');
-  const complete = document.getElementById('mushafPageCompleteBtn');
   const status = document.getElementById('mushafPageStatus');
-  previous?.addEventListener('click', () => renderMushafPage(state.quranPage - 1));
-  next?.addEventListener('click', () => renderMushafPage(state.quranPage + 1));
-  const goToPage = () => {
-    const page = Number(input?.value);
-    if (!Number.isInteger(page) || page < 1 || page > 604) {
-      if (status) status.textContent = 'أدخل رقم صفحة صحيحاً من 1 إلى 604.';
-      return;
-    }
-    renderMushafPage(page);
-  };
-  go?.addEventListener('click', goToPage);
-  input?.addEventListener('keydown', event => {
-    if (event.key === 'Enter') goToPage();
-  });
-  complete?.addEventListener('click', async () => {
-    const page = state.quranPage || 1;
-    const key = `quran-page-${page}`;
-    const alreadyRecorded = getMyActivityLog().some(item => item.eventKey === `${localDateKey()}:${key}`);
-    if (alreadyRecorded) {
-      if (status) status.textContent = 'تم تسجيل إكمال هذه الصفحة اليوم مسبقاً.';
-      return;
-    }
-    complete.disabled = true;
-    if (status) status.textContent = 'جارٍ تسجيل إكمال الصفحة…';
-    try {
-      const saved = await recordMyActivity(key, 'إكمال صفحة من القرآن', `إكمال الصفحة رقم ${page} من مصحف المدينة`, 5);
-      if (status) status.textContent = saved
-        ? 'تم تسجيل إكمال الصفحة وإضافة النقاط إلى حسابك.'
-        : 'لم يتم تأكيد التسجيل. سجّل الدخول وتأكد من اتصالك بالعائلة والإنترنت.';
-      if (saved && typeof renderMyActivities === 'function') renderMyActivities();
-    } catch (error) {
-      console.error('Mushaf page completion failed:', error);
-      if (status) status.textContent = 'تعذر تسجيل الصفحة حالياً. حاول مرة أخرى.';
-    } finally {
-      complete.disabled = false;
-    }
-  });
   renderMushafPage(state.quranPage || 1);
 }
 
