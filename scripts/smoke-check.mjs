@@ -199,7 +199,7 @@ assert.ok(app.includes('myActivitiesReportSummary') && app.includes("document.ge
 assert.ok(app.includes('function getXpLevelProgress(totalXp = 0)'), 'XP levels must use a cumulative progression formula');
 assert.ok(app.includes('myWeeklyChallenges') && app.includes('myAchievements'), 'Weekly goals and achievements must render in the activity view');
 assert.ok(app.includes("recordMyActivity('prayer-' + prayerKey") && !app.includes("progress?.schemaReady) recordMyActivity('prayer-'"), 'Prayer scoring must not be silently skipped while the progress panel is refreshing');
-assert.ok(app.includes("sebha-${state.sebha.index}-${milestone}") && app.includes('quranPageCompleteBtn'), 'Sebha milestones and Quran page completion must submit score events');
+assert.ok(app.includes("sebha-${state.sebha.index}-${milestone}") && app.includes('mushafPageCompleteBtn'), 'Sebha milestones and Quran page completion must submit score events');
 assert.ok(accountModule.includes('accountState.refreshActivity') && accountModule.includes('totalPoints'), 'Activity history must be refreshed from the server and retain all-time totals after restart');
 assert.ok(activityScoringMigration.includes("'^sebha-") && activityScoringMigration.includes("'^quran-page-"), 'Forward migration must validate and score Sebha and Quran page activities');
 assert.ok(accountModule.includes("select('id,activity_key,activity_date,points,xp_points,created_at')"), 'Activity history must load server-calculated XP values');
@@ -230,3 +230,5 @@ assert.ok(html.includes('mushafPageImage') && html.includes('mushafPreviousPage'
 assert.ok(app.includes('https://api.islamic.app/v1/mushaf/page/') && app.includes('redro_mushaf_page_v1'), 'Mushaf reader must load the actual page SVG API and persist the last page');
 assert.ok(!html.includes('ayah-repeat-award') && !html.includes('finishSurahReading') && !html.includes('quranPageCompleteBtn'), 'Quran UI must not expose per-ayah read tracking or the old manual page selector');
 assert.ok(css.includes('.mushaf-page-frame') && css.includes('.mushaf-page-image'), 'Real Mushaf page viewer must have responsive page styling');
+
+assert.ok(!app.includes('quran-ayah-repeat-') && !app.includes('observeQuranReading') && !app.includes('QURAN_COMPLETIONS_KEY'), 'Legacy per-ayah and per-surah read tracking must be removed');
