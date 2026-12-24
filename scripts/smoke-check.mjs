@@ -233,3 +233,7 @@ assert.ok(!html.includes('ayah-repeat-award') && !html.includes('finishSurahRead
 assert.ok(css.includes('.mushaf-page-frame') && css.includes('.mushaf-page-image'), 'Real Mushaf page viewer must have responsive page styling');
 
 assert.ok(!app.includes('quran-ayah-repeat-') && !app.includes('observeQuranReading') && !app.includes('QURAN_COMPLETIONS_KEY'), 'Legacy per-ayah and per-surah read tracking must be removed');
+
+assert.ok(!html.includes('يحتاج هذا الجهاز إلى تحديث WebView'), 'Startup fallback must not falsely diagnose arbitrary errors as an outdated WebView');
+assert.ok(html.includes('event.target.tagName === \'SCRIPT\''), 'Startup fallback must distinguish failed script loads from ordinary runtime or image errors');
+assert.ok(html.includes('تأخر تشغيل التطبيق. تحقق من اتصال الإنترنت'), 'Startup timeout must provide an actionable loading message');
