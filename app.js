@@ -1038,6 +1038,125 @@ async function refreshInterfaceAssetsStatus() {
   const count = await RedroOffline.getInterfaceAssetCount().catch(() => 0);
   if (count) setOfflineProgress(100, `الخطوط والأيقونات محفوظة دون إنترنت (${count} ملفًا).`);
 }
+
+// Allowlisted local backup. Account sessions and server-side family points are
+// intentionally excluded; only device-owned preferences and progress are exported.
+const REDRO_BACKUP_KEYS = new Set([
+  'redro_deeds', 'redro_sebha', 'redro_azkar', 'redro_favorites',
+  'redro_fasting', 'redro_prayer_log', 'redro_settings', 'redro_location',
+  'redro_notifications', 'redro_permission_setup_done', 'redro_quran_reciter',
+  'redro_reciter', 'redro_sound', 'redro_theme', 'redro_vibration',
+  'redro_activity_scoring_v2', 'redro_prayer_times_cache_v1',
+  'redro_mushaf_page_v1', MY_ACTIVITY_KEY
+]);
+
+function validateOfflineBackup(backup) {
+  if (!backup || typeof backup !== 'object' || backup.version !== 1) throw new Error('unsupported-backup-version');
+  if (!backup.localStorage || typeof backup.localStorage !== 'object' || Array.isArray(backup.localStorage)) throw new Error('invalid-backup-storage');
+  const keys = Object.keys(backup.localStorage);
+  if (keys.length > REDRO_BACKUP_KEYS.size) throw new Error('too-many-backup-keys');
+  let totalBytes = 0;
+  keys.forEach(key => {
+    const value = backup.localStorage[key];
+    if (!REDRO_BACKUP_KEYS.has(key) || typeof value !== 'string') throw new Error('invalid-backup-entry');
+    totalBytes += key.length + value.length;
+    if (totalBytes > 4 * 1024 * 1024) throw new Error('backup-too-large');
+  });
+  const surahs = backup.surahs === undefined ? [] : backup.surahs;
+  if (!Array.isArray(surahs) || surahs.length > 114) throw new Error('invalid-backup-surahs');
+  const seen = new Set();
+  surahs.forEach(surah => {
+    if (!surah || !Number.isInteger(surah.number) || surah.number < 1 || surah.number > 114 ||
+        seen.has(surah.number) || typeof surah.name !== 'string' || surah.name.length > 100 ||
+        !Array.isArray(surah.ayahs) || surah.ayahs.length < 1 || surah.ayahs.length > 300) {
+      throw new Error('invalid-backup-surah');
+    }
+    seen.add(surah.number);
+    surah.ayahs.forEach((ayah, index) => {
+      if (!ayah || ayah.numberInSurah !== index + 1 ||
+          typeof ayah.text !== 'string' || !ayah.text.trim() || ayah.text.length > 5000 ||
+          (ayah.translation !== undefined && (typeof ayah.translation !== 'string' || ayah.translation.length > 5000)) ||
+          (ayah.number !== undefined && (!Number.isInteger(ayah.number) || ayah.number < 1))) {
+        throw new Error('invalid-backup-ayah');
+      }
+    });
+  });
+  return { storage: backup.localStorage, surahs };
+}
+
+async function exportOfflineBackup() {
+  try {
+    const surahs = window.RedroOffline ? await RedroOffline.getAllSurahs() : [];
+    const storage = {};
+    REDRO_BACKUP_KEYS.forEach(key => {
+      const value = localStorage.getItem(key);
+      if (value !== null) storage[key] = value;
+    });
+    const blob = new Blob([JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), localStorage: storage, surahs })], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `redro-islamic-backup-${Date.now()}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setOfflineProgress(100, 'تم تصدير النسخة الاحتياطية. لا تتضمن جلسة الحساب أو نقاط العائلة.');
+  } catch (error) {
+    console.error('Backup export error:', error);
+    setOfflineProgress(0, 'تعذر تصدير النسخة الاحتياطية. حاول مرة أخرى.');
+  }
+}
+
+async function importOfflineBackup(file) {
+  const button = document.getElementById('importBackupBtn');
+  if (button) button.disabled = true;
+  try {
+    if (!file || file.size > 25 * 1024 * 1024) throw new Error('backup-file-too-large');
+    const source = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(reader.error || new Error('backup-read-failed'));
+      reader.readAsText(file);
+    });
+    const backup = validateOfflineBackup(JSON.parse(source));
+    const previous = {};
+    REDRO_BACKUP_KEYS.forEach(key => {
+      const value = localStorage.getItem(key);
+      if (value !== null) previous[key] = value;
+    });
+    try {
+      REDRO_BACKUP_KEYS.forEach(key => localStorage.removeItem(key));
+      Object.entries(backup.storage).forEach(([key, value]) => localStorage.setItem(key, value));
+      if (window.RedroOffline) {
+        if (typeof RedroOffline.replaceSurahs === 'function') await RedroOffline.replaceSurahs(backup.surahs);
+        else if (backup.surahs.length) {
+          for (const surah of backup.surahs) await RedroOffline.putSurah(surah);
+        }
+      } else if (backup.surahs.length) {
+        throw new Error('offline-storage-unavailable');
+      }
+    } catch (restoreError) {
+      REDRO_BACKUP_KEYS.forEach(key => localStorage.removeItem(key));
+      Object.entries(previous).forEach(([key, value]) => localStorage.setItem(key, value));
+      throw restoreError;
+    }
+    loadState();
+    normalizePersistedState();
+    renderPrayerTracker();
+    renderDeeds();
+    updateSebhaUI();
+    refreshOfflineStatus();
+    renderMyActivities();
+    setOfflineProgress(100, 'تم استيراد النسخة الاحتياطية بنجاح. أعد فتح التطبيق لتحديث جميع الأقسام.');
+  } catch (error) {
+    console.error('Backup import error:', error);
+    setOfflineProgress(0, 'ملف النسخة الاحتياطية غير صالح أو تعذر استيراده. لم يتم اعتماد بيانات غير موثوقة.');
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
 // ==================== Azkar ====================
 function renderAzkarCategories() {
   const cont = $('#azkarCategories');
@@ -1923,7 +2042,6 @@ function setupSettingsUI() {
   document.getElementById('soundEnabled')?.addEventListener('change', e => { state.settings.sound = e.target.checked; persistSettings(); });
   document.getElementById('downloadQuranBtn')?.addEventListener('click', downloadQuranText);
   document.getElementById('downloadInterfaceAssetsBtn')?.addEventListener('click', downloadInterfaceAssets);
-  document.getElementById('downloadAudioBtn')?.addEventListener('click', downloadCurrentAudio);
   document.getElementById('clearOfflineBtn')?.addEventListener('click', async () => {
     if (!window.RedroOffline || !window.confirm('حذف المصحف والأصوات المحفوظة على هذا الجهاز؟')) return;
     await RedroOffline.clearOffline(); setOfflineProgress(0, 'تم حذف البيانات المنزّلة.');
