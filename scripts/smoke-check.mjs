@@ -34,6 +34,7 @@ assert.ok(!app.includes('checkForRedroWebUpdate') && !app.includes('updater.down
 assert.ok(!html.includes('capgo-updater.js'), 'The hosted app must not load a duplicate OTA updater bridge');
 assert.ok(html.includes("navigator.serviceWorker.addEventListener('controllerchange'"), 'The bootstrap shell must reload once the remote-site proxy controls the WebView');
 assert.ok(app.includes("document.addEventListener('click', event =>"), 'Primary navigation must use resilient delegated click handling');
+assert.ok(app.includes("$('.section').forEach(section => section.classList.remove('active'))") && app.includes("$('.nav-item').forEach(item =>"), 'Section navigation must iterate over all sections and navigation items');
 assert.ok(app.includes("document.body.classList.toggle('section-open', id !== 'home')"), 'Primary navigation must hide when a section is opened and return on home');
 assert.ok(fs.readFileSync('styles.css', 'utf8').includes('body.section-open .bottom-nav'), 'Primary navigation hidden state must be styled');
 assert.ok(!capacitorConfig.includes('server.url') && !capacitorConfig.includes('REDRO_SERVER_URL'), 'The WebView must retain its local origin to preserve existing local data');
