@@ -121,44 +121,37 @@
           <button class="back-btn" data-back="home"><i class="fas fa-arrow-right"></i></button>
           <h2>المصحف الشريف</h2>
         </div>
-        <div class="surah-search">
-          <input type="text" id="surahSearch" placeholder="ابحث عن سورة...">
-        </div>
-        <div class="surah-list" id="surahList">
-          <!-- Filled by JS -->
-        </div>
-        <div id="ayahView" class="ayah-view hidden">
-          <div class="ayah-header">
-            <button class="back-btn" id="backToSurahs"><i class="fas fa-arrow-right"></i></button>
-            <h3 id="currentSurahName"></h3>
-            <button id="favSurahBtn" class="icon-btn-small" title="إضافة للمفضلة"><i class="far fa-star"></i></button>
-          </div>
-          <div class="ayah-controls">
-            <select id="quranReciter" class="settings-select quran-reciter" aria-label="اختيار قارئ القرآن"></select>
-            <button id="playAudio" class="ctrl-btn"><i class="fas fa-play"></i> استماع</button>
-            <button id="toggleTranslation" class="ctrl-btn" aria-pressed="false"><i class="fas fa-language"></i> ترجمة إنجليزية</button>
-            <button id="showTafsir" class="ctrl-btn"><i class="fas fa-book"></i> تفسير</button>
-            <button id="stopAudio" class="ctrl-btn hidden"><i class="fas fa-stop"></i> إيقاف</button>
-          </div>
-          <div id="audioStatus" class="audio-status hidden">جاري التشغيل...</div>
-          <div class="ayahs-container" id="ayahsContainer" aria-live="polite"></div>
-          <button type="button" id="finishSurahReading" class="finish-surah-reading hidden" disabled><i class="fas fa-lock"></i> تابع القراءة حتى نهاية السورة</button>
-          <div id="quranSurahNavigation" class="quran-surah-navigation hidden" dir="rtl">
-            <button type="button" id="quranPrevSurah" class="quran-surah-nav-btn"><i class="fas fa-chevron-right"></i><span>السورة السابقة</span></button>
-            <span id="quranSurahPosition" class="quran-surah-position">السورة 1 من 114</span>
-            <button type="button" id="quranNextSurah" class="quran-surah-nav-btn"><span>السورة التالية</span><i class="fas fa-chevron-left"></i></button>
-          </div>
-          <div class="quran-page-completion card" aria-labelledby="quranPageCompletionTitle">
-            <h3 id="quranPageCompletionTitle"><i class="fas fa-book-open"></i> إكمال صفحة من القرآن</h3>
-            <p>بعد قراءة صفحة كاملة من السورة التي اخترتها، سجّلها هنا. التسجيل ذاتي، والنقاط افتراضية للتحفيز فقط.</p>
-            <label for="quranPageNumber">رقم الصفحة في مصحف المدينة (1–604)</label>
-            <div class="quran-page-completion-controls">
-              <input id="quranPageNumber" type="number" inputmode="numeric" min="1" max="604" step="1" placeholder="مثلاً 12">
-              <button type="button" id="quranPageCompleteBtn"><i class="fas fa-check"></i> سجل الصفحة +5</button>
+        <div class="mushaf-reader" dir="rtl">
+          <div class="mushaf-reader-heading">
+            <div>
+              <h3>مصحف المدينة المنورة</h3>
+              <p>الصفحات الأصلية بترتيب المصحف · 604 صفحات</p>
             </div>
-            <p id="quranPageCompletionStatus" class="quran-page-completion-status" role="status" aria-live="polite"></p>
+            <span id="mushafPageLabel" class="mushaf-page-label">صفحة 1 من 604</span>
           </div>
-          <div id="tafsirBox" class="tafsir-box hidden"></div>
+          <div class="mushaf-page-frame">
+            <img id="mushafPageImage" class="mushaf-page-image" src="https://api.islamic.app/v1/mushaf/page/1.svg?font=uthmani&theme=light&width=1000" alt="صفحة 1 من مصحف المدينة المنورة" decoding="async">
+          </div>
+          <p id="mushafPageStatus" class="mushaf-page-status" role="status" aria-live="polite">جارٍ تحميل صفحة المصحف…</p>
+          <div class="mushaf-page-jump">
+            <label for="mushafPageNumber">الانتقال إلى صفحة</label>
+            <div class="mushaf-page-jump-controls">
+              <input id="mushafPageNumber" type="number" inputmode="numeric" min="1" max="604" step="1" value="1" aria-label="رقم صفحة المصحف">
+              <button type="button" id="mushafGoToPage" class="ctrl-btn">انتقال</button>
+            </div>
+          </div>
+          <div class="mushaf-page-navigation">
+            <button type="button" id="mushafPreviousPage" class="quran-surah-nav-btn" disabled><i class="fas fa-chevron-right"></i><span>الصفحة السابقة</span></button>
+            <button type="button" id="mushafNextPage" class="quran-surah-nav-btn"><span>الصفحة التالية</span><i class="fas fa-chevron-left"></i></button>
+          </div>
+          <div class="mushaf-completion">
+            <div>
+              <strong>أنهيت قراءة الصفحة؟</strong>
+              <p>سجّل إكمال الصفحة لتحصل على 5 نقاط. لا يوجد تتبع للآيات المقروءة.</p>
+            </div>
+            <button type="button" id="mushafPageCompleteBtn" class="primary-btn"><i class="fas fa-check"></i> إكمال الصفحة +5</button>
+          </div>
+          <p class="mushaf-source-note">عرض الصفحات عبر Islamic.app · يلزم الاتصال بالإنترنت لتحميل الصفحات.</p>
         </div>
       </section>
 
