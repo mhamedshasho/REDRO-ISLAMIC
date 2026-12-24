@@ -10,6 +10,7 @@ const mixedScoreMigration = fs.readFileSync('database/migrations/004_mixed_quiz_
 const xpMigration = fs.readFileSync('database/migrations/005_xp_progression_scoring.sql', 'utf8');
 const activityScoringMigration = fs.readFileSync('database/migrations/006_activity_scoring_and_restore.sql', 'utf8');
 const html = fs.readFileSync('index.html', 'utf8');
+const css = fs.readFileSync('styles.css', 'utf8');
 const packageJson = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 const serviceWorker = fs.readFileSync('sw.js', 'utf8');
 const capacitorConfig = fs.readFileSync('capacitor.config.ts', 'utf8');
