@@ -670,24 +670,37 @@
   <script>
     (function () {
       var timer;
-      function showCompatibilityMessage() {
+      function showStartupMessage(messageText) {
         var loading = document.getElementById('loading');
         var app = document.getElementById('app');
         var message = document.getElementById('loadingMessage');
         var retry = document.getElementById('loadingRetry');
-        if (message) message.textContent = 'يحتاج هذا الجهاز إلى تحديث WebView أو إعادة المحاولة.';
+        if (message) message.textContent = messageText;
         if (retry) {
           retry.className = 'secondary-btn';
+          retry.textContent = 'إعادة المحاولة';
           retry.onclick = function () { window.location.reload(); };
         }
         if (app) app.className = app.className.replace('hidden', '');
         if (loading) loading.className = loading.className.replace('hidden', '');
       }
-      window.addEventListener('error', function () { showCompatibilityMessage(); });
+      // Only a failed JavaScript file should be treated as a startup asset failure.
+      // Image/font/network errors and ordinary runtime exceptions are not evidence
+      // that Android System WebView needs updating.
+      window.addEventListener('error', function (event) {
+        if (event && event.target && event.target.tagName === 'SCRIPT') {
+          console.error('Redro startup script failed to load:', event.target.src);
+          showStartupMessage('تعذر تحميل أحد ملفات التطبيق. تحقق من اتصال الإنترنت ثم أعد المحاولة.');
+        } else if (event && !event.target) {
+          console.error('Redro runtime error:', event.message, event.filename, event.lineno);
+        }
+      }, true);
       timer = window.setTimeout(function () {
         var loading = document.getElementById('loading');
-        if (loading && loading.className.indexOf('hidden') === -1) showCompatibilityMessage();
-      }, 12000);
+        if (loading && loading.className.indexOf('hidden') === -1) {
+          showStartupMessage('تأخر تشغيل التطبيق. تحقق من اتصال الإنترنت أو أعد المحاولة.');
+        }
+      }, 20000);
       window.redroLoadingDone = function () { window.clearTimeout(timer); };
     }());
   </script>
