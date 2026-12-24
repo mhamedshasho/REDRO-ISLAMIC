@@ -1,4 +1,4 @@
-const CACHE_NAME = 'redro-islamic-v19';
+const CACHE_NAME = 'redro-islamic-v20';
 const REMOTE_SITE_BASE = 'https://mhamedshasho.github.io/REDRO-ISLAMIC/';
 const ASSETS = [
   './',
@@ -76,7 +76,8 @@ self.addEventListener('fetch', (event) => {
   const isApiRequest =
     url.hostname === 'api.aladhan.com' ||
     url.hostname === 'api.alquran.cloud' ||
-    url.hostname === 'cdn.islamic.network';
+    url.hostname === 'cdn.islamic.network' ||
+    url.hostname === 'api.islamic.app';
 
   if (isApiRequest) {
     event.respondWith(
