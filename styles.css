@@ -3196,3 +3196,32 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   .family-leaderboard-heading { flex-direction:column; }
   .family-leaderboard-heading .settings-select { width:100%; max-width:none; }
 }
+
+
+/* Real Madinah Mushaf page reader */
+.mushaf-reader { display:grid; gap:14px; width:min(100%,860px); margin:0 auto; padding:14px 0 30px; }
+.mushaf-reader-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.mushaf-reader-heading h3 { margin:0 0 4px; font-size:1.05rem; }
+.mushaf-reader-heading p,.mushaf-completion p { margin:0; color:var(--text-muted); font-size:.82rem; line-height:1.7; }
+.mushaf-page-label { flex:0 0 auto; padding:7px 11px; border:1px solid var(--border); border-radius:999px; font-size:.8rem; font-weight:800; font-variant-numeric:tabular-nums; }
+.mushaf-page-frame { overflow:hidden; width:100%; min-height:360px; border:1px solid var(--border); border-radius:18px; background:#fff; box-shadow:0 10px 32px rgba(0,0,0,.09); }
+.mushaf-page-image { display:block; width:100%; height:auto; min-height:360px; object-fit:contain; background:#fff; }
+.mushaf-page-status { min-height:1.5em; margin:0; text-align:center; color:var(--text-muted); font-size:.8rem; }
+.mushaf-page-jump { display:grid; gap:8px; }
+.mushaf-page-jump label { font-size:.85rem; font-weight:700; }
+.mushaf-page-jump-controls { display:flex; gap:8px; }
+.mushaf-page-jump-controls input { flex:1; min-width:0; min-height:44px; padding:8px 12px; border:1px solid var(--border); border-radius:12px; background:var(--card); color:var(--text); font:inherit; }
+.mushaf-page-navigation { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.mushaf-page-navigation button { display:flex; align-items:center; justify-content:center; gap:8px; }
+.mushaf-page-navigation button:disabled { opacity:.4; cursor:not-allowed; }
+.mushaf-completion { display:grid; gap:12px; padding:16px; border:1px solid var(--border); border-radius:16px; background:var(--card); }
+.mushaf-completion strong { display:block; margin-bottom:4px; }
+.mushaf-completion .primary-btn { width:100%; }
+.mushaf-source-note { margin:0; text-align:center; color:var(--text-muted); font-size:.72rem; }
+@media (min-width:720px) {
+  .mushaf-reader { padding:20px 0 40px; }
+  .mushaf-page-frame { padding:10px; }
+  .mushaf-page-image { max-height:calc(100vh - 260px); }
+  .mushaf-completion { grid-template-columns:1fr auto; align-items:center; }
+  .mushaf-completion .primary-btn { width:auto; min-width:210px; }
+}
