@@ -481,7 +481,7 @@ function normalizePersistedState() {
   if (!state.prayerLog || typeof state.prayerLog !== 'object' || Array.isArray(state.prayerLog)) state.prayerLog = {};
   Object.keys(state.prayerLog).forEach(dateKey => {
     const entry = state.prayerLog[dateKey];
-    if (!/^\d{4}-\\d{2}-\\d{2}$/.test(dateKey) || !entry || typeof entry !== 'object' || Array.isArray(entry)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey) || !entry || typeof entry !== 'object' || Array.isArray(entry)) {
       delete state.prayerLog[dateKey];
       return;
     }
@@ -896,6 +896,8 @@ function renderMushafPage(pageNumber) {
 function initMushafReader() {
   if (mushafReaderInitialized) return;
   mushafReaderInitialized = true;
+  const savedPage = Number(localStorage.getItem(MUSHAF_PAGE_STORAGE_KEY));
+  if (Number.isInteger(savedPage) && savedPage >= 1 && savedPage <= 604) state.quranPage = savedPage;
   const previous = document.getElementById('mushafPreviousPage');
   const next = document.getElementById('mushafNextPage');
   const input = document.getElementById('mushafPageNumber');
