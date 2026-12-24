@@ -200,7 +200,7 @@ assert.ok(app.includes('myActivitiesReportSummary') && app.includes("document.ge
 assert.ok(app.includes('function getXpLevelProgress(totalXp = 0)'), 'XP levels must use a cumulative progression formula');
 assert.ok(app.includes('myWeeklyChallenges') && app.includes('myAchievements'), 'Weekly goals and achievements must render in the activity view');
 assert.ok(app.includes("recordMyActivity('prayer-' + prayerKey") && !app.includes("progress?.schemaReady) recordMyActivity('prayer-'"), 'Prayer scoring must not be silently skipped while the progress panel is refreshing');
-assert.ok(app.includes("sebha-${state.sebha.index}-${milestone}") && app.includes('mushafPageCompleteBtn'), 'Sebha milestones and Quran page completion must submit score events');
+assert.ok(app.includes("sebha-${state.sebha.index}-${milestone}") && app.includes('trackMushafReadingPage') && app.includes('quran-page-${page}'), 'Sebha milestones and sustained Quran page reading must submit score events without manual read buttons');
 assert.ok(accountModule.includes('accountState.refreshActivity') && accountModule.includes('totalPoints'), 'Activity history must be refreshed from the server and retain all-time totals after restart');
 assert.ok(activityScoringMigration.includes("'^sebha-") && activityScoringMigration.includes("'^quran-page-"), 'Forward migration must validate and score Sebha and Quran page activities');
 assert.ok(accountModule.includes("select('id,activity_key,activity_date,points,xp_points,created_at')"), 'Activity history must load server-calculated XP values');
