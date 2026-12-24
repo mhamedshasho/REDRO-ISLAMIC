@@ -860,6 +860,30 @@ function showSection(id) {
 // ==================== Quran ====================
 const MUSHAF_PAGE_STORAGE_KEY = 'redro_mushaf_page_v1';
 let mushafReaderInitialized = false;
+let mushafReadingTimer = null;
+let mushafReadingToken = 0;
+let mushafLoadedPage = null;
+
+function stopMushafReadingTimer() {
+  if (mushafReadingTimer) clearTimeout(mushafReadingTimer);
+  mushafReadingTimer = null;
+  mushafReadingToken += 1;
+}
+
+function trackMushafReadingPage(page) {
+  stopMushafReadingTimer();
+  if (document.hidden || state.currentSection !== 'quran' || mushafLoadedPage !== page) return;
+  const token = mushafReadingToken;
+  mushafReadingTimer = setTimeout(async () => {
+    if (token !== mushafReadingToken || document.hidden || state.currentSection !== 'quran' || state.quranPage !== page) return;
+    const dateKey = localDateKey();
+    const activityKey = `quran-page-${page}`;
+    const alreadyRecorded = getMyActivityLog().some(item => item.key === activityKey && item.date === dateKey);
+    if (alreadyRecorded) return;
+    const saved = await recordMyActivity(activityKey, 'قراءة صفحة من القرآن', `قراءة الصفحة ${page} من المصحف لمدة دقيقة`, 5);
+    if (saved) renderMyActivities();
+  }, 60000);
+}
 
 function renderMushafPage(pageNumber) {
   const page = Math.max(1, Math.min(604, Math.floor(Number(pageNumber) || 1)));
@@ -879,10 +903,17 @@ function renderMushafPage(pageNumber) {
   if (status) status.textContent = `جارٍ تحميل صفحة المصحف رقم ${page}…`;
   image.alt = `صفحة ${page} من مصحف المدينة المنورة`;
   image.onload = () => {
-    if (state.quranPage === page && status) status.textContent = `صفحة ${page} جاهزة للقراءة.`;
+    if (state.quranPage !== page) return;
+    mushafLoadedPage = page;
+    if (status) status.textContent = `صفحة ${page} جاهزة للقراءة.`;
+    trackMushafReadingPage(page);
   };
   image.onerror = () => {
-    if (state.quranPage === page && status) status.textContent = 'تعذر تحميل الصفحة. تحقق من اتصال الإنترنت ثم أعد المحاولة.';
+    if (state.quranPage === page) {
+      mushafLoadedPage = null;
+      stopMushafReadingTimer();
+      if (status) status.textContent = 'تعذر تحميل الصفحة. تحقق من اتصال الإنترنت ثم أعد المحاولة.';
+    }
   };
   const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
   image.src = `https://api.islamic.app/v1/mushaf/page/${page}.svg?font=uthmani&theme=${theme}&width=1000`;
@@ -898,6 +929,10 @@ function initMushafReader() {
   const input = document.getElementById('mushafPageNumber');
   const go = document.getElementById('mushafGoToPage');
   const status = document.getElementById('mushafPageStatus');
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopMushafReadingTimer();
+    else if (state.currentSection === 'quran' && mushafLoadedPage === state.quranPage) trackMushafReadingPage(state.quranPage);
+  });
   previous?.addEventListener('click', () => renderMushafPage(state.quranPage - 1));
   next?.addEventListener('click', () => renderMushafPage(state.quranPage + 1));
   const goToPage = () => {
@@ -1307,6 +1342,11 @@ function resetAppSettings() {
 function sebhaTap() {
   state.sebha.count++;
   const p = SEBHA_PHRASES[state.sebha.index];
+  const milestones = p.target === 33 ? [10, 20, 30, 33] : Array.from({ length: 10 }, (_, index) => (index + 1) * 10);
+  if (milestones.includes(state.sebha.count)) {
+    const milestone = state.sebha.count;
+    recordMyActivity(`sebha-${state.sebha.index}-${milestone}`, 'إنجاز في السبحة', `إكمال ${milestone} تسبيحة من الذكر الحالي`, 1);
+  }
   if (state.sebha.count >= p.target) {
     // Vibrate if available
     if (navigator.vibrate) navigator.vibrate([50, 30, 50]);
