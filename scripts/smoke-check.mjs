@@ -224,3 +224,9 @@ assert.ok(accountModule.includes("auth.emailOtp.verifyEmail({ email, otp })"), '
 assert.ok(accountModule.includes("type: 'email-verification'"), 'Account UI must request email-verification OTPs');
 assert.ok(nativeNeonBridge.includes("CapacitorNeon.verifyOtp({ email, token: otp, type: 'signup' })"), 'Native verification must use the signup OTP flow');
 assert.ok(nativeNeonBridge.includes('/email-otp/send-verification-otp'), 'Native app must be able to resend verification OTPs');
+
+
+assert.ok(html.includes('mushafPageImage') && html.includes('mushafPreviousPage') && html.includes('mushafNextPage'), 'Quran reader must render and navigate real Mushaf page images');
+assert.ok(app.includes('https://api.islamic.app/v1/mushaf/page/') && app.includes('redro_mushaf_page_v1'), 'Mushaf reader must load the actual page SVG API and persist the last page');
+assert.ok(!html.includes('ayah-repeat-award') && !html.includes('finishSurahReading') && !html.includes('quranPageCompleteBtn'), 'Quran UI must not expose per-ayah read tracking or the old manual page selector');
+assert.ok(css.includes('.mushaf-page-frame') && css.includes('.mushaf-page-image'), 'Real Mushaf page viewer must have responsive page styling');
