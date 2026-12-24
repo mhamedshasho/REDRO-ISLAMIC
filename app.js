@@ -898,6 +898,20 @@ function initMushafReader() {
   const input = document.getElementById('mushafPageNumber');
   const go = document.getElementById('mushafGoToPage');
   const status = document.getElementById('mushafPageStatus');
+  previous?.addEventListener('click', () => renderMushafPage(state.quranPage - 1));
+  next?.addEventListener('click', () => renderMushafPage(state.quranPage + 1));
+  const goToPage = () => {
+    const page = Number(input?.value);
+    if (!Number.isInteger(page) || page < 1 || page > 604) {
+      if (status) status.textContent = 'أدخل رقم صفحة صحيحاً من 1 إلى 604.';
+      return;
+    }
+    renderMushafPage(page);
+  };
+  go?.addEventListener('click', goToPage);
+  input?.addEventListener('keydown', event => {
+    if (event.key === 'Enter') goToPage();
+  });
   renderMushafPage(state.quranPage || 1);
 }
 
