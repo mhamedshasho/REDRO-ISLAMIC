@@ -26,6 +26,7 @@ let state = {
   showTranslation: false,
   currentSurah: null,
   currentAyahs: [],
+  quranPage: Math.max(1, Math.min(604, Number(localStorage.getItem('redro_mushaf_page_v1')) || 1)),
   audio: null,
   fastingDays: {}
 };
@@ -854,22 +855,17 @@ async function renderQuizQuestion() {
 }
 
 function showSection(id) {
-  $$('.section').forEach(s => s.classList.remove('active'));
-  const sec = $(`#${id}`);
-  if (sec) {
-    sec.classList.add('active');
+  $('.section').forEach(section => section.classList.remove('active'));
+  const section = $(`#${id}`);
+  if (section) {
+    section.classList.add('active');
     state.currentSection = id;
-    // Keep the primary tab bar on the home screen only; section pages use their own back navigation.
     document.body.classList.toggle('section-open', id !== 'home');
   }
-  $$('.nav-item').forEach(n => {
-    n.classList.toggle('active', n.dataset.section === id || (id === 'more' && n.dataset.section === 'more'));
+  $('.nav-item').forEach(item => {
+    item.classList.toggle('active', item.dataset.section === id || (id === 'more' && item.dataset.section === 'more'));
   });
-  // Reset nested views
-  if (id === 'quran') {
-    $('#ayahView').classList.add('hidden');
-    $('#surahList').classList.remove('hidden');
-  }
+  if (id === 'quran') renderMushafPage(state.quranPage || 1);
   if (id === 'azkar') {
     $('#azkarListView').classList.add('hidden');
     $('#azkarCategories').classList.remove('hidden');
@@ -882,6 +878,86 @@ function showSection(id) {
   }
   if (id === 'quiz') renderQuizHome();
   window.scrollTo(0, 0);
+}
+
+// ==================== Quran ====================
+const MUSHAF_PAGE_STORAGE_KEY = 'redro_mushaf_page_v1';
+let mushafReaderInitialized = false;
+
+function renderMushafPage(pageNumber) {
+  const page = Math.max(1, Math.min(604, Math.floor(Number(pageNumber) || 1)));
+  state.quranPage = page;
+  localStorage.setItem(MUSHAF_PAGE_STORAGE_KEY, String(page));
+  const image = document.getElementById('mushafPageImage');
+  const input = document.getElementById('mushafPageNumber');
+  const label = document.getElementById('mushafPageLabel');
+  const status = document.getElementById('mushafPageStatus');
+  const previous = document.getElementById('mushafPreviousPage');
+  const next = document.getElementById('mushafNextPage');
+  if (input) input.value = String(page);
+  if (label) label.textContent = `صفحة ${page} من 604`;
+  if (previous) previous.disabled = page <= 1;
+  if (next) next.disabled = page >= 604;
+  if (!image) return;
+  if (status) status.textContent = `جارٍ تحميل صفحة المصحف رقم ${page}…`;
+  image.alt = `صفحة ${page} من مصحف المدينة المنورة`;
+  image.onload = () => {
+    if (state.quranPage === page && status) status.textContent = `صفحة ${page} جاهزة للقراءة.`;
+  };
+  image.onerror = () => {
+    if (state.quranPage === page && status) status.textContent = 'تعذر تحميل الصفحة. تحقق من اتصال الإنترنت ثم أعد المحاولة.';
+  };
+  const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  image.src = `https://api.islamic.app/v1/mushaf/page/${page}.svg?font=uthmani&theme=${theme}&width=1000`;
+}
+
+function initMushafReader() {
+  if (mushafReaderInitialized) return;
+  mushafReaderInitialized = true;
+  const previous = document.getElementById('mushafPreviousPage');
+  const next = document.getElementById('mushafNextPage');
+  const input = document.getElementById('mushafPageNumber');
+  const go = document.getElementById('mushafGoToPage');
+  const complete = document.getElementById('mushafPageCompleteBtn');
+  const status = document.getElementById('mushafPageStatus');
+  previous?.addEventListener('click', () => renderMushafPage(state.quranPage - 1));
+  next?.addEventListener('click', () => renderMushafPage(state.quranPage + 1));
+  const goToPage = () => {
+    const page = Number(input?.value);
+    if (!Number.isInteger(page) || page < 1 || page > 604) {
+      if (status) status.textContent = 'أدخل رقم صفحة صحيحاً من 1 إلى 604.';
+      return;
+    }
+    renderMushafPage(page);
+  };
+  go?.addEventListener('click', goToPage);
+  input?.addEventListener('keydown', event => {
+    if (event.key === 'Enter') goToPage();
+  });
+  complete?.addEventListener('click', async () => {
+    const page = state.quranPage || 1;
+    const key = `quran-page-${page}`;
+    const alreadyRecorded = getMyActivityLog().some(item => item.eventKey === `${localDateKey()}:${key}`);
+    if (alreadyRecorded) {
+      if (status) status.textContent = 'تم تسجيل إكمال هذه الصفحة اليوم مسبقاً.';
+      return;
+    }
+    complete.disabled = true;
+    if (status) status.textContent = 'جارٍ تسجيل إكمال الصفحة…';
+    try {
+      const saved = await recordMyActivity(key, 'إكمال صفحة من القرآن', `إكمال الصفحة رقم ${page} من مصحف المدينة`, 5);
+      if (status) status.textContent = saved
+        ? 'تم تسجيل إكمال الصفحة وإضافة النقاط إلى حسابك.'
+        : 'لم يتم تأكيد التسجيل. سجّل الدخول وتأكد من اتصالك بالعائلة والإنترنت.';
+      if (saved && typeof renderMyActivities === 'function') renderMyActivities();
+    } catch (error) {
+      console.error('Mushaf page completion failed:', error);
+      if (status) status.textContent = 'تعذر تسجيل الصفحة حالياً. حاول مرة أخرى.';
+    } finally {
+      complete.disabled = false;
+    }
+  });
+  renderMushafPage(state.quranPage || 1);
 }
 
 // ==================== Quran ====================
@@ -1938,12 +2014,11 @@ function init() {
     catch (error) { console.error(`Redro initialization failed: ${name}`, error); }
   };
   initializeView('trusted adhkar data', useTrustedAdhkarApiData);
-  initializeView('Quran list', renderSurahList);
+  initializeView('Mushaf page reader', initMushafReader);
   initializeView('adhkar categories', renderAzkarCategories);
   initializeView('daily prayer tracker', renderPrayerTracker);
   initializeView('daily deeds', renderDeeds);
   initializeView('Kunuz list', renderKunuzList);
-  initializeView('Quran reciter', setupQuranReciter);
   initializeView('sebha', updateSebhaUI);
 
   // Events
@@ -1970,14 +2045,6 @@ function init() {
     }
   });
 
-  $('#backToSurahs').onclick = () => {
-    quranLoadRequest++;
-    stopAudio();
-    $('#ayahView').classList.add('hidden');
-    $('#surahList').classList.remove('hidden');
-    $('#quranSurahNavigation')?.classList.add('hidden');
-  };
-
   $('#backToAzkarCats').onclick = () => {
     state.azkarReaderIndex = 0;
     $('#azkarListView').classList.add('hidden');
@@ -1999,30 +2066,6 @@ function init() {
     $('#azkarFullTab').classList.remove('active');
     if (state.azkarCategory) showAzkarList(state.azkarCategory);
   };
-
-  $('#surahSearch').oninput = (e) => renderSurahList(e.target.value);
-
-  $('#quranPageCompleteBtn')?.addEventListener('click', async () => {
-    const pageInput = $('#quranPageNumber');
-    const status = $('#quranPageCompletionStatus');
-    const page = Number(pageInput?.value);
-    if (!Number.isInteger(page) || page < 1 || page > 604) {
-      if (status) status.textContent = 'أدخل رقم صفحة صحيحاً من 1 إلى 604.';
-      return;
-    }
-    const key = `quran-page-${page}`;
-    const alreadyRecorded = getMyActivityLog().some(item => item.eventKey === `${localDateKey()}:${key}`);
-    if (alreadyRecorded) {
-      if (status) status.textContent = 'تم تسجيل هذه الصفحة في حسابك اليوم مسبقاً.';
-      return;
-    }
-    if (status) status.textContent = 'جارٍ حفظ إنجاز الصفحة…';
-    const saved = await recordMyActivity(key, 'إكمال صفحة من القرآن', `إكمال الصفحة رقم ${page}`, 5);
-    if (status) status.textContent = saved
-      ? 'تم تأكيد تسجيل الصفحة والنقاط في حسابك.'
-      : 'لم يتم تأكيد التسجيل. سجّل الدخول وتأكد من اتصالك بالعائلة ثم أعد المحاولة.';
-    if (saved) renderMyActivities();
-  });
 
   $('#sebhaTap').onclick = sebhaTap;
   $('#sebhaReset').onclick = () => {
