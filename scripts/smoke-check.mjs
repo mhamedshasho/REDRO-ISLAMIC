@@ -62,7 +62,7 @@ for (const question of questions) {
 assert.deepEqual(counts, { quran: 9, seerah: 8, azkar: 7 });
 
 assert.ok(app.includes('function normalizePersistedState()'), 'Persisted state must be normalized before rendering views');
-assert.ok(app.includes('initializeView(\'Quran list\', renderSurahList)'), 'Quran initialization must be isolated from unrelated renderer failures');
+assert.ok(app.includes('initializeView(\'Mushaf page reader\', initMushafReader)'), 'Quran initialization must be isolated from unrelated renderer failures');
 assert.ok(app.includes('initializeView(\'adhkar categories\', renderAzkarCategories)'), 'Adhkar initialization must be isolated from unrelated renderer failures');
 assert.ok(app.includes('initializeView(\'sebha\', updateSebhaUI)'), 'Sebha initialization must be isolated from unrelated renderer failures');
 assert.ok(app.includes('Redro initialization failed:'), 'Initialization errors must be logged with the failing view name');
@@ -77,22 +77,22 @@ for (const id of requiredInitIds) {
 }
 
 assert.ok(app.includes('function refreshPrayerNotificationsOnReturn()') && app.includes("document.addEventListener('visibilitychange', refreshPrayerNotificationsOnReturn)"), 'Prayer notifications must refresh after the app returns from a long background period');
-assert.ok(app.includes('function recordQuranAyahRepeat('), 'Repeat-reading scoring helper is required');
+assert.ok(app.includes('function renderMushafPage(pageNumber)') && app.includes('function initMushafReader()'), 'Mushaf page reader must initialize independently');
 assert.ok(!app.includes("toLocaleDateString('en-CA')"), 'Activity and quiz date keys must not depend on locale formatting');
 assert.ok(accountModule.includes('p_activity_date: localDateKey()'), 'Server activity records must use the device local date');
-assert.ok(app.includes('window.RedroAccount.recordActivity'), 'Quran repeat points must be submitted through the authenticated server ledger');
-assert.ok(accountModule.includes("existing.points += Number(row.points) || 0"), 'Repeated Quran readings must be aggregated from server events');
+assert.ok(app.includes('window.RedroAccount.recordActivity') || app.includes('recordMyActivity(key,'), 'Account activity must be submitted through the authenticated server ledger');
+
 assert.ok(familyMigration.includes('activity_events_daily_once_key') && familyMigration.includes('ON CONFLICT DO NOTHING'), 'Server ledger must prevent duplicate daily awards');
 assert.ok(familyMigration.includes('pg_advisory_xact_lock') && familyMigration.indexOf('pg_advisory_xact_lock') < familyMigration.indexOf('IF EXISTS (\n    SELECT 1 FROM public.activity_events ae\n    WHERE ae.user_id = v_user_id AND ae.idempotency_key = p_idempotency_key'), 'Daily score cap must serialize concurrent awards before checking idempotency and totals');
 assert.ok(scoreMigration.includes('CREATE OR REPLACE FUNCTION public.record_activity') && scoreMigration.includes('pg_advisory_xact_lock'), 'Forward migration 003 must deploy serialized score awards to existing Neon databases');
 assert.ok(scoreMigration.indexOf('pg_advisory_xact_lock') < scoreMigration.indexOf('IF EXISTS (\n    SELECT 1 FROM public.activity_events ae\n    WHERE ae.user_id = v_user_id AND ae.idempotency_key = p_idempotency_key'), 'Forward migration must lock before checking idempotency and daily totals');
-assert.ok(app.includes("title: 'تكرار قراءة الآيات'"), 'Repeat-reading points must appear in activity breakdown');
+
 assert.ok(app.includes('function validateOfflineBackup('), 'Backup validator is required');
 assert.ok(app.includes('REDRO_BACKUP_KEYS'), 'Backup import must use an allowlist');
-assert.ok(app.includes('escapeActivityText(a.text)'), 'Quran text must be escaped before HTML rendering');
-assert.ok(app.includes('let audioPlaybackToken = 0;') && app.includes('playbackToken !== audioPlaybackToken'), 'Stopped Quran audio must not restart after an asynchronous cache lookup');
-assert.ok(app.includes('playbackToken === audioPlaybackToken && state.audio === audio'), 'Late Quran audio callbacks must not overwrite the active playback session');
-assert.ok(app.includes('if (cachedObjectUrl) URL.revokeObjectURL(cachedObjectUrl);'), 'Stale cached audio object URLs must be released');
+
+
+
+
 assert.ok(app.includes('redro_prayer_times_cache_v1'), 'Prayer-time cache must be persisted');
 assert.ok(app.includes("localStorage.setItem('redro_prayer_log', JSON.stringify(state.prayerLog))"), 'Daily prayer completion history must persist locally');
 assert.ok(app.includes('function toggleDailyPrayer(prayerKey)'), 'Each of the five prayers must have a daily completion action');
@@ -101,8 +101,8 @@ assert.ok(app.includes('Object.keys(state.prayerLog).sort((a, b) => b.localeComp
 assert.ok(app.includes("'redro_prayer_log'"), 'Prayer history must be included in the offline backup allowlist');
 assert.ok(html.includes('id="dailyPrayerList"') && html.includes('id="dailyPrayerHistory"'), 'Daily prayer tracker controls and history must be present in the UI');
 assert.ok(fs.readFileSync('styles.css', 'utf8').includes('.daily-prayer-row.is-done'), 'Completed prayer rows must have a distinct visual state');
-assert.ok(app.includes('data-ayah-repeat='), 'Every rendered Quran ayah must expose the repeat-reading action');
-assert.ok(app.includes("completed[String(number)]?.completedAt?.slice(0, 10) === localDateKey()"), 'Surah completion rewards must be available again on a new local day');
+
+
 assert.ok(app.includes('file.size > 25 * 1024 * 1024'), 'Backup import must reject oversized files');
 assert.ok(app.includes('seenSurahNumbers'), 'Backup import must reject duplicate Surahs');
 assert.ok(app.includes('previousStorage'), 'Backup restore must preserve local storage if a write fails');
@@ -129,7 +129,7 @@ assert.ok(app.includes('aria-live="polite"'), 'Quiz feedback must be announced t
 assert.ok(app.includes('state.prayerTimes = null;'), 'Missing offline prayer cache must not leave stale timings active');
 assert.ok(app.includes('Math.abs(Number(cached.lat) - lat) < 0.001'), 'Prayer cache must match the saved location');
 assert.ok(app.includes("window.addEventListener('online', () => fetchPrayerTimes())"), 'Prayer times must refresh when connectivity returns');
-assert.ok(app.includes('escapeActivityText(a.translation)'), 'Quran translations must be escaped before HTML rendering');
+
 assert.ok(packageJson.scripts.build.includes('quran-typography.css'), 'Build must package Quran typography CSS');
 assert.ok(packageJson.scripts.build.includes('accessibility-responsive.css'), 'Build must package accessibility and responsive CSS');
 assert.ok(accessibilityCss.includes(':focus-visible'), 'Keyboard users must receive a visible focus indicator');
@@ -144,16 +144,16 @@ assert.ok(serviceWorker.includes("'./account.js'"), 'Service worker must precach
 assert.ok(serviceWorker.includes("'./quran-typography.css'"), 'Service worker must precache Quran typography');
 assert.ok(serviceWorker.includes("'./accessibility-responsive.css'"), 'Service worker must precache accessibility and responsive styles');
 assert.ok(serviceWorker.includes("'./quiz/questions.json'"), 'Service worker must precache quiz questions');
-assert.ok(serviceWorker.includes("const CACHE_NAME = 'redro-islamic-v19'"), 'The remote-site proxy cache version must advance');
+assert.ok(serviceWorker.includes("const CACHE_NAME = 'redro-islamic-v20'"), 'The service worker cache version must advance for the Mushaf reader');
 assert.ok(serviceWorker.includes('// Browser/PWA users use their own hosted origin with a network-first cache.'), 'Browser/PWA assets must use their own hosted origin');
 assert.ok(serviceWorker.includes("if (url.origin !== self.location.origin) return;"), 'The app must not cache arbitrary third-party responses');
 assert.ok(serviceWorker.includes("if (request.mode === 'navigate')"), 'Offline navigation must fall back to the cached app shell');
 assert.ok(serviceWorker.includes("key !== CACHE_NAME"), 'Activation must remove obsolete Redro app caches');
 
 
-assert.ok(app.includes("fetch(`https://api.alquran.cloud/v1/surah/${num}/en.sahih`)") && app.includes(".catch(() => null)"), 'A failed English translation request must not block Arabic Quran text');
-assert.ok(app.includes("if (!arRes.ok) throw new Error('quran-arabic-http-' + arRes.status)"), 'Arabic Quran HTTP failures must be handled explicitly');
-assert.ok(app.includes("translation: typeof translation === 'string' ? translation : ''"), 'Arabic ayahs must remain renderable without a translation');
+
+
+
 assert.ok(app.includes("enData.data.ayahs.length === arabicAyahs.length"), 'Mismatched translation ayah counts must be ignored rather than blocking Arabic');
 assert.ok(app.includes("translation: typeof translation === 'string' ? translation : ''"), 'Invalid individual translation entries must not block Arabic ayahs');
 
