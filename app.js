@@ -1064,14 +1064,14 @@ function validateOfflineBackup(backup) {
   });
   const surahs = backup.surahs === undefined ? [] : backup.surahs;
   if (!Array.isArray(surahs) || surahs.length > 114) throw new Error('invalid-backup-surahs');
-  const seen = new Set();
+  const seenSurahNumbers = new Set();
   surahs.forEach(surah => {
     if (!surah || !Number.isInteger(surah.number) || surah.number < 1 || surah.number > 114 ||
-        seen.has(surah.number) || typeof surah.name !== 'string' || surah.name.length > 100 ||
+        seenSurahNumbers.has(surah.number) || typeof surah.name !== 'string' || surah.name.length > 100 ||
         !Array.isArray(surah.ayahs) || surah.ayahs.length < 1 || surah.ayahs.length > 300) {
       throw new Error('invalid-backup-surah');
     }
-    seen.add(surah.number);
+    seenSurahNumbers.add(surah.number);
     surah.ayahs.forEach((ayah, index) => {
       if (!ayah || ayah.numberInSurah !== index + 1 ||
           typeof ayah.text !== 'string' || !ayah.text.trim() || ayah.text.length > 5000 ||
@@ -1120,10 +1120,10 @@ async function importOfflineBackup(file) {
       reader.readAsText(file);
     });
     const backup = validateOfflineBackup(JSON.parse(source));
-    const previous = {};
+    const previousStorage = {};
     REDRO_BACKUP_KEYS.forEach(key => {
       const value = localStorage.getItem(key);
-      if (value !== null) previous[key] = value;
+      if (value !== null) previousStorage[key] = value;
     });
     try {
       REDRO_BACKUP_KEYS.forEach(key => localStorage.removeItem(key));
@@ -1138,7 +1138,7 @@ async function importOfflineBackup(file) {
       }
     } catch (restoreError) {
       REDRO_BACKUP_KEYS.forEach(key => localStorage.removeItem(key));
-      Object.entries(previous).forEach(([key, value]) => localStorage.setItem(key, value));
+      Object.entries(previousStorage).forEach(([key, value]) => localStorage.setItem(key, value));
       throw restoreError;
     }
     loadState();
