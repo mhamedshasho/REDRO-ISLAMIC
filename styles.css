@@ -3412,7 +3412,7 @@ i[class*="fa-"], .fa, .fas, .far, .fab, .fa-solid, .fa-regular, .fa-brands {
 
 /* Compact visible search for a surah and ayah, kept above the image stream. */
 body:has(#quran.active) #quran .mushaf-search-tools {
-  display:block; flex:0 0 auto; padding:9px 10px; border-radius:12px;
+  display:block !important; flex:0 0 auto; padding:9px 10px; border-radius:12px;
   background:var(--card-bg, #fff); border:1px solid var(--border-color, #e7e7e7);
 }
 .mushaf-search-title { display:flex; align-items:center; gap:7px; margin-bottom:7px; font-size:13px; }
