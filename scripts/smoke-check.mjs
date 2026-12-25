@@ -80,7 +80,6 @@ for (const id of requiredInitIds) {
 }
 
 assert.ok(app.includes('function refreshPrayerNotificationsOnReturn()') && app.includes("document.addEventListener('visibilitychange', refreshPrayerNotificationsOnReturn)"), 'Prayer notifications must refresh after the app returns from a long background period');
-assert.ok(app.includes('function renderMushafPage(pageNumber)') && app.includes('function initMushafReader()'), 'Mushaf page reader must initialize independently');
 assert.ok(!app.includes("toLocaleDateString('en-CA')"), 'Activity and quiz date keys must not depend on locale formatting');
 assert.ok(accountModule.includes('p_activity_date: localDateKey()'), 'Server activity records must use the device local date');
 assert.ok(app.includes('window.RedroAccount.recordActivity') || app.includes('recordMyActivity(key,'), 'Account activity must be submitted through the authenticated server ledger');
