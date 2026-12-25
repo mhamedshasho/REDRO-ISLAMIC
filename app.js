@@ -299,9 +299,33 @@ function getMyActivityLog() {
   if (!window.RedroAccount?.isAuthenticated || !Array.isArray(window.RedroAccount.activityLog)) return [];
   return window.RedroAccount.activityLog;
 }
+function showActivityFeedback(message, isError = false) {
+  let toast = document.getElementById('redroActivityFeedback');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'redroActivityFeedback';
+    toast.setAttribute('role', 'status');
+    toast.setAttribute('aria-live', 'polite');
+    Object.assign(toast.style, {
+      position: 'fixed', insetInline: '16px', bottom: 'calc(18px + env(safe-area-inset-bottom))',
+      zIndex: '99999', maxWidth: '520px', marginInline: 'auto', padding: '13px 16px',
+      borderRadius: '14px', color: '#fff', background: '#18251f',
+      boxShadow: '0 8px 28px rgba(0,0,0,.28)', textAlign: 'center', fontSize: '14px'
+    });
+    document.body.appendChild(toast);
+  }
+  toast.textContent = message;
+  toast.style.border = isError ? '1px solid #d96b6b' : '1px solid #4d9b72';
+  clearTimeout(toast._hideTimer);
+  toast._hideTimer = setTimeout(() => toast.remove(), 3600);
+}
+
 function recordMyActivity(key, title, detail, points = 1, options = {}) {
   // No local/offline point accumulation. Only the authenticated server ledger may award points.
-  if (!window.RedroAccount?.isAuthenticated || typeof window.RedroAccount.recordActivity !== 'function') return false;
+  if (!window.RedroAccount?.isAuthenticated || typeof window.RedroAccount.recordActivity !== 'function') {
+    showActivityFeedback('تم حفظ إنجازك لهذا اليوم، لكن النقاط تُمنح بعد تسجيل الدخول.', true);
+    return false;
+  }
   return window.RedroAccount.recordActivity({ key, title, detail: detail || '', points, options });
 }
 function getXpLevelProgress(totalXp = 0) {
@@ -1483,6 +1507,7 @@ function renderDeeds() {
         const award = recordMyActivity(`deed-${i}`, text, 'إكمال عمل اليوم', 2);
         Promise.resolve(award).then(ok => {
           if (ok) showActivityFeedback('تم تسجيل العمل وإضافة نقاطه إلى رصيدك.');
+          else showActivityFeedback('تم حفظ علامة الإنجاز لهذا اليوم، لكن تعذر إضافة النقاط. راجع رسالة الحساب وحاول لاحقاً.', true);
         });
         const completed = state.deeds.filter(Boolean).length;
         if (completed === DEEDS_LIST.length) {
