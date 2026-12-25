@@ -320,6 +320,8 @@ function showActivityFeedback(message, isError = false) {
   toast._hideTimer = setTimeout(() => toast.remove(), 3600);
 }
 
+window.RedroActivityFeedback = showActivityFeedback;
+
 function recordMyActivity(key, title, detail, points = 1, options = {}) {
   // No local/offline point accumulation. Only the authenticated server ledger may award points.
   if (!window.RedroAccount?.isAuthenticated || typeof window.RedroAccount.recordActivity !== 'function') {
@@ -2093,12 +2095,15 @@ sebhaTap = function() {
   // plus the phrase's exact target (33 or 100). The server rejects duplicates.
   if (state.sebha.count > 0 && state.sebha.count % 100 === 0) {
     const milestone = state.sebha.count;
-    recordMyActivity(
+    Promise.resolve(recordMyActivity(
       `sebha-${state.sebha.index}-${milestone}`,
       'التسبيح بالسبحة الإلكترونية',
       `${p.text} · إكمال ${milestone} تسبيحة`,
       1
-    );
+    )).then(ok => {
+      if (ok) showActivityFeedback(`أحسنت! أُضيفت نقطة عند إكمال ${milestone} تسبيحة.`);
+      else showActivityFeedback('اكتملت مرحلة السبحة، لكن لم تُسجّل النقطة. راجع رسالة الحساب.', true);
+    });
   }
 
   Sound.sebha();
