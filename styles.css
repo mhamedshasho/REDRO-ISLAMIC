@@ -3308,3 +3308,27 @@ body:has(#quran.active) #quran .mushaf-page-navigation button {
 @media (orientation:landscape) {
   body:has(#quran.active) #quran .mushaf-page-image { width:100% !important; height:100%; }
 }
+
+
+/* Reading comfort and gesture navigation */
+body:has(#quran.active) #quran .mushaf-page-frame {
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+body:has(#quran.active) #quran .mushaf-page-image {
+  pointer-events:none;
+  transition: opacity .16s ease;
+}
+body:has(#quran.active) #quran .mushaf-page-navigation button {
+  border-radius:14px;
+  font-weight:700;
+}
+body:has(#quran.active) #quran .mushaf-page-navigation button:focus-visible,
+body:has(#quran.active) #quran .section-header button:focus-visible {
+  outline:3px solid var(--primary, #16a34a);
+  outline-offset:3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  body:has(#quran.active) #quran .mushaf-page-image { transition:none; }
+}
