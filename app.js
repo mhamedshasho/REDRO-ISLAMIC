@@ -860,6 +860,16 @@ function showSection(id) {
 // ==================== Quran ====================
 const MUSHAF_PAGE_STORAGE_KEY = 'redro_mushaf_page_v1';
 let mushafReaderInitialized = false;
+let mushafZoom = window.matchMedia && window.matchMedia('(max-width: 600px)').matches ? 1.5 : 1;
+
+function setMushafZoom(value) {
+  mushafZoom = Math.max(1, Math.min(2.5, Math.round(value * 10) / 10));
+  const image = document.getElementById('mushafPageImage');
+  const label = document.getElementById('mushafZoomLabel');
+  if (image) image.style.width = `${Math.round(mushafZoom * 100)}%`;
+  if (label) label.textContent = `تكبير ${Math.round(mushafZoom * 100)}٪`;
+}
+
 function renderMushafPage(pageNumber) {
   const page = Math.max(1, Math.min(604, Math.floor(Number(pageNumber) || 1)));
   state.quranPage = page;
@@ -901,6 +911,10 @@ function initMushafReader() {
   const input = document.getElementById('mushafPageNumber');
   const go = document.getElementById('mushafGoToPage');
   const status = document.getElementById('mushafPageStatus');
+  document.getElementById('mushafZoomIn')?.addEventListener('click', () => setMushafZoom(mushafZoom + 0.25));
+  document.getElementById('mushafZoomOut')?.addEventListener('click', () => setMushafZoom(mushafZoom - 0.25));
+  document.getElementById('mushafZoomReset')?.addEventListener('click', () => setMushafZoom(1));
+  setMushafZoom(mushafZoom);
   previous?.addEventListener('click', () => renderMushafPage(state.quranPage - 1));
   next?.addEventListener('click', () => renderMushafPage(state.quranPage + 1));
   const goToPage = () => {
