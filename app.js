@@ -864,9 +864,9 @@ let mushafZoom = 1;
 
 function setMushafZoom(value) {
   mushafZoom = Math.max(1, Math.min(2.5, Math.round(value * 10) / 10));
-  const image = document.getElementById('mushafPageImage');
+  const pages = document.getElementById('mushafPages');
   const label = document.getElementById('mushafZoomLabel');
-  if (image) image.style.width = `${Math.round(mushafZoom * 100)}%`;
+  if (pages) pages.style.setProperty('--mushaf-zoom', String(mushafZoom));
   if (label) label.textContent = `تكبير ${Math.round(mushafZoom * 100)}٪`;
 }
 
@@ -874,31 +874,22 @@ function renderMushafPage(pageNumber) {
   const page = Math.max(1, Math.min(604, Math.floor(Number(pageNumber) || 1)));
   state.quranPage = page;
   localStorage.setItem(MUSHAF_PAGE_STORAGE_KEY, String(page));
-  const image = document.getElementById('mushafPageImage');
   const input = document.getElementById('mushafPageNumber');
   const label = document.getElementById('mushafPageLabel');
   const status = document.getElementById('mushafPageStatus');
+  const pages = document.getElementById('mushafPages');
   const previous = document.getElementById('mushafPreviousPage');
   const next = document.getElementById('mushafNextPage');
   if (input) input.value = String(page);
   if (label) label.textContent = `صفحة ${page} من 604`;
   if (previous) previous.disabled = page <= 1;
   if (next) next.disabled = page >= 604;
-  if (!image) return;
-  if (status) status.textContent = `جارٍ تحميل صفحة المصحف رقم ${page}…`;
-  image.alt = `صفحة ${page} من مصحف المدينة المنورة`;
-  image.onload = () => {
-    if (state.quranPage !== page) return;
-    if (status) status.textContent = `صفحة ${page} جاهزة للقراءة.`;
-
-  };
-  image.onerror = () => {
-    if (state.quranPage === page) {
-      if (status) status.textContent = 'تعذر تحميل الصفحة. تحقق من اتصال الإنترنت ثم أعد المحاولة.';
-    }
-  };
-  const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-  image.src = `https://api.islamic.app/v1/mushaf/page/${page}.svg?font=uthmani&theme=${theme}&width=1000`;
+  if (!pages) return;
+  const target = pages.querySelector('[data-page="' + page + '"]');
+  if (target) {
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (status) status.textContent = `صفحة ${page} من 604`;
+  }
 }
 
 function initMushafReader() {
@@ -906,13 +897,14 @@ function initMushafReader() {
   mushafReaderInitialized = true;
   const savedPage = Number(localStorage.getItem(MUSHAF_PAGE_STORAGE_KEY));
   if (Number.isInteger(savedPage) && savedPage >= 1 && savedPage <= 604) state.quranPage = savedPage;
+  const pages = document.getElementById('mushafPages');
   const previous = document.getElementById('mushafPreviousPage');
   const next = document.getElementById('mushafNextPage');
   const input = document.getElementById('mushafPageNumber');
   const go = document.getElementById('mushafGoToPage');
   const status = document.getElementById('mushafPageStatus');
-  document.getElementById('mushafZoomIn')?.addEventListener('click', () => setMushafZoom(mushafZoom + 0.25));
-  document.getElementById('mushafZoomOut')?.addEventListener('click', () => setMushafZoom(mushafZoom - 0.25));
+  document.getElementById('mushafZoomIn')?.addEventListener('click', () => setMushafZoom(mushafZoom + 0.15));
+  document.getElementById('mushafZoomOut')?.addEventListener('click', () => setMushafZoom(mushafZoom - 0.15));
   document.getElementById('mushafZoomReset')?.addEventListener('click', () => setMushafZoom(1));
   setMushafZoom(mushafZoom);
   previous?.addEventListener('click', () => renderMushafPage(state.quranPage - 1));
@@ -926,33 +918,60 @@ function initMushafReader() {
     renderMushafPage(page);
   };
   go?.addEventListener('click', goToPage);
-  input?.addEventListener('keydown', event => {
-    if (event.key === 'Enter') goToPage();
-  });
-  const pageFrame = document.querySelector('.mushaf-page-frame');
-  let swipeStart = null;
-  pageFrame?.addEventListener('pointerdown', event => {
-    if (event.pointerType !== 'touch') return;
-    swipeStart = { x: event.clientX, y: event.clientY, id: event.pointerId };
-  }, { passive: true });
-  pageFrame?.addEventListener('pointerup', event => {
-    if (!swipeStart || event.pointerId !== swipeStart.id) return;
-    const dx = event.clientX - swipeStart.x;
-    const dy = event.clientY - swipeStart.y;
-    swipeStart = null;
-    if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
-    renderMushafPage(state.quranPage + (dx < 0 ? 1 : -1));
-  }, { passive: true });
-  pageFrame?.addEventListener('pointercancel', () => { swipeStart = null; });
-  document.addEventListener('keydown', event => {
-    if (!document.getElementById('quran')?.classList.contains('active')) return;
-    if (event.target instanceof HTMLElement && (event.target.isContentEditable || /INPUT|TEXTAREA|SELECT|BUTTON/.test(event.target.tagName))) return;
-    if (event.key === 'ArrowLeft') { event.preventDefault(); renderMushafPage(state.quranPage + 1); }
-    if (event.key === 'ArrowRight') { event.preventDefault(); renderMushafPage(state.quranPage - 1); }
-  });
-  renderMushafPage(state.quranPage || 1);
-}
+  input?.addEventListener('keydown', event => { if (event.key === 'Enter') goToPage(); });
 
+  if (pages) {
+    const fragment = document.createDocumentFragment();
+    for (let page = 1; page <= 604; page += 1) {
+      const section = document.createElement('section');
+      section.className = 'mushaf-page-item';
+      section.dataset.page = String(page);
+      section.setAttribute('aria-label', `صفحة المصحف ${page}`);
+      const image = document.createElement('img');
+      image.className = 'mushaf-page-image';
+      image.alt = `صورة صفحة ${page} من مصحف المدينة المنورة`;
+      image.loading = 'lazy';
+      image.decoding = 'async';
+      image.width = 1000;
+      image.height = 1400;
+      image.dataset.src = `https://api.islamic.app/v1/mushaf/page/${page}.svg?font=uthmani&theme=light&width=1000`;
+      section.appendChild(image);
+      const number = document.createElement('span');
+      number.className = 'mushaf-page-number';
+      number.textContent = String(page);
+      section.appendChild(number);
+      fragment.appendChild(section);
+    }
+    pages.replaceChildren(fragment);
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        const img = entry.target.querySelector('img[data-src]');
+        if (img) {
+          img.src = img.dataset.src;
+          img.removeAttribute('data-src');
+          img.addEventListener('error', () => {
+            const note = document.getElementById('mushafPageStatus');
+            if (note) note.textContent = 'تعذر تحميل إحدى صفحات المصحف. تحقق من الاتصال.';
+          }, { once: true });
+        }
+        const visiblePage = Number(entry.target.dataset.page);
+        if (visiblePage) {
+          state.quranPage = visiblePage;
+          localStorage.setItem(MUSHAF_PAGE_STORAGE_KEY, String(visiblePage));
+          const label = document.getElementById('mushafPageLabel');
+          const field = document.getElementById('mushafPageNumber');
+          if (label) label.textContent = `صفحة ${visiblePage} من 604`;
+          if (field && document.activeElement !== field) field.value = String(visiblePage);
+          if (previous) previous.disabled = visiblePage <= 1;
+          if (next) next.disabled = visiblePage >= 604;
+        }
+      });
+    }, { root: document.querySelector('.mushaf-page-frame'), rootMargin: '900px 0px', threshold: 0.05 });
+    pages.querySelectorAll('.mushaf-page-item').forEach(item => observer.observe(item));
+    requestAnimationFrame(() => pages.querySelector(`[data-page="${state.quranPage}"]`)?.scrollIntoView({ block: 'start' }));
+  }
+}
 // ==================== Quran ====================
 const QURAN_RECITERS = [
   { id: 'ar.alafasy', name: 'مشاري راشد العفاسي' },
