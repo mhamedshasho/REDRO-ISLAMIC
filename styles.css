@@ -3287,6 +3287,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   width:100%;
   min-height:320px;
   height:auto;
+  max-height:none;
+  cursor:default;
   padding:0;
   border:0;
   background:transparent;
