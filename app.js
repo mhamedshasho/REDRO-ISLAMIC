@@ -2122,7 +2122,7 @@ sebhaTap = function() {
     countEl.classList.add('pop');
   }
 
-  if (state.sebha.count >= p.target) {
+  if (state.sebha.count > 0 && state.sebha.count % 100 === 0) {
     Sound.complete();
     if (state.settings?.vibration && navigator.vibrate) {
       navigator.vibrate([30, 40, 30, 40, 50]);
