@@ -28,3 +28,13 @@
 @media (max-width: 360px) {
   .ayahs-container { font-size: 1.2rem; line-height: 2.35; }
 }
+
+
+/* Android WebView and desktop fallback: use native Arabic glyph coverage. */
+.ayahs-container,
+.ayahs-container .ayah,
+.ayahs-container .bismillah,
+.ayahs-container .ayah-number {
+  font-family: system-ui, sans-serif !important;
+  font-synthesis: none;
+}
