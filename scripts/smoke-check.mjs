@@ -9,6 +9,7 @@ const scoreMigration = fs.readFileSync('database/migrations/003_serialize_daily_
 const mixedScoreMigration = fs.readFileSync('database/migrations/004_mixed_quiz_scoring.sql', 'utf8');
 const xpMigration = fs.readFileSync('database/migrations/005_xp_progression_scoring.sql', 'utf8');
 const activityScoringMigration = fs.readFileSync('database/migrations/006_activity_scoring_and_restore.sql', 'utf8');
+const dailyDeedsSebhaMigration = fs.readFileSync('database/migrations/008_daily_deeds_and_unlimited_sebha.sql', 'utf8');
 const quranReadingPointsMigration = fs.readFileSync('database/migrations/007_disable_quran_reading_points.sql', 'utf8');
 const html = fs.readFileSync('index.html', 'utf8');
 const css = fs.readFileSync('styles.css', 'utf8');
@@ -208,6 +209,9 @@ assert.ok(!/daily_points_limit_reached|daily_azkar_activity_limit_reached|300\\s
 assert.ok(xpMigration.includes('v_streak_bonus := v_streak * 2') && !xpMigration.includes('LEAST('), 'Streak XP must grow without an artificial ceiling');
 assert.ok(xpMigration.includes('quran_reference_invalid') && xpMigration.includes('10[0-9]|11[0-4]'), 'Quran scoring keys must reject invalid Surah and ayah references');
 assert.ok(activityScoringMigration.includes('CREATE OR REPLACE FUNCTION public.record_activity') && activityScoringMigration.includes('pg_advisory_xact_lock'), 'Activity scoring forward migration must preserve secure, serialized server-side awards');
+assert.ok(app.includes('state.deedsDate !== today') && app.includes('redro_deeds_date') && app.includes('state.deeds[i] = true'), 'Daily deeds must reset by local date and completed tasks must stay checked for that day');
+assert.ok(app.includes('state.sebha.count % 100 === 0') && app.includes('Math.floor(state.sebha.count / 100) + 1') && dailyDeedsSebhaMigration.includes('mod(v_number_two, 100) <> 0'), 'Sebha must score unlimited 100-count milestones');
+assert.ok(dailyDeedsSebhaMigration.includes("p_activity_key = 'deeds-complete'") && dailyDeedsSebhaMigration.includes('v_points := 10; v_xp := 25;'), 'Completing all daily deeds must receive a one-per-day completion bonus');
 assert.ok(xpMigration.includes("'prayer-Fajr','prayer-Dhuhr','prayer-Asr','prayer-Maghrib','prayer-Isha'"), 'Prayer check-ins must have fixed server-side scoring');
 assert.ok(fs.readFileSync('styles.css', 'utf8').includes('.weekly-challenges-grid') && fs.readFileSync('styles.css', 'utf8').includes('.achievement-item.is-unlocked'), 'New progression panels must have responsive styling');
 
