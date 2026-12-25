@@ -842,7 +842,6 @@ function showSection(id) {
   $$('.nav-item').forEach(item => {
     item.classList.toggle('active', item.dataset.section === id || (id === 'more' && item.dataset.section === 'more'));
   });
-  if (id === 'quran') renderMushafPage(state.quranPage || 1);
   if (id === 'azkar') {
     $('#azkarListView').classList.add('hidden');
     $('#azkarCategories').classList.remove('hidden');
@@ -858,162 +857,6 @@ function showSection(id) {
 }
 
 // ==================== Quran ====================
-const MUSHAF_PAGE_STORAGE_KEY = 'redro_mushaf_page_v1';
-let mushafReaderInitialized = false;
-let mushafZoom = 1;
-
-function setMushafZoom(value) {
-  mushafZoom = Math.max(1, Math.min(2.5, Math.round(value * 10) / 10));
-  const pages = document.getElementById('mushafPages');
-  const label = document.getElementById('mushafZoomLabel');
-  if (pages) pages.style.setProperty('--mushaf-zoom', String(mushafZoom));
-  if (label) label.textContent = `تكبير ${Math.round(mushafZoom * 100)}٪`;
-}
-
-function renderMushafPage(pageNumber) {
-  const page = Math.max(1, Math.min(604, Math.floor(Number(pageNumber) || 1)));
-  state.quranPage = page;
-  localStorage.setItem(MUSHAF_PAGE_STORAGE_KEY, String(page));
-  const input = document.getElementById('mushafPageNumber');
-  const label = document.getElementById('mushafPageLabel');
-  const status = document.getElementById('mushafPageStatus');
-  const pages = document.getElementById('mushafPages');
-  const previous = document.getElementById('mushafPreviousPage');
-  const next = document.getElementById('mushafNextPage');
-  if (input) input.value = String(page);
-  if (label) label.textContent = `صفحة ${page} من 604`;
-  if (previous) previous.disabled = page <= 1;
-  if (next) next.disabled = page >= 604;
-  if (!pages) return;
-  const target = pages.querySelector('[data-page="' + page + '"]');
-  if (target) {
-    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    if (status) status.textContent = `صفحة ${page} من 604`;
-  }
-}
-
-function initMushafReader() {
-  if (mushafReaderInitialized) return;
-  mushafReaderInitialized = true;
-  const savedPage = Number(localStorage.getItem(MUSHAF_PAGE_STORAGE_KEY));
-  if (Number.isInteger(savedPage) && savedPage >= 1 && savedPage <= 604) state.quranPage = savedPage;
-  const pages = document.getElementById('mushafPages');
-  const previous = document.getElementById('mushafPreviousPage');
-  const next = document.getElementById('mushafNextPage');
-  const input = document.getElementById('mushafPageNumber');
-  const go = document.getElementById('mushafGoToPage');
-  const status = document.getElementById('mushafPageStatus');
-  const surahSelect = document.getElementById('mushafSurahSelect');
-  const ayahInput = document.getElementById('mushafAyahNumber');
-  const findAyah = document.getElementById('mushafFindAyah');
-  if (surahSelect && surahSelect.options.length <= 1) {
-    SURAH_NAMES.forEach(surah => {
-      const option = document.createElement('option');
-      option.value = String(surah.number);
-      option.textContent = `${surah.number}. ${surah.name}`;
-      surahSelect.appendChild(option);
-    });
-  }
-  surahSelect?.addEventListener('change', () => {
-    const surah = SURAH_NAMES.find(item => item.number === Number(surahSelect.value));
-    if (ayahInput) { ayahInput.max = String(surah?.ayahs || 286); ayahInput.value = '1'; }
-  });
-  const locateAyah = async () => {
-    const surahNumber = Number(surahSelect?.value);
-    const ayahNumber = Number(ayahInput?.value);
-    const surah = SURAH_NAMES.find(item => item.number === surahNumber);
-    if (!surah || !Number.isInteger(ayahNumber) || ayahNumber < 1 || ayahNumber > surah.ayahs) {
-      if (status) status.textContent = 'اختر سورة وأدخل رقم آية صحيحاً.';
-      return;
-    }
-    if (findAyah) findAyah.disabled = true;
-    if (status) status.textContent = 'جارٍ تحديد صفحة الآية…';
-    try {
-      const response = await fetch(`https://api.alquran.cloud/v1/ayah/${surahNumber}:${ayahNumber}/quran-uthmani`);
-      if (!response.ok) throw new Error('ayah-lookup-failed');
-      const payload = await response.json();
-      const page = Number(payload?.data?.page);
-      if (!Number.isInteger(page) || page < 1 || page > 604) throw new Error('invalid-page');
-      renderMushafPage(page);
-      if (status) status.textContent = `سورة ${surah.name}، الآية ${ayahNumber} — صفحة المصحف ${page}`;
-    } catch (error) {
-      if (status) status.textContent = 'تعذر العثور على صفحة الآية. تحقق من الاتصال وحاول مجدداً.';
-    } finally {
-      if (findAyah) findAyah.disabled = false;
-    }
-  };
-  findAyah?.addEventListener('click', locateAyah);
-  ayahInput?.addEventListener('keydown', event => { if (event.key === 'Enter') locateAyah(); });
-  document.getElementById('mushafZoomIn')?.addEventListener('click', () => setMushafZoom(mushafZoom + 0.15));
-  document.getElementById('mushafZoomOut')?.addEventListener('click', () => setMushafZoom(mushafZoom - 0.15));
-  document.getElementById('mushafZoomReset')?.addEventListener('click', () => setMushafZoom(1));
-  setMushafZoom(mushafZoom);
-  previous?.addEventListener('click', () => renderMushafPage(state.quranPage - 1));
-  next?.addEventListener('click', () => renderMushafPage(state.quranPage + 1));
-  const goToPage = () => {
-    const page = Number(input?.value);
-    if (!Number.isInteger(page) || page < 1 || page > 604) {
-      if (status) status.textContent = 'أدخل رقم صفحة صحيحاً من 1 إلى 604.';
-      return;
-    }
-    renderMushafPage(page);
-  };
-  go?.addEventListener('click', goToPage);
-  input?.addEventListener('keydown', event => { if (event.key === 'Enter') goToPage(); });
-
-  if (pages) {
-    const fragment = document.createDocumentFragment();
-    for (let page = 1; page <= 604; page += 1) {
-      const section = document.createElement('section');
-      section.className = 'mushaf-page-item';
-      section.dataset.page = String(page);
-      section.setAttribute('aria-label', `صفحة المصحف ${page}`);
-      const image = document.createElement('img');
-      image.className = 'mushaf-page-image';
-      image.alt = `صورة صفحة ${page} من مصحف المدينة المنورة`;
-      image.loading = 'lazy';
-      image.decoding = 'async';
-      image.width = 1000;
-      image.height = 1400;
-      image.dataset.src = `https://raw.githubusercontent.com/mushafdatabase/MushafDatabase-Ligature-Based-SVG/main/SVG%20V1.0/${String(page).padStart(3, '0')}.svg`;
-      section.appendChild(image);
-      const number = document.createElement('span');
-      number.className = 'mushaf-page-number';
-      number.textContent = String(page);
-      section.appendChild(number);
-      fragment.appendChild(section);
-    }
-    pages.replaceChildren(fragment);
-    const observer = new IntersectionObserver(entries => {
-      entries.forEach(entry => {
-        if (!entry.isIntersecting) return;
-        const img = entry.target.querySelector('img[data-src]');
-        if (img) {
-          img.src = img.dataset.src;
-          img.removeAttribute('data-src');
-          img.addEventListener('error', () => {
-            const note = document.getElementById('mushafPageStatus');
-            if (note) note.textContent = 'تعذر تحميل إحدى صفحات المصحف. تحقق من الاتصال.';
-          }, { once: true });
-        }
-        const visiblePage = Number(entry.target.dataset.page);
-        if (visiblePage) {
-          state.quranPage = visiblePage;
-          localStorage.setItem(MUSHAF_PAGE_STORAGE_KEY, String(visiblePage));
-          const label = document.getElementById('mushafPageLabel');
-          const field = document.getElementById('mushafPageNumber');
-          if (label) label.textContent = `صفحة ${visiblePage} من 604`;
-          if (field && document.activeElement !== field) field.value = String(visiblePage);
-          if (previous) previous.disabled = visiblePage <= 1;
-          if (next) next.disabled = visiblePage >= 604;
-        }
-      });
-    }, { root: document.querySelector('.mushaf-page-frame'), rootMargin: '900px 0px', threshold: 0.05 });
-    pages.querySelectorAll('.mushaf-page-item').forEach(item => observer.observe(item));
-    requestAnimationFrame(() => pages.querySelector(`[data-page="${state.quranPage}"]`)?.scrollIntoView({ block: 'start' }));
-  }
-}
-// ==================== Quran ====================
 const QURAN_RECITERS = [
   { id: 'ar.alafasy', name: 'مشاري راشد العفاسي' },
   { id: 'ar.abdulbasitmurattal', name: 'عبد الباسط عبد الصمد' },
@@ -1026,59 +869,6 @@ function setOfflineProgress(percent, message) {
   const status = document.getElementById('offlineStatus');
   if (bar) bar.style.width = `${Math.max(0, Math.min(100, percent))}%`;
   if (status && message) status.textContent = message;
-}
-function surahAyahsFromApi(arData, enData) {
-  if (!arData || arData.code !== 200 || !arData.data || !Array.isArray(arData.data.ayahs) || !arData.data.ayahs.length) {
-    throw new Error('quran-arabic-response-invalid');
-  }
-  const arabicAyahs = arData.data.ayahs;
-  const englishAyahs = enData && enData.code === 200 && enData.data && Array.isArray(enData.data.ayahs) &&
-    enData.data.ayahs.length === arabicAyahs.length
-    ? enData.data.ayahs
-    : [];
-  return arabicAyahs.map((ayah, index) => {
-    if (!ayah || ayah.numberInSurah !== index + 1 || typeof ayah.text !== 'string' || !ayah.text.trim()) {
-      throw new Error('quran-arabic-ayah-invalid');
-    }
-    const translation = englishAyahs[index] && englishAyahs[index].text;
-    return {
-      numberInSurah: ayah.numberInSurah,
-      number: ayah.number,
-      text: ayah.text,
-      translation: typeof translation === 'string' ? translation : ''
-    };
-  });
-}
-async function downloadQuranText() {
-  if (!window.RedroOffline) return setOfflineProgress(0, 'التخزين غير المتصل غير متاح على هذا المتصفح.');
-  if (!window.confirm('سيتم تنزيل نص المصحف كاملًا باستخدام الإنترنت. يمكن استكمال السور المحفوظة مسبقًا. هل تريد المتابعة؟')) return;
-  let completed = 0;
-  try {
-    const savedSurahs = await RedroOffline.getAllSurahs();
-    const savedNumbers = new Set(savedSurahs.map((surah) => surah.number));
-    completed = SURAH_NAMES.filter((surah) => savedNumbers.has(surah.number)).length;
-    setOfflineProgress((completed / SURAH_NAMES.length) * 100, `المحفوظ مسبقًا: ${completed} من ${SURAH_NAMES.length} سورة`);
-    for (let i = 0; i < SURAH_NAMES.length; i += 1) {
-      const num = SURAH_NAMES[i].number;
-      if (savedNumbers.has(num)) continue;
-      const arabicRequest = fetch(`https://api.alquran.cloud/v1/surah/${num}/quran-uthmani`);
-      const translationRequest = fetch(`https://api.alquran.cloud/v1/surah/${num}/en.sahih`)
-        .then((response) => response.ok ? response.json() : null)
-        .catch(() => null);
-      const [arRes, enData] = await Promise.all([arabicRequest, translationRequest]);
-      if (!arRes.ok) throw new Error('quran-arabic-http-' + arRes.status);
-      const arData = await arRes.json();
-      if (!arData || !arData.data || arData.data.number !== num) throw new Error('quran-surah-number-mismatch');
-      await RedroOffline.putSurah({ number: num, name: SURAH_NAMES[i].name, ayahs: surahAyahsFromApi(arData, enData), downloadedAt: Date.now() });
-      savedNumbers.add(num);
-      completed += 1;
-      setOfflineProgress((completed / SURAH_NAMES.length) * 100, `تم تنزيل ${completed} من ${SURAH_NAMES.length} سورة`);
-    }
-    setOfflineProgress(100, 'تم تنزيل المصحف النصي كاملًا ويمكن استخدامه دون إنترنت.');
-  } catch (error) {
-    console.error('Offline Quran download error', error);
-    setOfflineProgress((completed / SURAH_NAMES.length) * 100, `توقف التنزيل بعد حفظ ${completed} من ${SURAH_NAMES.length} سورة. أعد المحاولة لاستكمال الباقي.`);
-  }
 }
 async function refreshOfflineStatus() {
   if (!window.RedroOffline) return;
@@ -1397,7 +1187,7 @@ function updateSebhaUI() {
 }
 
 function resetAppSettings() {
-  if (!window.confirm('إعادة الإعدادات الافتراضية؟ لن يتم حذف المصحف أو البيانات المنزلة.')) return;
+  if (!window.confirm('إعادة الإعدادات الافتراضية؟ لن يتم حذف البيانات المنزلة.')) return;
   state.settings = { theme: 'dark', sound: true, vibration: true, notifications: false, reciter: 'mishary', quranReciter: 'ar.alafasy', prayerNotifications: { ...DEFAULT_PRAYER_NOTIFICATIONS } };
   persistSettings(); applyTheme(); openSettings(); updateNotificationStatus('تمت إعادة الإعدادات الافتراضية.');
 }
@@ -1741,7 +1531,6 @@ function init() {
     catch (error) { console.error(`Redro initialization failed: ${name}`, error); }
   };
   initializeView('trusted adhkar data', useTrustedAdhkarApiData);
-  initializeView('Mushaf page reader', initMushafReader);
   initializeView('adhkar categories', renderAzkarCategories);
   initializeView('daily prayer tracker', renderPrayerTracker);
   initializeView('daily deeds', renderDeeds);
@@ -2116,7 +1905,6 @@ function setupSettingsUI() {
   document.getElementById('previewAdhan')?.addEventListener('click', playSelectedAdhan);
   document.getElementById('vibrationEnabled')?.addEventListener('change', e => { state.settings.vibration = e.target.checked; persistSettings(); });
   document.getElementById('soundEnabled')?.addEventListener('change', e => { state.settings.sound = e.target.checked; persistSettings(); });
-  document.getElementById('downloadQuranBtn')?.addEventListener('click', downloadQuranText);
   document.getElementById('downloadInterfaceAssetsBtn')?.addEventListener('click', downloadInterfaceAssets);
   document.getElementById('clearOfflineBtn')?.addEventListener('click', async () => {
     if (!window.RedroOffline || !window.confirm('حذف المصحف والأصوات المحفوظة على هذا الجهاز؟')) return;
