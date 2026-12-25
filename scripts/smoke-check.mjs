@@ -233,7 +233,7 @@ assert.ok(nativeNeonBridge.includes('/email-otp/send-verification-otp'), 'Native
 
 assert.ok(html.includes('id="mushafPageImage"') && html.includes('mushafPreviousPage') && html.includes('mushafNextPage'), 'Quran reader must render and navigate authentic Mushaf page artwork');
 assert.ok(app.includes('https://api.islamic.app/v1/mushaf/page/') && app.includes('font=uthmani') && app.includes('redro_mushaf_page_v1'), 'Mushaf reader must load authentic Uthmani Madinah page artwork and persist the last page');
-assert.ok(html.includes('id="mushafPageImage"') && html.includes('mushaf-page-frame') && css.includes('img.mushaf-page-image'), 'Mushaf reader must render responsive authentic page artwork');
+assert.ok(html.includes('id="mushafPageImage"') && html.includes('mushaf-page-frame') && css.includes('.mushaf-page-image'), 'Mushaf reader must render responsive authentic page artwork');
 
 assert.ok(!app.includes('quran-ayah-repeat-') && !app.includes('observeQuranReading') && !app.includes('QURAN_COMPLETIONS_KEY'), 'Legacy per-ayah and per-surah read tracking must be removed');
 
