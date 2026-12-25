@@ -130,8 +130,9 @@
             <span id="mushafPageLabel" class="mushaf-page-label">صفحة 1 من 604</span>
           </div>
           <div class="mushaf-page-frame">
-            <img id="mushafPageImage" class="mushaf-page-image" src="https://api.islamic.app/v1/mushaf/page/1.svg?font=uthmani&theme=light&width=1000" alt="صفحة 1 من مصحف المدينة المنورة" decoding="async">
+            <img id="mushafPageImage" class="mushaf-page-image" src="https://api.islamic.app/v1/mushaf/page/1.svg?font=uthmani&theme=light&width=1000" alt="صفحة 1 من مصحف المدينة المنورة" decoding="async" role="button" tabindex="0" aria-label="اضغط لتكبير صفحة المصحف">
           </div>
+          <p class="mushaf-zoom-hint"><i class="fas fa-search-plus" aria-hidden="true"></i> اضغط على الصفحة لفتح وضع القراءة المكبّر.</p>
           <p id="mushafPageStatus" class="mushaf-page-status" role="status" aria-live="polite">جارٍ تحميل صفحة المصحف…</p>
           <div class="mushaf-page-jump">
             <label for="mushafPageNumber">الانتقال إلى صفحة</label>
@@ -146,6 +147,21 @@
           </div>
           <p class="mushaf-source-note">عرض الصفحات عبر Islamic.app · يلزم الاتصال بالإنترنت لتحميل الصفحات.</p>
         </div>
+        <dialog id="mushafZoomDialog" class="mushaf-zoom-dialog" aria-label="وضع قراءة المصحف المكبّر">
+          <div class="mushaf-zoom-toolbar" dir="rtl">
+            <strong>وضع القراءة المكبّر</strong>
+            <div class="mushaf-zoom-actions">
+              <button type="button" id="mushafZoomOut" aria-label="تصغير" disabled>−</button>
+              <span id="mushafZoomLevel" aria-live="polite">100%</span>
+              <button type="button" id="mushafZoomIn" aria-label="تكبير">+</button>
+              <button type="button" id="mushafZoomReset">ملاءمة</button>
+              <button type="button" id="mushafZoomClose" aria-label="إغلاق">إغلاق</button>
+            </div>
+          </div>
+          <div id="mushafZoomScroll" class="mushaf-zoom-scroll">
+            <img id="mushafZoomImage" class="mushaf-zoom-image" alt="صفحة المصحف المكبّرة">
+          </div>
+        </dialog>
       </section>
 
       <!-- AZKAR SECTION -->
