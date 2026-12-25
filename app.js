@@ -885,11 +885,13 @@ function trackMushafReadingPage(page) {
   }, 60000);
 }
 
+let mushafFontSize = 30;
+
 function renderMushafPage(pageNumber) {
   const page = Math.max(1, Math.min(604, Math.floor(Number(pageNumber) || 1)));
   state.quranPage = page;
   localStorage.setItem(MUSHAF_PAGE_STORAGE_KEY, String(page));
-  const image = document.getElementById('mushafPageImage');
+  const content = document.getElementById('mushafPageImage');
   const input = document.getElementById('mushafPageNumber');
   const label = document.getElementById('mushafPageLabel');
   const status = document.getElementById('mushafPageStatus');
@@ -899,24 +901,69 @@ function renderMushafPage(pageNumber) {
   if (label) label.textContent = `صفحة ${page} من 604`;
   if (previous) previous.disabled = page <= 1;
   if (next) next.disabled = page >= 604;
-  if (!image) return;
-  if (status) status.textContent = `جارٍ تحميل صفحة المصحف رقم ${page}…`;
-  image.alt = `صفحة ${page} من مصحف المدينة المنورة`;
-  image.onload = () => {
-    if (state.quranPage !== page) return;
-    mushafLoadedPage = page;
-    if (status) status.textContent = `صفحة ${page} جاهزة للقراءة.`;
-    trackMushafReadingPage(page);
-  };
-  image.onerror = () => {
-    if (state.quranPage === page) {
-      mushafLoadedPage = null;
-      stopMushafReadingTimer();
-      if (status) status.textContent = 'تعذر تحميل الصفحة. تحقق من اتصال الإنترنت ثم أعد المحاولة.';
-    }
-  };
-  const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-  image.src = `https://api.islamic.app/v1/mushaf/page/${page}.svg?font=uthmani&theme=${theme}&width=1000`;
+  if (!content) return;
+
+  stopMushafReadingTimer();
+  mushafLoadedPage = null;
+  content.replaceChildren();
+  content.setAttribute('aria-busy', 'true');
+  if (status) status.textContent = `جارٍ تحميل نص الصفحة ${page}…`;
+
+  fetch(`https://api.alquran.cloud/v1/page/${page}/quran-uthmani`, { headers: { Accept: 'application/json' } })
+    .then(response => {
+      if (!response.ok) throw new Error('quran-page-http-' + response.status);
+      return response.json();
+    })
+    .then(payload => {
+      const ayahs = payload?.data?.ayahs;
+      if (payload?.code !== 200 || !Array.isArray(ayahs) || !ayahs.length ||
+          ayahs.some(ayah => !ayah || typeof ayah.text !== 'string' || !ayah.text.trim() || ayah.page !== page)) {
+        throw new Error('quran-page-response-invalid');
+      }
+      if (state.quranPage !== page) return;
+
+      const fragment = document.createDocumentFragment();
+      let activeSurah = null;
+      ayahs.forEach(ayah => {
+        const surahNumber = ayah.surah?.number;
+        if (surahNumber && surahNumber !== activeSurah) {
+          activeSurah = surahNumber;
+          const heading = document.createElement('h3');
+          heading.className = 'mushaf-surah-heading';
+          heading.textContent = ayah.surah.name;
+          fragment.appendChild(heading);
+          if (ayah.numberInSurah === 1 && surahNumber !== 1 && surahNumber !== 9) {
+            const basmala = document.createElement('p');
+            basmala.className = 'mushaf-basmala';
+            basmala.textContent = 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
+            fragment.appendChild(basmala);
+          }
+        }
+        const verse = document.createElement('span');
+        verse.className = 'mushaf-ayah';
+        verse.textContent = ayah.text + ' ';
+        const marker = document.createElement('span');
+        marker.className = 'mushaf-ayah-number';
+        marker.textContent = '۝' + String(ayah.numberInSurah).replace(/[0-9]/g, digit => '٠١٢٣٤٥٦٧٨٩'[Number(digit)]);
+        verse.appendChild(marker);
+        fragment.appendChild(verse);
+        fragment.appendChild(document.createTextNode(' '));
+      });
+
+      content.replaceChildren(fragment);
+      content.style.fontSize = mushafFontSize + 'px';
+      content.setAttribute('aria-busy', 'false');
+      mushafLoadedPage = page;
+      if (status) status.textContent = `صفحة ${page} جاهزة للقراءة.`;
+      trackMushafReadingPage(page);
+    })
+    .catch(error => {
+      if (state.quranPage !== page) return;
+      content.setAttribute('aria-busy', 'false');
+      content.textContent = 'تعذر تحميل نص الصفحة. تحقق من اتصال الإنترنت ثم أعد المحاولة.';
+      if (status) status.textContent = 'تعذر تحميل الصفحة. يمكنك إعادة المحاولة بالانتقال إلى الصفحة نفسها.';
+      console.error('Mushaf page load failed:', error);
+    });
 }
 
 function initMushafReader() {
@@ -929,60 +976,25 @@ function initMushafReader() {
   const input = document.getElementById('mushafPageNumber');
   const go = document.getElementById('mushafGoToPage');
   const status = document.getElementById('mushafPageStatus');
-  const zoomDialog = document.getElementById('mushafZoomDialog');
-  const zoomImage = document.getElementById('mushafZoomImage');
-  const zoomClose = document.getElementById('mushafZoomClose');
-  const zoomOut = document.getElementById('mushafZoomOut');
-  const zoomIn = document.getElementById('mushafZoomIn');
-  const zoomReset = document.getElementById('mushafZoomReset');
-  let zoomLevel = 1;
-  const applyMushafZoom = () => {
-    if (zoomImage) zoomImage.style.width = (zoomLevel * 100) + '%';
-    const zoomLabel = document.getElementById('mushafZoomLevel');
-    if (zoomLabel) zoomLabel.textContent = Math.round(zoomLevel * 100) + '%';
-    if (zoomOut) zoomOut.disabled = zoomLevel <= 1;
-    if (zoomIn) zoomIn.disabled = zoomLevel >= 2.5;
+  const fontDown = document.getElementById('mushafFontDown');
+  const fontUp = document.getElementById('mushafFontUp');
+  const fontLabel = document.getElementById('mushafFontSize');
+  const applyMushafFontSize = () => {
+    const pageContent = document.getElementById('mushafPageImage');
+    if (pageContent) pageContent.style.fontSize = mushafFontSize + 'px';
+    if (fontLabel) fontLabel.textContent = mushafFontSize + 'px';
+    if (fontDown) fontDown.disabled = mushafFontSize <= 22;
+    if (fontUp) fontUp.disabled = mushafFontSize >= 44;
   };
-  const openMushafZoom = () => {
-    const pageImage = document.getElementById('mushafPageImage');
-    if (!zoomDialog || !zoomImage || !pageImage?.src) return;
-    zoomLevel = 1;
-    zoomImage.src = pageImage.src;
-    zoomImage.alt = pageImage.alt;
-    applyMushafZoom();
-    if (typeof zoomDialog.showModal === 'function') zoomDialog.showModal();
-    else zoomDialog.setAttribute('open', '');
-  };
-  document.getElementById('mushafPageImage')?.addEventListener('click', openMushafZoom);
-  document.getElementById('mushafPageImage')?.addEventListener('keydown', event => {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      openMushafZoom();
-    }
+  fontDown?.addEventListener('click', () => {
+    mushafFontSize = Math.max(22, mushafFontSize - 2);
+    applyMushafFontSize();
   });
-  zoomClose?.addEventListener('click', () => {
-    if (typeof zoomDialog?.close === 'function') zoomDialog.close();
-    else zoomDialog?.removeAttribute('open');
+  fontUp?.addEventListener('click', () => {
+    mushafFontSize = Math.min(44, mushafFontSize + 2);
+    applyMushafFontSize();
   });
-  zoomOut?.addEventListener('click', () => {
-    zoomLevel = Math.max(1, +(zoomLevel - 0.25).toFixed(2));
-    applyMushafZoom();
-  });
-  zoomIn?.addEventListener('click', () => {
-    zoomLevel = Math.min(2.5, +(zoomLevel + 0.25).toFixed(2));
-    applyMushafZoom();
-  });
-  zoomReset?.addEventListener('click', () => {
-    zoomLevel = 1;
-    applyMushafZoom();
-    document.getElementById('mushafZoomScroll')?.scrollTo({ top: 0, left: 0 });
-  });
-  zoomDialog?.addEventListener('click', event => {
-    if (event.target === zoomDialog) {
-      if (typeof zoomDialog.close === 'function') zoomDialog.close();
-      else zoomDialog.removeAttribute('open');
-    }
-  });
+  applyMushafFontSize();
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stopMushafReadingTimer();
     else if (state.currentSection === 'quran' && mushafLoadedPage === state.quranPage) trackMushafReadingPage(state.quranPage);
