@@ -65,7 +65,7 @@ for (const question of questions) {
 assert.deepEqual(counts, { quran: 9, seerah: 8, azkar: 7 });
 
 assert.ok(app.includes('function normalizePersistedState()'), 'Persisted state must be normalized before rendering views');
-assert.ok(app.includes('initializeView(\'Mushaf page reader\', initMushafReader)'), 'Quran initialization must be isolated from unrelated renderer failures');
+assert.ok(!app.includes('initMushafReader') && !app.includes('renderMushafPage'), 'The Quran reading interface and page renderer must be removed');
 assert.ok(app.includes('initializeView(\'adhkar categories\', renderAzkarCategories)'), 'Adhkar initialization must be isolated from unrelated renderer failures');
 assert.ok(app.includes('initializeView(\'sebha\', updateSebhaUI)'), 'Sebha initialization must be isolated from unrelated renderer failures');
 assert.ok(app.includes('Redro initialization failed:'), 'Initialization errors must be logged with the failing view name');
@@ -116,13 +116,7 @@ assert.ok(offlineData.includes('ayah.numberInSurah !== index + 1'), 'Offline Qur
 assert.ok(offlineData.includes('function replaceSurahs(records)'), 'Offline Quran backups must support atomic batch writes');
 assert.ok(offlineData.includes('store.clear()') && offlineData.includes('store.put(record)'), 'Atomic Quran batch writes must use one IndexedDB transaction');
 assert.ok(app.includes('RedroOffline.replaceSurahs(backup.surahs)'), 'Backup import must use atomic Quran batch writes when available');
-assert.ok(app.includes('quran-arabic-response-invalid'), 'Offline Quran downloads must reject malformed Arabic API payloads');
 assert.ok(app.includes('enData.data.ayahs.length === arabicAyahs.length'), 'Mismatched translation counts must be ignored while preserving valid Arabic ayahs');
-assert.ok(app.includes('const translationRequest = fetch(') && app.includes('.catch(() => null)'), 'Translation network failures must not reject the Arabic Quran download request');
-assert.ok(app.includes('quran-surah-number-mismatch'), 'Offline Quran downloads must reject a response for the wrong Surah');
-assert.ok(app.includes('const savedSurahs = await RedroOffline.getAllSurahs();'), 'Offline Quran downloads must inspect already saved Surahs before requesting data');
-assert.ok(app.includes('if (savedNumbers.has(num)) continue;'), 'Offline Quran downloads must skip Surahs already stored locally');
-assert.ok(app.includes('توقف التنزيل بعد حفظ ${completed} من ${SURAH_NAMES.length} سورة'), 'Interrupted Quran downloads must report retained progress for resuming');
 assert.ok(app.includes('cached.date === dateKey'), 'Prayer cache must be limited to the current local date');
 assert.ok(app.includes('let prayerTimesRequestToken = 0;'), 'Prayer requests must have a monotonic freshness token');
 assert.ok(app.includes('requestToken !== prayerTimesRequestToken') && app.includes('state.location.lat !== lat') && app.includes('localDateKey() !== dateKey'), 'Stale prayer responses must not overwrite newer location or date state');
@@ -133,7 +127,6 @@ assert.ok(app.includes('state.prayerTimes = null;'), 'Missing offline prayer cac
 assert.ok(app.includes('Math.abs(Number(cached.lat) - lat) < 0.001'), 'Prayer cache must match the saved location');
 assert.ok(app.includes("window.addEventListener('online', () => fetchPrayerTimes())"), 'Prayer times must refresh when connectivity returns');
 
-assert.ok(packageJson.scripts.build.includes('quran-typography.css'), 'Build must package Quran typography CSS');
 assert.ok(packageJson.scripts.build.includes('accessibility-responsive.css'), 'Build must package accessibility and responsive CSS');
 assert.ok(accessibilityCss.includes(':focus-visible'), 'Keyboard users must receive a visible focus indicator');
 assert.ok(accessibilityCss.includes('.toggle-input:focus-visible + .toggle-ui'), 'Keyboard focus must remain visible on custom settings toggles');
@@ -144,10 +137,8 @@ assert.ok(packageJson.scripts.build.includes('quiz/questions.json'), 'Build must
 assert.ok(packageJson.scripts.build.includes('cp -R assets www/assets'), 'Website build must publish the complete app asset directory');
 assert.ok(serviceWorker.includes("'./assets/logo-square-192.png'"), 'Service worker must precache the app icon assets');
 assert.ok(serviceWorker.includes("'./account.js'"), 'Service worker must precache the account module');
-assert.ok(serviceWorker.includes("'./quran-typography.css'"), 'Service worker must precache Quran typography');
 assert.ok(serviceWorker.includes("'./accessibility-responsive.css'"), 'Service worker must precache accessibility and responsive styles');
 assert.ok(serviceWorker.includes("'./quiz/questions.json'"), 'Service worker must precache quiz questions');
-assert.ok(serviceWorker.includes("const CACHE_NAME = 'redro-islamic-v35'"), 'The service worker cache version must advance after restoring the original Mushaf reader');
 assert.ok(serviceWorker.includes('// Browser/PWA users use their own hosted origin with a network-first cache.'), 'Browser/PWA assets must use their own hosted origin');
 assert.ok(serviceWorker.includes("if (url.origin !== self.location.origin) return;"), 'The app must not cache arbitrary third-party responses');
 assert.ok(serviceWorker.includes("if (request.mode === 'navigate')"), 'Offline navigation must fall back to the cached app shell');
@@ -231,13 +222,6 @@ assert.ok(nativeNeonBridge.includes("CapacitorNeon.verifyOtp({ email, token: otp
 assert.ok(nativeNeonBridge.includes('/email-otp/send-verification-otp'), 'Native app must be able to resend verification OTPs');
 
 
-assert.ok(html.includes('id="mushafPages"') && html.includes('mushafPreviousPage') && html.includes('mushafNextPage'), 'Quran reader must render and navigate continuous authentic Mushaf page artwork');
-assert.ok(html.includes('id="mushafSurahSelect"') && html.includes('id="mushafAyahNumber"') && html.includes('id="mushafFindAyah"'), 'Mushaf reader must expose Surah and ayah lookup controls');
-assert.ok(app.includes("document.getElementById('mushafSurahSelect')") && app.includes("document.getElementById('mushafAyahNumber')"), 'Mushaf lookup must bind the Surah and ayah controls');
-assert.ok(app.includes('api.alquran.cloud/v1/ayah/') && app.includes('payload?.data?.page') && app.includes('renderMushafPage(page)'), 'Mushaf lookup must resolve an ayah to its authentic page image');
-assert.ok(app.includes('ayahNumber > surah.ayahs') && app.includes("event.key === 'Enter'"), 'Mushaf lookup must validate ayah bounds and support Enter');
-assert.ok(app.includes('https://raw.githubusercontent.com/mushafdatabase/MushafDatabase-Ligature-Based-SVG/main/SVG%20V1.0/') && app.includes("String(page).padStart(3, '0')") && app.includes('redro_mushaf_page_v1'), 'Mushaf reader must load font-independent vector path pages and persist the last page');
-assert.ok(html.includes('id="mushafPages"') && html.includes('mushaf-page-frame') && css.includes('.mushaf-page-image'), 'Mushaf reader must render responsive continuous page artwork');
 
 assert.ok(!app.includes('quran-ayah-repeat-') && !app.includes('observeQuranReading') && !app.includes('QURAN_COMPLETIONS_KEY'), 'Legacy per-ayah and per-surah read tracking must be removed');
 
@@ -245,9 +229,9 @@ assert.ok(!html.includes('يحتاج هذا الجهاز إلى تحديث WebVi
 assert.ok(html.includes('event.target.tagName === \'SCRIPT\''), 'Startup fallback must distinguish failed script loads from ordinary runtime or image errors');
 assert.ok(html.includes('تأخر تشغيل التطبيق. تحقق من اتصال الإنترنت'), 'Startup timeout must provide an actionable loading message');
 
-assert.ok(css.includes('body:has(#quran.active) #quran .mushaf-page-frame') && css.includes('object-fit:contain'), 'Quran reader must use an immersive full-page viewport without cropping the Mushaf page');
-assert.ok(app.includes('let mushafZoom = 1;'), 'Mushaf must open at full-page fit by default');
 
-assert.ok(app.includes('IntersectionObserver') && app.includes('loading = \'lazy\''), 'Mushaf pages must load progressively as images while scrolling');
-assert.ok(app.includes('mushaf-page-item') && app.includes('data-src') && app.includes('scrollIntoView'), 'Mushaf reader must support continuous page scrolling and page jumps');
 
+
+assert.ok(!html.includes('data-section="quran"') && !html.includes('id="mushafPages"'), 'Quran reading entry points and page UI must be removed');
+assert.ok(app.includes("category:'quran'") && app.includes("'quiz-quran'"), 'Quran knowledge questions and quiz scoring must remain available');
+assert.ok(!app.includes('downloadQuranText') && !html.includes('downloadQuranBtn'), 'Quran text-reading downloads must be removed');
