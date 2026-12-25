@@ -870,28 +870,15 @@ function stopMushafReadingTimer() {
   mushafReadingToken += 1;
 }
 
-function trackMushafReadingPage(page) {
-  stopMushafReadingTimer();
-  if (document.hidden || state.currentSection !== 'quran' || mushafLoadedPage !== page) return;
-  const token = mushafReadingToken;
-  mushafReadingTimer = setTimeout(async () => {
-    if (token !== mushafReadingToken || document.hidden || state.currentSection !== 'quran' || state.quranPage !== page) return;
-    const dateKey = localDateKey();
-    const activityKey = `quran-page-${page}`;
-    const alreadyRecorded = getMyActivityLog().some(item => item.key === activityKey && item.date === dateKey);
-    if (alreadyRecorded) return;
-    const saved = await recordMyActivity(activityKey, 'قراءة صفحة من القرآن', `قراءة الصفحة ${page} من المصحف لمدة دقيقة`, 5);
-    if (saved) renderMyActivities();
-  }, 60000);
+function trackMushafReadingPage() {
+  // Reading the Quran never awards competition points.
 }
-
-let mushafFontSize = 30;
 
 function renderMushafPage(pageNumber) {
   const page = Math.max(1, Math.min(604, Math.floor(Number(pageNumber) || 1)));
   state.quranPage = page;
   localStorage.setItem(MUSHAF_PAGE_STORAGE_KEY, String(page));
-  const content = document.getElementById('mushafPageImage');
+  const image = document.getElementById('mushafPageImage');
   const input = document.getElementById('mushafPageNumber');
   const label = document.getElementById('mushafPageLabel');
   const status = document.getElementById('mushafPageStatus');
@@ -901,26 +888,24 @@ function renderMushafPage(pageNumber) {
   if (label) label.textContent = `صفحة ${page} من 604`;
   if (previous) previous.disabled = page <= 1;
   if (next) next.disabled = page >= 604;
-  if (!content) return;
-
-  stopMushafReadingTimer();
-  mushafLoadedPage = null;
-  content.onload = () => {
+  if (!image) return;
+  if (status) status.textContent = `جارٍ تحميل صفحة المصحف رقم ${page}…`;
+  image.alt = `صفحة ${page} من مصحف المدينة المنورة`;
+  image.onload = () => {
     if (state.quranPage !== page) return;
-    content.setAttribute('aria-busy', 'false');
     mushafLoadedPage = page;
     if (status) status.textContent = `صفحة ${page} جاهزة للقراءة.`;
-    trackMushafReadingPage(page);
+
   };
-  content.onerror = () => {
-    if (state.quranPage !== page) return;
-    content.setAttribute('aria-busy', 'false');
-    if (status) status.textContent = 'تعذر تحميل صفحة المصحف. تحقق من الاتصال ثم أعد المحاولة.';
+  image.onerror = () => {
+    if (state.quranPage === page) {
+      mushafLoadedPage = null;
+      stopMushafReadingTimer();
+      if (status) status.textContent = 'تعذر تحميل الصفحة. تحقق من اتصال الإنترنت ثم أعد المحاولة.';
+    }
   };
-  content.alt = `صفحة ${page} من مصحف المدينة المنورة بالرسم العثماني`;
-  content.setAttribute('aria-busy', 'true');
-  if (status) status.textContent = `جارٍ تحميل صفحة المصحف ${page}…`;
-  content.src = `https://api.islamic.app/v1/mushaf/page/${page}.svg?font=uthmani&theme=light&width=1600`;
+  const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  image.src = `https://api.islamic.app/v1/mushaf/page/${page}.svg?font=uthmani&theme=${theme}&width=1000`;
 }
 
 function initMushafReader() {
