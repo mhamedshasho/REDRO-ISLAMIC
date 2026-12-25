@@ -908,6 +908,7 @@ function renderMushafPage(pageNumber) {
   content.onload = () => {
     if (state.quranPage !== page) return;
     content.setAttribute('aria-busy', 'false');
+    mushafLoadedPage = page;
     if (status) status.textContent = `صفحة ${page} جاهزة للقراءة.`;
     trackMushafReadingPage(page);
   };
