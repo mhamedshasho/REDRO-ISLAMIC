@@ -3204,8 +3204,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .mushaf-reader-heading h3 { margin:0 0 4px; font-size:1.05rem; }
 .mushaf-reader-heading p,.mushaf-completion p { margin:0; color:var(--text-muted); font-size:.82rem; line-height:1.7; }
 .mushaf-page-label { flex:0 0 auto; padding:7px 11px; border:1px solid var(--border); border-radius:999px; font-size:.8rem; font-weight:800; font-variant-numeric:tabular-nums; }
-.mushaf-page-frame { overflow:hidden; width:100%; min-height:360px; border:1px solid var(--border); border-radius:18px; background:#fff; box-shadow:0 10px 32px rgba(0,0,0,.09); }
-.mushaf-page-image { display:block; width:100%; height:auto; min-height:360px; object-fit:contain; background:#fff; }
+.mushaf-zoom-controls { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px; }
+.mushaf-zoom-controls span { min-width:105px; text-align:center; color:var(--text-muted); font-size:.8rem; font-weight:800; font-variant-numeric:tabular-nums; }
+.mushaf-page-frame { overflow:auto; width:100%; min-height:360px; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; border:1px solid var(--border); border-radius:18px; background:#fff; box-shadow:0 10px 32px rgba(0,0,0,.09); }
+.mushaf-page-image { display:block; width:100%; max-width:none; height:auto; min-height:360px; object-fit:contain; background:#fff; }
 .mushaf-page-status { min-height:1.5em; margin:0; text-align:center; color:var(--text-muted); font-size:.8rem; }
 .mushaf-page-jump { display:grid; gap:8px; }
 .mushaf-page-jump label { font-size:.85rem; font-weight:700; }
@@ -3224,4 +3226,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   .mushaf-page-image { max-height:calc(100vh - 260px); }
   .mushaf-completion { grid-template-columns:1fr auto; align-items:center; }
   .mushaf-completion .primary-btn { width:auto; min-width:210px; }
+}
+
+@media (max-width: 600px) {
+  .mushaf-page-frame { min-height:0; max-height:72vh; border-radius:12px; }
+  .mushaf-page-image { min-height:0; }
+  .mushaf-zoom-controls .small-btn { min-height:40px; min-width:42px; }
 }
