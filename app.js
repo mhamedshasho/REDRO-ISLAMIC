@@ -860,20 +860,6 @@ function showSection(id) {
 // ==================== Quran ====================
 const MUSHAF_PAGE_STORAGE_KEY = 'redro_mushaf_page_v1';
 let mushafReaderInitialized = false;
-let mushafReadingTimer = null;
-let mushafReadingToken = 0;
-let mushafLoadedPage = null;
-
-function stopMushafReadingTimer() {
-  if (mushafReadingTimer) clearTimeout(mushafReadingTimer);
-  mushafReadingTimer = null;
-  mushafReadingToken += 1;
-}
-
-function trackMushafReadingPage() {
-  // Reading the Quran never awards competition points.
-}
-
 function renderMushafPage(pageNumber) {
   const page = Math.max(1, Math.min(604, Math.floor(Number(pageNumber) || 1)));
   state.quranPage = page;
@@ -893,14 +879,11 @@ function renderMushafPage(pageNumber) {
   image.alt = `صفحة ${page} من مصحف المدينة المنورة`;
   image.onload = () => {
     if (state.quranPage !== page) return;
-    mushafLoadedPage = page;
     if (status) status.textContent = `صفحة ${page} جاهزة للقراءة.`;
 
   };
   image.onerror = () => {
     if (state.quranPage === page) {
-      mushafLoadedPage = null;
-      stopMushafReadingTimer();
       if (status) status.textContent = 'تعذر تحميل الصفحة. تحقق من اتصال الإنترنت ثم أعد المحاولة.';
     }
   };
@@ -918,10 +901,6 @@ function initMushafReader() {
   const input = document.getElementById('mushafPageNumber');
   const go = document.getElementById('mushafGoToPage');
   const status = document.getElementById('mushafPageStatus');
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) stopMushafReadingTimer();
-    else if (state.currentSection === 'quran' && mushafLoadedPage === state.quranPage) trackMushafReadingPage(state.quranPage);
-  });
   previous?.addEventListener('click', () => renderMushafPage(state.quranPage - 1));
   next?.addEventListener('click', () => renderMushafPage(state.quranPage + 1));
   const goToPage = () => {
