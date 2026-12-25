@@ -136,6 +136,17 @@
             <div id="mushafPages" class="mushaf-pages" aria-label="صفحات مصحف المدينة المنورة"></div>
           </div>
           <p id="mushafPageStatus" class="mushaf-page-status" role="status" aria-live="polite">جارٍ تحميل صفحة المصحف…</p>
+          <div class="mushaf-search-tools" dir="rtl">
+            <div class="mushaf-search-title"><i class="fas fa-magnifying-glass"></i><strong>ابحث وانتقل إلى آية</strong></div>
+            <div class="mushaf-search-controls">
+              <select id="mushafSurahSelect" aria-label="اختر السورة">
+                <option value="">اختر السورة</option>
+              </select>
+              <input id="mushafAyahNumber" type="number" inputmode="numeric" min="1" max="286" placeholder="رقم الآية" aria-label="رقم الآية">
+              <button type="button" id="mushafFindAyah" class="ctrl-btn">اعرض الآية</button>
+            </div>
+            <p class="mushaf-search-hint">اختر السورة ورقم الآية للانتقال إلى صفحة المصحف المصوّرة التي تحتويها.</p>
+          </div>
           <div class="mushaf-page-jump">
             <label for="mushafPageNumber">الانتقال إلى صفحة</label>
             <div class="mushaf-page-jump-controls">
