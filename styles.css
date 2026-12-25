@@ -3333,3 +3333,41 @@ body:has(#quran.active) #quran .section-header button:focus-visible {
   body:has(#quran.active) #quran .mushaf-page-image { transition:none; }
 }
 
+
+
+/* Arabic font resilience: prefer installed Arabic-capable system fonts when web fonts fail. */
+html, body, button, input, select, textarea, label, .section, .modal, .card {
+  font-family: "Cairo", "Noto Sans Arabic", "Noto Naskh Arabic", "Noto Sans", Tahoma, Arial, sans-serif;
+}
+.ayahs-container, .ayahs-container * {
+  font-family: "Amiri Quran", "KFGQPC Uthmanic Script HAFS", "Noto Naskh Arabic", "Amiri", "Noto Sans Arabic", Tahoma, serif;
+}
+
+/* Continuous image-based Mushaf reader (no retyped Quran text). */
+body:has(#quran.active) { overflow:hidden; }
+body:has(#quran.active) .top-header,
+body:has(#quran.active) .bottom-nav { display:none !important; }
+body:has(#quran.active) #quran.active {
+  position:fixed; inset:0; z-index:500; display:flex; flex-direction:column;
+  gap:8px; overflow:hidden; padding:max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom));
+}
+body:has(#quran.active) #quran .section-header { flex:0 0 42px; min-height:42px; margin:0; }
+body:has(#quran.active) #quran .mushaf-reader { display:flex; flex:1 1 auto; min-height:0; width:100%; padding:0; margin:0; }
+body:has(#quran.active) #quran .mushaf-reader-heading,
+body:has(#quran.active) #quran .mushaf-zoom-controls,
+body:has(#quran.active) #quran .mushaf-page-status,
+body:has(#quran.active) #quran .mushaf-page-jump,
+body:has(#quran.active) #quran .mushaf-source-note { display:none !important; }
+body:has(#quran.active) #quran .mushaf-page-frame {
+  display:block; flex:1 1 auto; width:100%; min-height:0; max-height:none;
+  overflow-y:auto; overflow-x:hidden; padding:0; border:0; border-radius:0;
+  box-shadow:none; background:#eee; -webkit-overflow-scrolling:touch; overscroll-behavior:contain;
+}
+.mushaf-pages { width:100%; --mushaf-zoom:1; }
+.mushaf-page-item { position:relative; width:100%; margin:0 auto 10px; padding:0; background:#fff; }
+.mushaf-page-item img { display:block; width:calc(100% * var(--mushaf-zoom)); height:auto; margin:0 auto; object-fit:contain; background:#fff; }
+.mushaf-page-number { display:block; padding:3px 0 8px; text-align:center; color:#777; font:600 11px/1.4 Tahoma,Arial,sans-serif; background:#fff; }
+.mushaf-page-item img[data-src] { min-height:60vh; }
+@media (min-width:720px) {
+  .mushaf-page-item { max-width:760px; margin-bottom:16px; }
+}
