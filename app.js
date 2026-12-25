@@ -929,6 +929,27 @@ function initMushafReader() {
   input?.addEventListener('keydown', event => {
     if (event.key === 'Enter') goToPage();
   });
+  const pageFrame = document.querySelector('.mushaf-page-frame');
+  let swipeStart = null;
+  pageFrame?.addEventListener('pointerdown', event => {
+    if (event.pointerType !== 'touch') return;
+    swipeStart = { x: event.clientX, y: event.clientY, id: event.pointerId };
+  }, { passive: true });
+  pageFrame?.addEventListener('pointerup', event => {
+    if (!swipeStart || event.pointerId !== swipeStart.id) return;
+    const dx = event.clientX - swipeStart.x;
+    const dy = event.clientY - swipeStart.y;
+    swipeStart = null;
+    if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
+    renderMushafPage(state.quranPage + (dx < 0 ? 1 : -1));
+  }, { passive: true });
+  pageFrame?.addEventListener('pointercancel', () => { swipeStart = null; });
+  document.addEventListener('keydown', event => {
+    if (!document.getElementById('quran')?.classList.contains('active')) return;
+    if (event.target instanceof HTMLElement && (event.target.isContentEditable || /INPUT|TEXTAREA|SELECT|BUTTON/.test(event.target.tagName))) return;
+    if (event.key === 'ArrowLeft') { event.preventDefault(); renderMushafPage(state.quranPage + 1); }
+    if (event.key === 'ArrowRight') { event.preventDefault(); renderMushafPage(state.quranPage - 1); }
+  });
   renderMushafPage(state.quranPage || 1);
 }
 
