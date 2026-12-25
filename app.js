@@ -882,8 +882,6 @@ function renderMushafPage(pageNumber) {
   const next = document.getElementById('mushafNextPage');
   if (input) input.value = String(page);
   if (label) label.textContent = `صفحة ${page} من 604`;
-  const compactLabel = document.getElementById('mushafPageLabelCompact');
-  if (compactLabel) compactLabel.textContent = `${page} / 604`;
   if (previous) previous.disabled = page <= 1;
   if (next) next.disabled = page >= 604;
   if (!image) return;
@@ -913,20 +911,6 @@ function initMushafReader() {
   const input = document.getElementById('mushafPageNumber');
   const go = document.getElementById('mushafGoToPage');
   const status = document.getElementById('mushafPageStatus');
-  const eyeMode = document.getElementById('mushafEyeMode');
-  const compactPageLabel = document.getElementById('mushafPageLabelCompact');
-  const applyEyeMode = night => {
-    document.getElementById('quran')?.classList.toggle('mushaf-night', night);
-    if (eyeMode) {
-      eyeMode.setAttribute('aria-pressed', String(night));
-      eyeMode.textContent = night ? 'الوضع النهاري' : 'الوضع الليلي';
-    }
-    try { localStorage.setItem('redro_mushaf_eye_mode', night ? 'night' : 'warm'); } catch (_) {}
-  };
-  let savedEyeMode = 'warm';
-  try { savedEyeMode = localStorage.getItem('redro_mushaf_eye_mode') || 'warm'; } catch (_) {}
-  applyEyeMode(savedEyeMode === 'night');
-  eyeMode?.addEventListener('click', () => applyEyeMode(!document.getElementById('quran')?.classList.contains('mushaf-night')));
   document.getElementById('mushafZoomIn')?.addEventListener('click', () => setMushafZoom(mushafZoom + 0.25));
   document.getElementById('mushafZoomOut')?.addEventListener('click', () => setMushafZoom(mushafZoom - 0.25));
   document.getElementById('mushafZoomReset')?.addEventListener('click', () => setMushafZoom(1));
