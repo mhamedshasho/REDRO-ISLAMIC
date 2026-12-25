@@ -903,6 +903,47 @@ function initMushafReader() {
   const input = document.getElementById('mushafPageNumber');
   const go = document.getElementById('mushafGoToPage');
   const status = document.getElementById('mushafPageStatus');
+  const surahSelect = document.getElementById('mushafSurahSelect');
+  const ayahInput = document.getElementById('mushafAyahNumber');
+  const findAyah = document.getElementById('mushafFindAyah');
+  if (surahSelect && surahSelect.options.length <= 1) {
+    SURAH_NAMES.forEach(surah => {
+      const option = document.createElement('option');
+      option.value = String(surah.number);
+      option.textContent = `${surah.number}. ${surah.name}`;
+      surahSelect.appendChild(option);
+    });
+  }
+  surahSelect?.addEventListener('change', () => {
+    const surah = SURAH_NAMES.find(item => item.number === Number(surahSelect.value));
+    if (ayahInput) { ayahInput.max = String(surah?.ayahs || 286); ayahInput.value = '1'; }
+  });
+  const locateAyah = async () => {
+    const surahNumber = Number(surahSelect?.value);
+    const ayahNumber = Number(ayahInput?.value);
+    const surah = SURAH_NAMES.find(item => item.number === surahNumber);
+    if (!surah || !Number.isInteger(ayahNumber) || ayahNumber < 1 || ayahNumber > surah.ayahs) {
+      if (status) status.textContent = 'اختر سورة وأدخل رقم آية صحيحاً.';
+      return;
+    }
+    if (findAyah) findAyah.disabled = true;
+    if (status) status.textContent = 'جارٍ تحديد صفحة الآية…';
+    try {
+      const response = await fetch(`https://api.alquran.cloud/v1/ayah/${surahNumber}:${ayahNumber}/quran-uthmani`);
+      if (!response.ok) throw new Error('ayah-lookup-failed');
+      const payload = await response.json();
+      const page = Number(payload?.data?.page);
+      if (!Number.isInteger(page) || page < 1 || page > 604) throw new Error('invalid-page');
+      renderMushafPage(page);
+      if (status) status.textContent = `سورة ${surah.name}، الآية ${ayahNumber} — صفحة المصحف ${page}`;
+    } catch (error) {
+      if (status) status.textContent = 'تعذر العثور على صفحة الآية. تحقق من الاتصال وحاول مجدداً.';
+    } finally {
+      if (findAyah) findAyah.disabled = false;
+    }
+  };
+  findAyah?.addEventListener('click', locateAyah);
+  ayahInput?.addEventListener('keydown', event => { if (event.key === 'Enter') locateAyah(); });
   document.getElementById('mushafZoomIn')?.addEventListener('click', () => setMushafZoom(mushafZoom + 0.15));
   document.getElementById('mushafZoomOut')?.addEventListener('click', () => setMushafZoom(mushafZoom - 0.15));
   document.getElementById('mushafZoomReset')?.addEventListener('click', () => setMushafZoom(1));
