@@ -932,12 +932,6 @@ function renderMushafPage(pageNumber) {
           heading.className = 'mushaf-surah-heading';
           heading.textContent = ayah.surah.name;
           fragment.appendChild(heading);
-          if (ayah.numberInSurah === 1 && surahNumber !== 1 && surahNumber !== 9) {
-            const basmala = document.createElement('p');
-            basmala.className = 'mushaf-basmala';
-            basmala.textContent = 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
-            fragment.appendChild(basmala);
-          }
         }
         const verse = document.createElement('span');
         verse.className = 'mushaf-ayah';
