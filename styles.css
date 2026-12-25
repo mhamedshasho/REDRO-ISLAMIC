@@ -3371,3 +3371,19 @@ body:has(#quran.active) #quran .mushaf-page-frame {
 @media (min-width:720px) {
   .mushaf-page-item { max-width:760px; margin-bottom:16px; }
 }
+
+
+/* Use the platform's bundled Arabic fallback instead of unavailable remote webfonts. */
+:root, html, body, body *,
+button, input, select, textarea {
+  font-family: system-ui, sans-serif !important;
+  font-synthesis: none;
+}
+.azkar-reader-card .azkar-text,
+.azkar-reader-card .azkar-evidence,
+.ayahs-container,
+.ayahs-container *,
+.quran-text,
+.arabic-text {
+  font-family: system-ui, sans-serif !important;
+}
