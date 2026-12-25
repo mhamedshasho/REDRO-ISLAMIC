@@ -3245,3 +3245,96 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   .mushaf-completion { grid-template-columns:1fr auto; align-items:center; }
   .mushaf-completion .primary-btn { width:auto; min-width:210px; }
 }
+
+
+/* Text-based Mushaf reader: render Uthmani text with an Arabic Quran font,
+   not a low-resolution external page image. */
+.mushaf-reading-tools {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+  padding:10px 14px;
+  border:1px solid var(--border);
+  border-radius:14px;
+  background:var(--card);
+  color:var(--text);
+}
+.mushaf-reading-tools span { font-size:.88rem; font-weight:700; }
+.mushaf-reading-tools strong { min-width:48px; text-align:center; font-size:.82rem; font-variant-numeric:tabular-nums; }
+.mushaf-reading-tools button {
+  width:40px;
+  height:40px;
+  border:1px solid var(--border);
+  border-radius:11px;
+  background:var(--surface, var(--card));
+  color:var(--text);
+  font-size:1.35rem;
+  font-weight:800;
+}
+.mushaf-reading-tools button:disabled { opacity:.4; }
+.mushaf-page-frame {
+  overflow:visible;
+  min-height:0;
+  padding:clamp(14px,3vw,30px);
+  border:1px solid #d8cfb9;
+  border-radius:16px;
+  background:#fffdf6;
+  box-shadow:0 8px 26px rgba(0,0,0,.08);
+}
+.mushaf-page-image {
+  display:block;
+  width:100%;
+  min-height:320px;
+  height:auto;
+  padding:0;
+  border:0;
+  background:transparent;
+  color:#211d17;
+  font-family:"Amiri Quran","Noto Naskh Arabic",serif !important;
+  font-size:30px;
+  font-weight:400;
+  line-height:2.35;
+  text-align:justify;
+  text-align-last:right;
+  direction:rtl;
+  unicode-bidi:plaintext;
+  overflow-wrap:normal;
+  word-break:normal;
+  text-rendering:optimizeLegibility;
+}
+.mushaf-page-image[aria-busy="true"] { color:#777; font-family:"Cairo",sans-serif !important; font-size:1rem !important; text-align:center; }
+.mushaf-surah-heading {
+  margin:12px 0 8px;
+  padding:7px 12px;
+  border:1px solid #d8cfb9;
+  border-radius:10px;
+  background:#f2ead8;
+  color:#352b1e;
+  font-family:"Amiri Quran","Noto Naskh Arabic",serif;
+  font-size:1.25em;
+  font-weight:700;
+  line-height:1.8;
+  text-align:center;
+}
+.mushaf-basmala {
+  margin:4px 0 8px;
+  color:#352b1e;
+  font-family:"Amiri Quran","Noto Naskh Arabic",serif;
+  font-size:1em;
+  line-height:2;
+  text-align:center;
+}
+.mushaf-ayah { font-family:inherit; font-size:inherit; line-height:inherit; }
+.mushaf-ayah-number {
+  display:inline-block;
+  margin:0 .12em;
+  color:#8b6a2d;
+  font-family:"Amiri Quran","Noto Naskh Arabic",serif;
+  font-size:.72em;
+  white-space:nowrap;
+}
+@media(max-width:480px) {
+  .mushaf-page-frame { padding:12px 10px; border-radius:12px; }
+  .mushaf-page-image { line-height:2.25; }
+}
