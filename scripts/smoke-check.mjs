@@ -9,6 +9,7 @@ const scoreMigration = fs.readFileSync('database/migrations/003_serialize_daily_
 const mixedScoreMigration = fs.readFileSync('database/migrations/004_mixed_quiz_scoring.sql', 'utf8');
 const xpMigration = fs.readFileSync('database/migrations/005_xp_progression_scoring.sql', 'utf8');
 const activityScoringMigration = fs.readFileSync('database/migrations/006_activity_scoring_and_restore.sql', 'utf8');
+const quranReadingPointsMigration = fs.readFileSync('database/migrations/007_disable_quran_reading_points.sql', 'utf8');
 const html = fs.readFileSync('index.html', 'utf8');
 const css = fs.readFileSync('styles.css', 'utf8');
 const packageJson = JSON.parse(fs.readFileSync('package.json', 'utf8'));
@@ -146,7 +147,7 @@ assert.ok(serviceWorker.includes("'./account.js'"), 'Service worker must precach
 assert.ok(serviceWorker.includes("'./quran-typography.css'"), 'Service worker must precache Quran typography');
 assert.ok(serviceWorker.includes("'./accessibility-responsive.css'"), 'Service worker must precache accessibility and responsive styles');
 assert.ok(serviceWorker.includes("'./quiz/questions.json'"), 'Service worker must precache quiz questions');
-assert.ok(serviceWorker.includes("const CACHE_NAME = 'redro-islamic-v25'"), 'The service worker cache version must advance for the text Mushaf reader');
+assert.ok(serviceWorker.includes("const CACHE_NAME = 'redro-islamic-v26'"), 'The service worker cache version must advance after restoring the original Mushaf reader');
 assert.ok(serviceWorker.includes('// Browser/PWA users use their own hosted origin with a network-first cache.'), 'Browser/PWA assets must use their own hosted origin');
 assert.ok(serviceWorker.includes("if (url.origin !== self.location.origin) return;"), 'The app must not cache arbitrary third-party responses');
 assert.ok(serviceWorker.includes("if (request.mode === 'navigate')"), 'Offline navigation must fall back to the cached app shell');
@@ -201,9 +202,11 @@ assert.ok(app.includes('myActivitiesReportSummary') && app.includes("document.ge
 assert.ok(app.includes('function getXpLevelProgress(totalXp = 0)'), 'XP levels must use a cumulative progression formula');
 assert.ok(app.includes('myWeeklyChallenges') && app.includes('myAchievements'), 'Weekly goals and achievements must render in the activity view');
 assert.ok(app.includes("recordMyActivity('prayer-' + prayerKey") && !app.includes("progress?.schemaReady) recordMyActivity('prayer-'"), 'Prayer scoring must not be silently skipped while the progress panel is refreshing');
-assert.ok(app.includes("sebha-${state.sebha.index}-${milestone}") && app.includes('trackMushafReadingPage') && app.includes('quran-page-${page}'), 'Sebha milestones and sustained Quran page reading must submit score events without manual read buttons');
+assert.ok(app.includes("sebha-${state.sebha.index}-${milestone}") && !app.includes('trackMushafReadingPage') && !app.includes('quran-page-${page}'), 'Sebha milestones may award points, but Quran reading must not submit score events');
 assert.ok(accountModule.includes('accountState.refreshActivity') && accountModule.includes('totalPoints'), 'Activity history must be refreshed from the server and retain all-time totals after restart');
-assert.ok(activityScoringMigration.includes("'^sebha-") && activityScoringMigration.includes("'^quran-page-"), 'Forward migration must validate and score Sebha and Quran page activities');
+assert.ok(activityScoringMigration.includes("'^sebha-"), 'Existing Sebha milestone scoring must remain supported');
+assert.ok(quranReadingPointsMigration.includes('CREATE OR REPLACE FUNCTION public.record_activity') && quranReadingPointsMigration.includes("'^sebha-") && quranReadingPointsMigration.includes("'quiz-quran'"), 'Forward migration must preserve Sebha and Quran quiz scoring');
+assert.ok(!quranReadingPointsMigration.includes('quran-page-') && !quranReadingPointsMigration.includes('quran-ayah-repeat-') && !quranReadingPointsMigration.includes('quran-complete-surah-'), 'Quran reading must never award competition points');
 assert.ok(accountModule.includes("select('id,activity_key,activity_date,points,xp_points,created_at')"), 'Activity history must load server-calculated XP values');
 assert.ok(accountModule.includes('async function loadProgress()') && accountModule.includes('currentStreak') && accountModule.includes('bestStreak'), 'Personal XP and streak progress must come from server summaries');
 assert.ok(accountModule.includes('familyLeaderboardPeriod') && accountModule.includes("period === 'week'") && accountModule.includes("period === 'month'"), 'Family leaderboard must support date ranges');
