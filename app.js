@@ -905,59 +905,21 @@ function renderMushafPage(pageNumber) {
 
   stopMushafReadingTimer();
   mushafLoadedPage = null;
-  content.replaceChildren();
+  content.onload = () => {
+    if (state.quranPage !== page) return;
+    content.setAttribute('aria-busy', 'false');
+    if (status) status.textContent = `صفحة ${page} جاهزة للقراءة.`;
+    trackMushafReadingPage(page);
+  };
+  content.onerror = () => {
+    if (state.quranPage !== page) return;
+    content.setAttribute('aria-busy', 'false');
+    if (status) status.textContent = 'تعذر تحميل صفحة المصحف. تحقق من الاتصال ثم أعد المحاولة.';
+  };
+  content.alt = `صفحة ${page} من مصحف المدينة المنورة بالرسم العثماني`;
   content.setAttribute('aria-busy', 'true');
-  if (status) status.textContent = `جارٍ تحميل نص الصفحة ${page}…`;
-
-  fetch(`https://api.alquran.cloud/v1/page/${page}/quran-uthmani`, { headers: { Accept: 'application/json' } })
-    .then(response => {
-      if (!response.ok) throw new Error('quran-page-http-' + response.status);
-      return response.json();
-    })
-    .then(payload => {
-      const ayahs = payload?.data?.ayahs;
-      if (payload?.code !== 200 || !Array.isArray(ayahs) || !ayahs.length ||
-          ayahs.some(ayah => !ayah || typeof ayah.text !== 'string' || !ayah.text.trim() || ayah.page !== page)) {
-        throw new Error('quran-page-response-invalid');
-      }
-      if (state.quranPage !== page) return;
-
-      const fragment = document.createDocumentFragment();
-      let activeSurah = null;
-      ayahs.forEach(ayah => {
-        const surahNumber = ayah.surah?.number;
-        if (surahNumber && surahNumber !== activeSurah) {
-          activeSurah = surahNumber;
-          const heading = document.createElement('h3');
-          heading.className = 'mushaf-surah-heading';
-          heading.textContent = ayah.surah.name;
-          fragment.appendChild(heading);
-        }
-        const verse = document.createElement('span');
-        verse.className = 'mushaf-ayah';
-        verse.textContent = ayah.text + ' ';
-        const marker = document.createElement('span');
-        marker.className = 'mushaf-ayah-number';
-        marker.textContent = '۝' + String(ayah.numberInSurah).replace(/[0-9]/g, digit => '٠١٢٣٤٥٦٧٨٩'[Number(digit)]);
-        verse.appendChild(marker);
-        fragment.appendChild(verse);
-        fragment.appendChild(document.createTextNode(' '));
-      });
-
-      content.replaceChildren(fragment);
-      content.style.fontSize = mushafFontSize + 'px';
-      content.setAttribute('aria-busy', 'false');
-      mushafLoadedPage = page;
-      if (status) status.textContent = `صفحة ${page} جاهزة للقراءة.`;
-      trackMushafReadingPage(page);
-    })
-    .catch(error => {
-      if (state.quranPage !== page) return;
-      content.setAttribute('aria-busy', 'false');
-      content.textContent = 'تعذر تحميل نص الصفحة. تحقق من اتصال الإنترنت ثم أعد المحاولة.';
-      if (status) status.textContent = 'تعذر تحميل الصفحة. يمكنك إعادة المحاولة بالانتقال إلى الصفحة نفسها.';
-      console.error('Mushaf page load failed:', error);
-    });
+  if (status) status.textContent = `جارٍ تحميل صفحة المصحف ${page}…`;
+  content.src = `https://api.islamic.app/v1/mushaf/page/${page}.svg?font=uthmani&theme=light&width=1600`;
 }
 
 function initMushafReader() {
@@ -970,25 +932,6 @@ function initMushafReader() {
   const input = document.getElementById('mushafPageNumber');
   const go = document.getElementById('mushafGoToPage');
   const status = document.getElementById('mushafPageStatus');
-  const fontDown = document.getElementById('mushafFontDown');
-  const fontUp = document.getElementById('mushafFontUp');
-  const fontLabel = document.getElementById('mushafFontSize');
-  const applyMushafFontSize = () => {
-    const pageContent = document.getElementById('mushafPageImage');
-    if (pageContent) pageContent.style.fontSize = mushafFontSize + 'px';
-    if (fontLabel) fontLabel.textContent = mushafFontSize + 'px';
-    if (fontDown) fontDown.disabled = mushafFontSize <= 22;
-    if (fontUp) fontUp.disabled = mushafFontSize >= 44;
-  };
-  fontDown?.addEventListener('click', () => {
-    mushafFontSize = Math.max(22, mushafFontSize - 2);
-    applyMushafFontSize();
-  });
-  fontUp?.addEventListener('click', () => {
-    mushafFontSize = Math.min(44, mushafFontSize + 2);
-    applyMushafFontSize();
-  });
-  applyMushafFontSize();
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stopMushafReadingTimer();
     else if (state.currentSection === 'quran' && mushafLoadedPage === state.quranPage) trackMushafReadingPage(state.quranPage);
