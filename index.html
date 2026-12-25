@@ -6,13 +6,25 @@
   <meta name="theme-color" content="#dc2626">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="description" content="Redro Islamic - تطبيق إسلامي شامل من Redro Studios">
+  <meta name="description" content="Redro Islamic — مواقيت الصلاة، الأذكار، القبلة، السبحة، متابعة الأعمال اليومية والتحديات.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Redro Islamic">
+  <meta property="og:description" content="رفيقك اليومي للصلاة والأذكار ومتابعة الأعمال.">
+  <meta property="og:image" content="https://mhamedshasho.github.io/REDRO-ISLAMIC/assets/logo-square-1024.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Redro Islamic">
+  <meta name="twitter:description" content="الصلاة والأذكار ومتابعة أعمالك اليومية في مكان واحد.">
+  <meta name="twitter:image" content="https://mhamedshasho.github.io/REDRO-ISLAMIC/assets/logo-square-1024.png">
   <link rel="manifest" href="manifest.json">
   <title>Redro Islamic</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <script>try{var t=localStorage.getItem("redro_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="accessibility-responsive.css">
+  <link rel="stylesheet" href="design-system.css">
 </head>
 <body>
   <!-- Loading Overlay -->
@@ -30,7 +42,7 @@
         <button class="icon-btn" id="profileBtn" title="عن التطبيق"><i class="fas fa-user-circle"></i></button>
       </div>
       <div class="header-center">
-        <h1 class="app-title"><i class="fas fa-mosque"></i> Redro Islamic</h1>
+        <h1 class="app-title">Redro Islamic</h1>
       </div>
       <div class="header-right" style="display:flex;gap:6px;align-items:center;">
         <button class="icon-btn" id="themeToggle" title="الوضع الداكن/الفاتح"><i class="fas fa-moon"></i></button>
@@ -67,34 +79,13 @@
         <div class="quick-actions">
           <h3 class="section-title">الوصول السريع</h3>
           <div class="actions-grid">
-            <button class="action-card" data-section="azkar">
-              <div class="action-icon azkar"><i class="fas fa-hands-praying"></i></div>
-              <span>الأذكار</span>
-            </button>
-            <button class="action-card" data-section="sebha">
-              <div class="action-icon sebha"><i class="fas fa-circle-notch"></i></div>
-              <span>السبحة</span>
-            </button>
-            <button class="action-card" data-section="qibla">
-              <div class="action-icon qibla"><i class="fas fa-compass"></i></div>
-              <span>القبلة</span>
-            </button>
-            <button class="action-card" data-section="zakat">
-              <div class="action-icon zakat"><i class="fas fa-calculator"></i></div>
-              <span>حاسبة الزكاة</span>
-            </button>
-            <button class="action-card" data-section="deeds">
-              <div class="action-icon deeds"><i class="fas fa-list-check"></i></div>
-              <span>عمل اليوم</span>
-            </button>
-            <button class="action-card" data-section="ramadan">
-              <div class="action-icon ramadan"><i class="fas fa-moon"></i></div>
-              <span>رمضان</span>
-            </button>
-            <button class="action-card" data-section="kunuz">
-              <div class="action-icon kunuz"><i class="fas fa-gem"></i></div>
-              <span>كنوز</span>
-            </button>
+            <button class="action-card" data-section="azkar"> <div class="action-icon azkar"><i class="fas fa-hands-praying"></i></div> <span>الأذكار</span> </button>
+            <button class="action-card" data-section="sebha"> <div class="action-icon sebha"><i class="fas fa-circle-notch"></i></div> <span>السبحة</span> </button>
+            <button class="action-card" data-section="qibla"> <div class="action-icon qibla"><i class="fas fa-compass"></i></div> <span>القبلة</span> </button>
+            <button class="action-card" data-section="zakat"> <div class="action-icon zakat"><i class="fas fa-calculator"></i></div> <span>حاسبة الزكاة</span> </button>
+            <button class="action-card" data-section="deeds"> <div class="action-icon deeds"><i class="fas fa-list-check"></i></div> <span>عمل اليوم</span> </button>
+            <button class="action-card" data-section="ramadan"> <div class="action-icon ramadan"><i class="fas fa-moon"></i></div> <span>رمضان</span> </button>
+            <button class="action-card" data-section="kunuz"> <div class="action-icon kunuz"><i class="fas fa-gem"></i></div> <span>كنوز</span> </button>
           </div>
         </div>
 
@@ -163,9 +154,7 @@
           <div class="sebha-ring" id="sebhaRing"><div class="sebha-count" id="sebhaCount">0</div><span>تسبيحة</span></div>
           <div class="sebha-target"><span id="sebhaProgressText">0 من 33</span> · الهدف: <span id="sebhaTarget">33</span></div>
           <div id="sebhaGoalMessage" class="sebha-goal-message hidden">أحسنت، أتممت الهدف.</div>
-          <button class="sebha-btn" id="sebhaTap">
-            <div class="bead"></div>
-          </button>
+          <button class="sebha-btn" id="sebhaTap"> <div class="bead"></div> </button>
           <div class="sebha-actions">
             <button class="small-btn" id="sebhaReset"><i class="fas fa-redo"></i> إعادة</button>
             <button class="small-btn" id="sebhaChange"><i class="fas fa-exchange-alt"></i> تغيير الذكر</button>
@@ -388,22 +377,10 @@
 
     <!-- Bottom Navigation -->
     <nav class="bottom-nav">
-      <button class="nav-item active" data-section="home">
-        <i class="fas fa-home"></i>
-        <span>الرئيسية</span>
-      </button>
-      <button class="nav-item" data-section="azkar">
-        <i class="fas fa-hands-praying"></i>
-        <span>الأذكار</span>
-      </button>
-      <button class="nav-item" data-section="sebha">
-        <i class="fas fa-circle-notch"></i>
-        <span>السبحة</span>
-      </button>
-      <button class="nav-item" data-section="more">
-        <i class="fas fa-ellipsis-h"></i>
-        <span>المزيد</span>
-      </button>
+      <button class="nav-item active" data-section="home"> <i class="fas fa-home"></i> <span>الرئيسية</span> </button>
+      <button class="nav-item" data-section="azkar"> <i class="fas fa-hands-praying"></i> <span>الأذكار</span> </button>
+      <button class="nav-item" data-section="sebha"> <i class="fas fa-circle-notch"></i> <span>السبحة</span> </button>
+      <button class="nav-item" data-section="more"> <i class="fas fa-ellipsis-h"></i> <span>المزيد</span> </button>
     </nav>
 
     <!-- More Menu Modal -->
