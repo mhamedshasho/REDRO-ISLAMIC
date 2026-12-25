@@ -929,6 +929,60 @@ function initMushafReader() {
   const input = document.getElementById('mushafPageNumber');
   const go = document.getElementById('mushafGoToPage');
   const status = document.getElementById('mushafPageStatus');
+  const zoomDialog = document.getElementById('mushafZoomDialog');
+  const zoomImage = document.getElementById('mushafZoomImage');
+  const zoomClose = document.getElementById('mushafZoomClose');
+  const zoomOut = document.getElementById('mushafZoomOut');
+  const zoomIn = document.getElementById('mushafZoomIn');
+  const zoomReset = document.getElementById('mushafZoomReset');
+  let zoomLevel = 1;
+  const applyMushafZoom = () => {
+    if (zoomImage) zoomImage.style.width = (zoomLevel * 100) + '%';
+    const zoomLabel = document.getElementById('mushafZoomLevel');
+    if (zoomLabel) zoomLabel.textContent = Math.round(zoomLevel * 100) + '%';
+    if (zoomOut) zoomOut.disabled = zoomLevel <= 1;
+    if (zoomIn) zoomIn.disabled = zoomLevel >= 2.5;
+  };
+  const openMushafZoom = () => {
+    const pageImage = document.getElementById('mushafPageImage');
+    if (!zoomDialog || !zoomImage || !pageImage?.src) return;
+    zoomLevel = 1;
+    zoomImage.src = pageImage.src;
+    zoomImage.alt = pageImage.alt;
+    applyMushafZoom();
+    if (typeof zoomDialog.showModal === 'function') zoomDialog.showModal();
+    else zoomDialog.setAttribute('open', '');
+  };
+  document.getElementById('mushafPageImage')?.addEventListener('click', openMushafZoom);
+  document.getElementById('mushafPageImage')?.addEventListener('keydown', event => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      openMushafZoom();
+    }
+  });
+  zoomClose?.addEventListener('click', () => {
+    if (typeof zoomDialog?.close === 'function') zoomDialog.close();
+    else zoomDialog?.removeAttribute('open');
+  });
+  zoomOut?.addEventListener('click', () => {
+    zoomLevel = Math.max(1, +(zoomLevel - 0.25).toFixed(2));
+    applyMushafZoom();
+  });
+  zoomIn?.addEventListener('click', () => {
+    zoomLevel = Math.min(2.5, +(zoomLevel + 0.25).toFixed(2));
+    applyMushafZoom();
+  });
+  zoomReset?.addEventListener('click', () => {
+    zoomLevel = 1;
+    applyMushafZoom();
+    document.getElementById('mushafZoomScroll')?.scrollTo({ top: 0, left: 0 });
+  });
+  zoomDialog?.addEventListener('click', event => {
+    if (event.target === zoomDialog) {
+      if (typeof zoomDialog.close === 'function') zoomDialog.close();
+      else zoomDialog.removeAttribute('open');
+    }
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stopMushafReadingTimer();
     else if (state.currentSection === 'quran' && mushafLoadedPage === state.quranPage) trackMushafReadingPage(state.quranPage);
