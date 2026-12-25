@@ -1,0 +1,94 @@
+/* REDRO ISLAMIC — single visual system
+   Palette: 60% ink/background · 30% surfaces · 10% accent.
+   Typography: Readex Pro headings / IBM Plex Sans Arabic body.
+*/
+:root{
+  color-scheme:dark;
+  --ds-bg:#111318;
+  --ds-surface:#1c2028;
+  --ds-surface-2:#252b35;
+  --ds-text:#f5f6f8;
+  --ds-muted:#aeb5c0;
+  --ds-accent:#e23b45;
+  --ds-accent-strong:#c92d38;
+  --ds-border:#343b47;
+  --ds-shadow:0 12px 30px rgba(0,0,0,.22);
+  --ds-radius:14px;
+  --ds-radius-sm:10px;
+  --ds-space:clamp(16px,3.8vw,26px);
+  --ds-heading:'Readex Pro',sans-serif;
+  --ds-body:'IBM Plex Sans Arabic',sans-serif;
+  --ds-focus:#ff8d95;
+}
+:root[data-theme="light"]{
+  color-scheme:light;
+  --ds-bg:#f3f4f6;
+  --ds-surface:#fff;
+  --ds-surface-2:#e8ebef;
+  --ds-text:#171a20;
+  --ds-muted:#59616d;
+  --ds-accent:#d8323d;
+  --ds-accent-strong:#b92530;
+  --ds-border:#d8dde5;
+  --ds-shadow:0 10px 26px rgba(28,36,48,.08);
+  --ds-focus:#9d1722;
+}
+*{box-sizing:border-box}
+html,body{min-height:100%;background:var(--ds-bg);color:var(--ds-text);font-family:var(--ds-body);-webkit-text-size-adjust:100%}
+body{font-size:16px;line-height:1.75;overflow-x:hidden}
+button,input,select,textarea{font:inherit}
+button{min-height:44px;max-width:100%;border-radius:var(--ds-radius-sm);transition:background-color .18s ease,border-color .18s ease,transform .18s ease}
+button:focus-visible,a:focus-visible,[tabindex]:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--ds-focus)!important;outline-offset:3px!important}
+h1,h2,h3,h4,.app-title,.section-title{font-family:var(--ds-heading);color:var(--ds-text);font-weight:700;line-height:1.35;letter-spacing:-.025em}
+h1{font-size:clamp(1.8rem,5vw,2.5rem)}
+h2{font-size:clamp(1.45rem,4vw,1.9rem)}
+h3{font-size:clamp(1.12rem,3vw,1.35rem)}
+h4{font-size:1rem}
+p,small,label,.deed-text,.action-card span{font-size:1rem}
+small,.muted,.section-description{color:var(--ds-muted);font-size:.92rem}
+.app{min-height:100svh;background:var(--ds-bg)}
+.top-header{min-height:68px;padding:10px var(--ds-space);background:var(--ds-surface);border:0;border-bottom:1px solid var(--ds-border);box-shadow:none}
+.app-title{font-size:1.2rem;margin:0}
+.main-content{width:min(100%,1080px);margin-inline:auto;padding:clamp(16px,4vw,32px) var(--ds-space) calc(96px + env(safe-area-inset-bottom))}
+.section{gap:var(--ds-space)}
+.section-header{display:flex;align-items:center;gap:14px;margin:0 0 24px;padding:0 0 16px;border:0}
+.section-header h2{margin:0;font-size:clamp(1.55rem,4.5vw,2.1rem)}
+.card,.prayer-hero,.kunuz-hero,.my-activities-hero,.sebha-container,.qibla-container,.zakat-form,.azkar-reader-header,.daily-prayer-tracker,.deeds-progress,.my-xp-card,.weekly-challenges,.my-achievements-section,.my-activities-report,.my-activities-summary{background:var(--ds-surface)!important;color:var(--ds-text);border:1px solid var(--ds-border)!important;border-radius:var(--ds-radius)!important;box-shadow:var(--ds-shadow)!important}
+.card,.daily-prayer-tracker,.deeds-progress,.my-xp-card,.weekly-challenges,.my-achievements-section,.my-activities-report,.my-activities-summary{padding:clamp(18px,4vw,28px)!important}
+.prayer-hero,.kunuz-hero,.my-activities-hero,.sebha-container,.qibla-container{padding:clamp(22px,5vw,36px)!important}
+.prayer-times-grid,.actions-grid,.azkar-categories,.deeds-list,.my-activities-list,.my-activities-breakdown{gap:14px!important}
+.action-card,.prayer-time-card,.deed-item,.azkar-category,.weekly-challenge-item,.achievement-item,.info-item,.si-item{border-radius:var(--ds-radius-sm)!important;border:1px solid var(--ds-border)!important;background:var(--ds-surface)!important;box-shadow:none!important}
+.action-card{min-height:112px;padding:16px 12px!important;gap:10px}
+.action-card:hover,.deed-item:not(.done):hover{border-color:var(--ds-accent)!important;transform:translateY(-2px)}
+.action-icon{border-radius:12px!important}
+.primary-btn,.sebha-btn,.action-primary{background:var(--ds-accent)!important;color:#fff!important;border:1px solid var(--ds-accent)!important;border-radius:var(--ds-radius-sm)!important;box-shadow:0 5px 14px rgba(226,59,69,.22)!important;font-weight:700;min-height:48px;padding:12px 22px!important}
+.primary-btn:hover,.sebha-btn:hover{background:var(--ds-accent-strong)!important}
+.secondary-btn,.small-btn,.icon-btn,.back-btn,.loc-btn{background:var(--ds-surface-2)!important;color:var(--ds-text)!important;border:1px solid var(--ds-border)!important;border-radius:var(--ds-radius-sm)!important;box-shadow:none!important}
+.icon-btn,.back-btn{width:44px;height:44px;min-width:44px}
+button:disabled{opacity:.55;cursor:not-allowed}
+input,select,textarea,.form-control{min-height:48px;background:var(--ds-bg)!important;color:var(--ds-text)!important;border:1px solid var(--ds-border)!important;border-radius:var(--ds-radius-sm)!important;padding:11px 14px}
+input::placeholder,textarea::placeholder{color:var(--ds-muted)}
+.deed-item{display:flex;align-items:center;gap:14px;min-height:68px;padding:14px 16px!important;cursor:pointer}
+.deed-item.done{opacity:.82;border-color:color-mix(in srgb,var(--ds-accent) 48%,var(--ds-border))!important;background:color-mix(in srgb,var(--ds-accent) 8%,var(--ds-surface))!important;cursor:default}
+.deed-check{width:26px;height:26px;flex:0 0 26px;border:2px solid var(--ds-muted);border-radius:8px;display:grid;place-items:center}
+.deed-item.done .deed-check{background:var(--ds-accent);border-color:var(--ds-accent);color:#fff}
+.daily-prayer-heading,.my-section-heading,.my-activities-report-heading{gap:16px;margin-bottom:18px}
+.daily-prayer-list{display:grid;gap:10px}
+.daily-prayer-history-wrap{margin-top:24px;padding-top:18px;border-top:1px solid var(--ds-border)}
+.sebha-ring{background:var(--ds-surface-2)!important;border-color:var(--ds-border)!important}
+.sebha-target,.sebha-progress-text{font-variant-numeric:tabular-nums}
+.sebha-actions{display:flex;flex-wrap:wrap;gap:10px}
+.sebha-actions>*{flex:1 1 140px;white-space:nowrap}
+.progress-bar,.my-xp-progress-track{background:var(--ds-surface-2)!important;border-radius:999px;overflow:hidden}
+.progress-fill,.my-xp-progress-track span{background:var(--ds-accent)!important;border-radius:999px}
+.section-title{margin:26px 0 14px}
+.loading-overlay{min-height:100svh;background:var(--ds-bg)!important;color:var(--ds-text)}
+.spinner{border-color:var(--ds-border)!important;border-top-color:var(--ds-accent)!important}
+#redroActivityFeedback{font-family:var(--ds-body)!important;border-radius:var(--ds-radius-sm)!important;background:var(--ds-surface)!important;color:var(--ds-text)!important;box-shadow:var(--ds-shadow)!important;padding:14px 18px!important;font-size:1rem!important;border:1px solid var(--ds-border)}
+/* Remove gradient treatments; keep the palette within one hue family. */
+.prayer-hero,.my-activities-hero,.kunuz-hero,.ramadan-hero,.zakat-result,.sebha-ring,.action-icon,.progress-fill{background-image:none!important}
+.prayer-hero,.my-activities-hero{background-color:var(--ds-surface)!important}
+[hidden],.hidden{display:none!important}
+@media(min-width:760px){.main-content{padding-top:32px}.actions-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.section-header{margin-bottom:28px}}
+@media(max-width:480px){body{font-size:16px}.main-content{padding-inline:14px}.section-header{margin-bottom:18px}.section-header h2{font-size:1.5rem}.card{padding:18px!important}.primary-btn{width:100%}.sebha-actions>*{flex:1 1 calc(50% - 8px)}.top-header{padding-inline:14px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
