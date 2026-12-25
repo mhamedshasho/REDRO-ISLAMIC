@@ -37,6 +37,7 @@ function setMessage(message, isError = false) {
   node.textContent = message;
   node.dataset.state = isError ? 'error' : 'success';
   node.setAttribute('role', isError ? 'alert' : 'status');
+  if (isError) window.RedroActivityFeedback?.(message, true);
 }
 
 function friendlyAccountError(error, fallback = 'تعذر إكمال العملية. حاول مجدداً.') {
@@ -538,6 +539,7 @@ accountState.recordActivity = ({ key, title, detail, points }) => {
       }
       try {
         await loadActivity();
+        window.RedroActivityFeedback?.('تم تسجيل النشاط وتحديث رصيد النقاط والخبرة.');
       } catch (refreshError) {
         console.warn('Redro activity was saved, but its history could not be refreshed:', refreshError);
         setMessage('تم تسجيل النقاط على الخادم، لكن تعذر تحديث السجل حالياً.', true);
