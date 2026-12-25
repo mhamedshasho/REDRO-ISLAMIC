@@ -228,10 +228,9 @@ assert.ok(nativeNeonBridge.includes("CapacitorNeon.verifyOtp({ email, token: otp
 assert.ok(nativeNeonBridge.includes('/email-otp/send-verification-otp'), 'Native app must be able to resend verification OTPs');
 
 
-assert.ok(html.includes('mushafPageImage') && html.includes('mushafPreviousPage') && html.includes('mushafNextPage'), 'Quran reader must render and navigate real Mushaf page images');
-assert.ok(app.includes('https://api.islamic.app/v1/mushaf/page/') && app.includes('redro_mushaf_page_v1'), 'Mushaf reader must load the actual page SVG API and persist the last page');
-assert.ok(!html.includes('ayah-repeat-award') && !html.includes('finishSurahReading') && !html.includes('quranPageCompleteBtn'), 'Quran UI must not expose per-ayah read tracking or the old manual page selector');
-assert.ok(css.includes('.mushaf-page-frame') && css.includes('.mushaf-page-image'), 'Real Mushaf page viewer must have responsive page styling');
+assert.ok(html.includes('id="mushafPageImage"') && html.includes('mushafPreviousPage') && html.includes('mushafNextPage'), 'Quran reader must render and navigate text-based Mushaf pages');
+assert.ok(app.includes('https://api.alquran.cloud/v1/page/') && app.includes('quran-uthmani') && app.includes('redro_mushaf_page_v1'), 'Mushaf reader must load Uthmani text by page and persist the last page');
+assert.ok(html.includes('mushafFontUp') && html.includes('mushafFontDown') && css.includes('.mushaf-page-image') && css.includes('.mushaf-ayah'), 'Text Mushaf reader must provide responsive Arabic typography and font-size controls');
 
 assert.ok(!app.includes('quran-ayah-repeat-') && !app.includes('observeQuranReading') && !app.includes('QURAN_COMPLETIONS_KEY'), 'Legacy per-ayah and per-surah read tracking must be removed');
 
