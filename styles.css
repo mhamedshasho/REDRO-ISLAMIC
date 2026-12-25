@@ -3332,3 +3332,107 @@ body:has(#quran.active) #quran .section-header button:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   body:has(#quran.active) #quran .mushaf-page-image { transition:none; }
 }
+
+
+/* Eye-comfort refinements for the immersive Mushaf */
+body:has(#quran.active) #quran.active {
+  background:#e9e2d4;
+  color:#342f27;
+  gap:6px;
+  padding: max(5px, env(safe-area-inset-top)) 6px max(6px, env(safe-area-inset-bottom));
+}
+body:has(#quran.active) #quran .section-header {
+  position:relative;
+  z-index:2;
+  flex:0 0 38px;
+  min-height:38px;
+  justify-content:flex-start;
+}
+body:has(#quran.active) #quran .section-header h2 {
+  color:#554b3c;
+  font-size:.92rem;
+}
+body:has(#quran.active) #quran .section-header .back-btn {
+  width:38px;
+  height:38px;
+  min-width:38px;
+  border-radius:12px;
+  background:rgba(255,255,255,.62);
+  color:#554b3c;
+  box-shadow:0 2px 10px rgba(70,52,30,.08);
+}
+body:has(#quran.active) #quran .mushaf-page-frame {
+  background:#f7f1e5;
+  border:1px solid rgba(112,91,61,.16);
+  border-radius:12px;
+  box-shadow:0 5px 22px rgba(65,49,29,.10);
+}
+body:has(#quran.active) #quran .mushaf-page-image {
+  filter:sepia(.13) saturate(.88) contrast(.97);
+}
+body:has(#quran.active) #quran .mushaf-reading-tools {
+  display:flex;
+  flex:0 0 38px;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:0 2px;
+}
+body:has(#quran.active) #quran .mushaf-eye-mode {
+  min-height:36px;
+  padding:6px 13px;
+  border:1px solid rgba(112,91,61,.2);
+  border-radius:999px;
+  background:rgba(255,255,255,.7);
+  color:#514633;
+  font:600 .78rem 'Cairo',sans-serif;
+}
+body:has(#quran.active) #quran .mushaf-page-label-compact {
+  color:#665b49;
+  font:700 .78rem 'Cairo',sans-serif;
+  font-variant-numeric:tabular-nums;
+}
+body:has(#quran.active) #quran .mushaf-page-navigation {
+  flex:0 0 48px;
+  gap:8px;
+  padding:2px 0;
+}
+body:has(#quran.active) #quran .mushaf-page-navigation button {
+  min-height:44px;
+  border:1px solid rgba(112,91,61,.16);
+  border-radius:13px;
+  background:rgba(255,255,255,.78);
+  color:#514633;
+  box-shadow:0 2px 8px rgba(65,49,29,.06);
+  font:700 .8rem 'Cairo',sans-serif;
+}
+body:has(#quran.active) #quran.mushaf-night .mushaf-page-frame {
+  background:#171914;
+  border-color:rgba(255,255,255,.08);
+}
+body:has(#quran.active) #quran.mushaf-night .mushaf-page-image {
+  filter:invert(1) hue-rotate(180deg) sepia(.12) brightness(.82);
+}
+body:has(#quran.active) #quran.mushaf-night .section-header h2,
+body:has(#quran.active) #quran.mushaf-night .mushaf-page-label-compact { color:#ded6c6; }
+body:has(#quran.active) #quran.mushaf-night .section-header .back-btn,
+body:has(#quran.active) #quran.mushaf-night .mushaf-eye-mode,
+body:has(#quran.active) #quran.mushaf-night .mushaf-page-navigation button {
+  color:#e4ddce;
+  background:#292b25;
+  border-color:rgba(255,255,255,.09);
+}
+body:has(#quran.active) #quran .mushaf-eye-mode:focus-visible,
+body:has(#quran.active) #quran .mushaf-page-navigation button:focus-visible {
+  outline:3px solid #8b7654;
+  outline-offset:2px;
+}
+@media (max-height:520px) {
+  body:has(#quran.active) #quran .section-header { flex-basis:32px; min-height:32px; }
+  body:has(#quran.active) #quran .mushaf-reading-tools { flex-basis:32px; }
+  body:has(#quran.active) #quran .mushaf-page-navigation { flex-basis:40px; }
+  body:has(#quran.active) #quran .mushaf-page-navigation button { min-height:38px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body:has(#quran.active) #quran .mushaf-page-image { transition:none; }
+}
