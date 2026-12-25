@@ -860,7 +860,7 @@ function showSection(id) {
 // ==================== Quran ====================
 const MUSHAF_PAGE_STORAGE_KEY = 'redro_mushaf_page_v1';
 let mushafReaderInitialized = false;
-let mushafZoom = window.matchMedia && window.matchMedia('(max-width: 600px)').matches ? 1.5 : 1;
+let mushafZoom = 1;
 
 function setMushafZoom(value) {
   mushafZoom = Math.max(1, Math.min(2.5, Math.round(value * 10) / 10));
