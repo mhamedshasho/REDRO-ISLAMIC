@@ -975,7 +975,7 @@ function initMushafReader() {
       image.decoding = 'async';
       image.width = 1000;
       image.height = 1400;
-      image.dataset.src = `https://api.islamic.app/v1/mushaf/page/${page}.svg?font=uthmani&theme=light&width=1000`;
+      image.dataset.src = `https://raw.githubusercontent.com/mushafdatabase/MushafDatabase-Ligature-Based-SVG/main/SVG%20V1.0/${String(page).padStart(3, '0')}.svg`;
       section.appendChild(image);
       const number = document.createElement('span');
       number.className = 'mushaf-page-number';
