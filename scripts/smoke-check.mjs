@@ -147,7 +147,7 @@ assert.ok(serviceWorker.includes("'./account.js'"), 'Service worker must precach
 assert.ok(serviceWorker.includes("'./quran-typography.css'"), 'Service worker must precache Quran typography');
 assert.ok(serviceWorker.includes("'./accessibility-responsive.css'"), 'Service worker must precache accessibility and responsive styles');
 assert.ok(serviceWorker.includes("'./quiz/questions.json'"), 'Service worker must precache quiz questions');
-assert.ok(serviceWorker.includes("const CACHE_NAME = 'redro-islamic-v31'"), 'The service worker cache version must advance after restoring the original Mushaf reader');
+assert.ok(serviceWorker.includes("const CACHE_NAME = 'redro-islamic-v32'"), 'The service worker cache version must advance after restoring the original Mushaf reader');
 assert.ok(serviceWorker.includes('// Browser/PWA users use their own hosted origin with a network-first cache.'), 'Browser/PWA assets must use their own hosted origin');
 assert.ok(serviceWorker.includes("if (url.origin !== self.location.origin) return;"), 'The app must not cache arbitrary third-party responses');
 assert.ok(serviceWorker.includes("if (request.mode === 'navigate')"), 'Offline navigation must fall back to the cached app shell');
@@ -231,9 +231,9 @@ assert.ok(nativeNeonBridge.includes("CapacitorNeon.verifyOtp({ email, token: otp
 assert.ok(nativeNeonBridge.includes('/email-otp/send-verification-otp'), 'Native app must be able to resend verification OTPs');
 
 
-assert.ok(html.includes('id="mushafPageImage"') && html.includes('mushafPreviousPage') && html.includes('mushafNextPage'), 'Quran reader must render and navigate authentic Mushaf page artwork');
+assert.ok(html.includes('id="mushafPages"') && html.includes('mushafPreviousPage') && html.includes('mushafNextPage'), 'Quran reader must render and navigate continuous authentic Mushaf page artwork');
 assert.ok(app.includes('https://api.islamic.app/v1/mushaf/page/') && app.includes('font=uthmani') && app.includes('redro_mushaf_page_v1'), 'Mushaf reader must load authentic Uthmani Madinah page artwork and persist the last page');
-assert.ok(html.includes('id="mushafPageImage"') && html.includes('mushaf-page-frame') && css.includes('.mushaf-page-image'), 'Mushaf reader must render responsive authentic page artwork');
+assert.ok(html.includes('id="mushafPages"') && html.includes('mushaf-page-frame') && css.includes('.mushaf-page-image'), 'Mushaf reader must render responsive continuous page artwork');
 
 assert.ok(!app.includes('quran-ayah-repeat-') && !app.includes('observeQuranReading') && !app.includes('QURAN_COMPLETIONS_KEY'), 'Legacy per-ayah and per-surah read tracking must be removed');
 
@@ -244,6 +244,6 @@ assert.ok(html.includes('تأخر تشغيل التطبيق. تحقق من ات�
 assert.ok(css.includes('body:has(#quran.active) #quran .mushaf-page-frame') && css.includes('object-fit:contain'), 'Quran reader must use an immersive full-page viewport without cropping the Mushaf page');
 assert.ok(app.includes('let mushafZoom = 1;'), 'Mushaf must open at full-page fit by default');
 
-assert.ok(app.includes("event.key === 'ArrowLeft'") && app.includes("event.key === 'ArrowRight'"), 'Mushaf reader must support keyboard page navigation');
-assert.ok(app.includes("event.pointerType !== 'touch'") && app.includes("renderMushafPage(state.quranPage + (dx < 0 ? 1 : -1))"), 'Mushaf reader must support touch swipe page navigation');
+assert.ok(app.includes('IntersectionObserver') && app.includes('loading = \'lazy\''), 'Mushaf pages must load progressively as images while scrolling');
+assert.ok(app.includes('mushaf-page-item') && app.includes('data-src') && app.includes('scrollIntoView'), 'Mushaf reader must support continuous page scrolling and page jumps');
 
