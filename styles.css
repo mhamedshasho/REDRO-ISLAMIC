@@ -3340,3 +3340,43 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   .mushaf-page-frame { padding:12px 10px; border-radius:12px; }
   .mushaf-page-image { line-height:2.25; }
 }
+
+
+/* Authentic Madinah Mushaf page presentation */
+.mushaf-reader {
+  width:min(100%,760px);
+  gap:12px;
+}
+.mushaf-reader-heading {
+  padding:4px 2px 8px;
+}
+.mushaf-page-frame {
+  overflow:hidden;
+  width:100%;
+  min-height:0;
+  padding:0;
+  border:1px solid #d8c9aa;
+  border-radius:4px;
+  background:#fff8ed;
+  box-shadow:0 5px 22px rgba(67,48,22,.12);
+}
+img.mushaf-page-image {
+  display:block;
+  width:100%;
+  max-width:100%;
+  height:auto;
+  min-height:0;
+  max-height:none;
+  object-fit:contain;
+  margin:0 auto;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:#fff8ed;
+}
+.mushaf-page-status { padding:2px 0; }
+@media(max-width:600px) {
+  .mushaf-reader { width:100%; padding:6px 0 24px; gap:9px; }
+  .mushaf-page-frame { border-left:0; border-right:0; border-radius:0; }
+  img.mushaf-page-image { width:100%; }
+}
