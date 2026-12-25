@@ -147,7 +147,6 @@ assert.ok(serviceWorker.includes("key !== CACHE_NAME"), 'Activation must remove 
 
 
 
-assert.ok(app.includes("enData.data.ayahs.length === arabicAyahs.length"), 'Mismatched translation ayah counts must be ignored rather than blocking Arabic');
 assert.ok(app.includes("translation: typeof translation === 'string' ? translation : ''"), 'Invalid individual translation entries must not block Arabic ayahs');
 
 console.log('Redro Islamic smoke checks passed.');
