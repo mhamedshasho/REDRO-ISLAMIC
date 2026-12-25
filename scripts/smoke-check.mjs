@@ -147,7 +147,7 @@ assert.ok(serviceWorker.includes("'./account.js'"), 'Service worker must precach
 assert.ok(serviceWorker.includes("'./quran-typography.css'"), 'Service worker must precache Quran typography');
 assert.ok(serviceWorker.includes("'./accessibility-responsive.css'"), 'Service worker must precache accessibility and responsive styles');
 assert.ok(serviceWorker.includes("'./quiz/questions.json'"), 'Service worker must precache quiz questions');
-assert.ok(serviceWorker.includes("const CACHE_NAME = 'redro-islamic-v33'"), 'The service worker cache version must advance after restoring the original Mushaf reader');
+assert.ok(serviceWorker.includes("const CACHE_NAME = 'redro-islamic-v34'"), 'The service worker cache version must advance after restoring the original Mushaf reader');
 assert.ok(serviceWorker.includes('// Browser/PWA users use their own hosted origin with a network-first cache.'), 'Browser/PWA assets must use their own hosted origin');
 assert.ok(serviceWorker.includes("if (url.origin !== self.location.origin) return;"), 'The app must not cache arbitrary third-party responses');
 assert.ok(serviceWorker.includes("if (request.mode === 'navigate')"), 'Offline navigation must fall back to the cached app shell');
@@ -232,6 +232,10 @@ assert.ok(nativeNeonBridge.includes('/email-otp/send-verification-otp'), 'Native
 
 
 assert.ok(html.includes('id="mushafPages"') && html.includes('mushafPreviousPage') && html.includes('mushafNextPage'), 'Quran reader must render and navigate continuous authentic Mushaf page artwork');
+assert.ok(html.includes('id="mushafSurahSelect"') && html.includes('id="mushafAyahNumber"') && html.includes('id="mushafFindAyah"'), 'Mushaf reader must expose Surah and ayah lookup controls');
+assert.ok(app.includes("document.getElementById('mushafSurahSelect')") && app.includes("document.getElementById('mushafAyahNumber')"), 'Mushaf lookup must bind the Surah and ayah controls');
+assert.ok(app.includes('api.alquran.cloud/v1/ayah/') && app.includes('payload?.data?.page') && app.includes('renderMushafPage(page)'), 'Mushaf lookup must resolve an ayah to its authentic page image');
+assert.ok(app.includes('ayahNumber > surah.ayahs') && app.includes("event.key === 'Enter'"), 'Mushaf lookup must validate ayah bounds and support Enter');
 assert.ok(app.includes('https://api.islamic.app/v1/mushaf/page/') && app.includes('font=uthmani') && app.includes('redro_mushaf_page_v1'), 'Mushaf reader must load authentic Uthmani Madinah page artwork and persist the last page');
 assert.ok(html.includes('id="mushafPages"') && html.includes('mushaf-page-frame') && css.includes('.mushaf-page-image'), 'Mushaf reader must render responsive continuous page artwork');
 
