@@ -3402,3 +3402,8 @@ h1, h2, h3, h4, p, a, small, strong, span, li, summary {
 .azkar-reader-card .azkar-evidence {
   font-family: "Noto Naskh Arabic", system-ui, sans-serif !important;
 }
+
+/* Preserve icon glyph fonts while keeping Arabic text on native system fonts. */
+i[class*="fa-"], .fa, .fas, .far, .fab, .fa-solid, .fa-regular, .fa-brands {
+  font-family: "Font Awesome 6 Free", "Font Awesome 6 Brands" !important;
+}
