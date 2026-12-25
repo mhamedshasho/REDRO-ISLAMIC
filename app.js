@@ -16,6 +16,7 @@ let state = {
   qiblaAngle: 0,
   deviceHeading: 0,
   deeds: [],
+  deedsDate: '',
   prayerLog: {},
   azkarProgress: {},
   azkarViewMode: 'full',
@@ -33,10 +34,10 @@ let state = {
 
 // ==================== Data ====================
 const SEBHA_PHRASES = [
-  { text: 'سُبْحَانَ اللَّهِ', target: 33, hadith: 'عن أبي هريرة رضي الله عنه قال: قال رسول الله ﷺ: «من قال سبحان الله وبحمده في يوم مائة مرة حطت خطاياه وإن كانت مثل زبد البحر»' },
-  { text: 'الْحَمْدُ لِلَّهِ', target: 33, hadith: 'الحمد لله تملأ الميزان، وسبحان الله والحمد لله تملآن ما بين السماء والأرض.' },
-  { text: 'اللَّهُ أَكْبَرُ', target: 33, hadith: 'أفضل الكلام: سبحان الله، والحمد لله، ولا إله إلا الله، والله أكبر.' },
-  { text: 'لَا إِلَٰهَ إِلَّا اللَّهُ', target: 33, hadith: 'أفضل الذكر لا إله إلا الله.' },
+  { text: 'سُبْحَانَ اللَّهِ', target: 100, hadith: 'عن أبي هريرة رضي الله عنه قال: قال رسول الله ﷺ: «من قال سبحان الله وبحمده في يوم مائة مرة حطت خطاياه وإن كانت مثل زبد البحر»' },
+  { text: 'الْحَمْدُ لِلَّهِ', target: 100, hadith: 'الحمد لله تملأ الميزان، وسبحان الله والحمد لله تملآن ما بين السماء والأرض.' },
+  { text: 'اللَّهُ أَكْبَرُ', target: 100, hadith: 'أفضل الكلام: سبحان الله، والحمد لله، ولا إله إلا الله، والله أكبر.' },
+  { text: 'لَا إِلَٰهَ إِلَّا اللَّهُ', target: 100, hadith: 'أفضل الذكر لا إله إلا الله.' },
   { text: 'أَسْتَغْفِرُ اللَّهَ', target: 100, hadith: 'عن أبي هريرة قال: قال رسول الله ﷺ: «إني لأستغفر الله في اليوم مائة مرة»' },
   { text: 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ', target: 100, hadith: 'من قال سبحان الله وبحمده مائة مرة غفرت خطاياه وإن كانت مثل زبد البحر.' }
 ];
@@ -435,6 +436,7 @@ function escapeActivityText(value) {
 
 function saveState() {
   localStorage.setItem('redro_deeds', JSON.stringify(state.deeds));
+  localStorage.setItem('redro_deeds_date', state.deedsDate || localDateKey());
   localStorage.setItem('redro_prayer_log', JSON.stringify(state.prayerLog));
   localStorage.setItem('redro_sebha', JSON.stringify(state.sebha));
   localStorage.setItem('redro_azkar', JSON.stringify(state.azkarProgress));
@@ -448,6 +450,7 @@ function loadState() {
     const deeds = localStorage.getItem('redro_deeds');
     if (deeds) state.deeds = JSON.parse(deeds);
     else state.deeds = DEEDS_LIST.map(() => false);
+    state.deedsDate = localStorage.getItem('redro_deeds_date') || '';
     const prayerLog = localStorage.getItem('redro_prayer_log');
     if (prayerLog) state.prayerLog = JSON.parse(prayerLog);
 
@@ -472,7 +475,13 @@ function loadState() {
 // Repair malformed or outdated saved values in memory without deleting user data.
 function normalizePersistedState() {
   if (!Array.isArray(state.deeds)) state.deeds = [];
-  state.deeds = DEEDS_LIST.map((_, index) => state.deeds[index] === true);
+  state.deedsDate = typeof state.deedsDate === 'string' ? state.deedsDate : '';
+  if (state.deedsDate !== localDateKey()) {
+    state.deeds = DEEDS_LIST.map(() => false);
+    state.deedsDate = localDateKey();
+  } else {
+    state.deeds = DEEDS_LIST.map((_, index) => state.deeds[index] === true);
+  }
   if (!state.prayerLog || typeof state.prayerLog !== 'object' || Array.isArray(state.prayerLog)) state.prayerLog = {};
   Object.keys(state.prayerLog).forEach(dateKey => {
     const entry = state.prayerLog[dateKey];
@@ -1176,13 +1185,15 @@ function updateSebhaUI() {
   const p = SEBHA_PHRASES[state.sebha.index];
   $('#sebhaPhrase').textContent = p.text;
   $('#sebhaCount').textContent = state.sebha.count;
-  $('#sebhaTarget').textContent = p.target;
+  const nextTarget = (Math.floor(state.sebha.count / 100) + 1) * 100;
+  const progressInCycle = state.sebha.count % 100;
+  $('#sebhaTarget').textContent = nextTarget;
   const progressText = $('#sebhaProgressText');
-  if (progressText) progressText.textContent = `${Math.min(state.sebha.count, p.target)} من ${p.target}`;
+  if (progressText) progressText.textContent = `${progressInCycle} من 100 · المرحلة التالية ${nextTarget}`;
   const goalMessage = $('#sebhaGoalMessage');
-  if (goalMessage) goalMessage.classList.toggle('hidden', state.sebha.count < p.target);
+  if (goalMessage) goalMessage.classList.toggle('hidden', state.sebha.count === 0 || progressInCycle !== 0);
   const ring = $('#sebhaRing');
-  if (ring) ring.style.setProperty('--progress', `${Math.min(100, (state.sebha.count / p.target) * 100)}%`);
+  if (ring) ring.style.setProperty('--progress', `${progressInCycle}%`);
   $('#sebhaHadith').innerHTML = `<p>${p.hadith}</p>`;
 }
 
@@ -1438,7 +1449,17 @@ function toggleDailyPrayer(prayerKey) {
 }
 
 // ==================== Deeds ====================
+function ensureTodayDeeds() {
+  const today = localDateKey();
+  if (state.deedsDate !== today) {
+    state.deeds = DEEDS_LIST.map(() => false);
+    state.deedsDate = today;
+    saveState();
+  }
+}
+
 function renderDeeds() {
+  ensureTodayDeeds();
   const list = $('#deedsList');
   list.innerHTML = '';
   DEEDS_LIST.forEach((text, i) => {
@@ -1449,19 +1470,39 @@ function renderDeeds() {
       <div class="deed-check">${done ? '<i class="fas fa-check"></i>' : ''}</div>
       <div class="deed-text">${text}</div>
     `;
-    div.onclick = () => {
-      state.deeds[i] = !state.deeds[i];
-      if (state.deeds[i]) recordMyActivity(`deed-${i}`, text, 'إكمال عمل اليوم', 2);
-      saveState();
-      renderDeeds();
-      updateDailyProgress();
-    };
+    div.setAttribute('role', 'button');
+    div.setAttribute('tabindex', done ? '-1' : '0');
+    div.setAttribute('aria-pressed', done ? 'true' : 'false');
+    if (!done) {
+      const complete = () => {
+        ensureTodayDeeds();
+        if (state.deeds[i]) return;
+        state.deeds[i] = true;
+        saveState();
+        renderDeeds();
+        const award = recordMyActivity(`deed-${i}`, text, 'إكمال عمل اليوم', 2);
+        Promise.resolve(award).then(ok => {
+          if (ok) showActivityFeedback('تم تسجيل العمل وإضافة نقاطه إلى رصيدك.');
+        });
+        const completed = state.deeds.filter(Boolean).length;
+        if (completed === DEEDS_LIST.length) {
+          Promise.resolve(recordMyActivity('deeds-complete', 'إكمال أعمال اليوم كاملة', 'مكافأة إكمال جميع أعمال اليوم', 10)).then(ok => {
+            if (ok) showActivityFeedback('إنجاز كامل! أضيفت مكافأة إكمال أعمال اليوم إلى رصيدك.');
+          });
+        }
+      };
+      div.onclick = complete;
+      div.onkeydown = event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); complete(); } };
+    } else {
+      div.title = 'تم إنجاز هذه المهمة اليوم ولا يمكن إلغاء علامتها.';
+    }
     list.appendChild(div);
   });
   updateDailyProgress();
 }
 
 function updateDailyProgress() {
+  ensureTodayDeeds();
   const done = state.deeds.filter(Boolean).length;
   const total = DEEDS_LIST.length;
   const pct = Math.round((done / total) * 100);
@@ -2025,7 +2066,7 @@ sebhaTap = function() {
 
   // Award one server-validated point for each completed 10-count milestone,
   // plus the phrase's exact target (33 or 100). The server rejects duplicates.
-  if (state.sebha.count <= p.target && (state.sebha.count % 10 === 0 || state.sebha.count === p.target)) {
+  if (state.sebha.count > 0 && state.sebha.count % 100 === 0) {
     const milestone = state.sebha.count;
     recordMyActivity(
       `sebha-${state.sebha.index}-${milestone}`,
