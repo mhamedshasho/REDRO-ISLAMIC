@@ -1,4 +1,4 @@
-const CACHE_NAME = 'redro-islamic-v29';
+const CACHE_NAME = 'redro-islamic-v30';
 const REMOTE_SITE_BASE = 'https://mhamedshasho.github.io/REDRO-ISLAMIC/';
 const ASSETS = [
   './',
