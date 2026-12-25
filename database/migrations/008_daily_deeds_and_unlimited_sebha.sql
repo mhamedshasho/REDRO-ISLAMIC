@@ -56,7 +56,13 @@ BEGIN
       WHEN 'quiz-azkar' THEN 1.00
       ELSE 1.25
     END)::integer + CASE WHEN p_points = 10 THEN 3 ELSE 0 END;
-  ELSIF p_activity_key ~ '^sebha-[0-5]-[1-9][0-9]*
+  ELSIF p_activity_key ~ '^sebha-[0-5]-[1-9][0-9]*$' THEN
+    v_number_one := split_part(p_activity_key, '-', 2)::integer;
+    v_number_two := split_part(p_activity_key, '-', 3)::integer;
+    IF v_number_one NOT BETWEEN 0 AND 5 OR v_number_two < 100 OR mod(v_number_two, 100) <> 0 THEN
+      RAISE EXCEPTION 'sebha_milestone_invalid' USING ERRCODE = '22023';
+    END IF;
+    v_points := 1; v_xp := 2;
   ELSE
     RAISE EXCEPTION 'activity_type_or_points_invalid' USING ERRCODE = '22023';
   END IF;
@@ -82,92 +88,6 @@ BEGIN
     SELECT 1 FROM public.activity_events ae
     WHERE ae.family_id = p_family_id AND ae.user_id = v_user_id
       AND ae.activity_key = 'deeds-complete' AND ae.activity_date = p_activity_date
-  ) THEN
-    SELECT COALESCE(ds.points_total, 0) INTO v_total
-    FROM public.daily_score_summaries ds
-    WHERE ds.family_id = p_family_id AND ds.user_id = v_user_id
-      AND ds.score_date = p_activity_date;
-    RETURN QUERY SELECT NULL::uuid, COALESCE(v_total, 0);
-    RETURN;
-  END IF;
-
-  SELECT ds.points_total INTO v_total
-  FROM public.daily_score_summaries ds
-  WHERE ds.family_id = p_family_id AND ds.user_id = v_user_id
-    AND ds.score_date = p_activity_date
-  FOR UPDATE;
-  v_day_exists := FOUND;
-  v_total := COALESCE(v_total, 0);
-
-  IF NOT v_day_exists THEN
-    SELECT ds.current_streak INTO v_streak
-    FROM public.daily_score_summaries ds
-    WHERE ds.family_id = p_family_id AND ds.user_id = v_user_id
-      AND ds.score_date = p_activity_date - 1;
-    IF FOUND THEN
-      v_streak := COALESCE(v_streak, 0) + 1;
-    ELSE
-      v_streak := 1;
-    END IF;
-    -- Streak rewards grow naturally; there is no daily, weekly, or lifetime ceiling.
-    v_streak_bonus := v_streak * 2;
-  ELSE
-    SELECT COALESCE(NULLIF(ds.current_streak, 0), 1) INTO v_streak
-    FROM public.daily_score_summaries ds
-    WHERE ds.family_id = p_family_id AND ds.user_id = v_user_id
-      AND ds.score_date = p_activity_date;
-  END IF;
-
-  INSERT INTO public.activity_events
-    (family_id, user_id, activity_key, activity_date, points, xp_points, idempotency_key)
-  VALUES
-    (p_family_id, v_user_id, p_activity_key, p_activity_date, v_points, v_xp, p_idempotency_key)
-  ON CONFLICT DO NOTHING
-  RETURNING id INTO v_event_id;
-
-  IF v_event_id IS NOT NULL THEN
-    INSERT INTO public.daily_score_summaries
-      (family_id, user_id, score_date, points_total, xp_total, current_streak, streak_bonus)
-    VALUES
-      (p_family_id, v_user_id, p_activity_date, v_points,
-       v_xp + v_streak_bonus, v_streak, v_streak_bonus)
-    ON CONFLICT (family_id, user_id, score_date)
-    DO UPDATE SET
-      points_total = public.daily_score_summaries.points_total + EXCLUDED.points_total,
-      xp_total = public.daily_score_summaries.xp_total + EXCLUDED.xp_total,
-      current_streak = GREATEST(public.daily_score_summaries.current_streak, EXCLUDED.current_streak),
-      streak_bonus = public.daily_score_summaries.streak_bonus + EXCLUDED.streak_bonus,
-      updated_at = now();
-  END IF;
-
-  SELECT COALESCE(ds.points_total, 0) INTO v_total
-  FROM public.daily_score_summaries ds
-  WHERE ds.family_id = p_family_id AND ds.user_id = v_user_id
-    AND ds.score_date = p_activity_date;
-
-  RETURN QUERY SELECT v_event_id, COALESCE(v_total, 0);
-END;
-$function$
-;
- THEN
-    v_number_one := split_part(p_activity_key, '-', 2)::integer;
-    v_number_two := split_part(p_activity_key, '-', 3)::integer;
-    IF v_number_one NOT BETWEEN 0 AND 5 OR v_number_two < 100 OR mod(v_number_two, 100) <> 0 THEN
-      RAISE EXCEPTION 'sebha_milestone_invalid' USING ERRCODE = '22023';
-    END IF;
-    v_points := 1; v_xp := 2;
-  ELSE
-    RAISE EXCEPTION 'activity_type_or_points_invalid' USING ERRCODE = '22023';
-  END IF;
-
-  -- Serialize writes per member/family/date and make idempotent retries safe.
-  PERFORM pg_advisory_xact_lock(hashtextextended(
-    p_family_id::text || ':' || v_user_id::text || ':' || p_activity_date::text, 0
-  ));
-
-  IF EXISTS (
-    SELECT 1 FROM public.activity_events ae
-    WHERE ae.user_id = v_user_id AND ae.idempotency_key = p_idempotency_key
   ) THEN
     SELECT COALESCE(ds.points_total, 0) INTO v_total
     FROM public.daily_score_summaries ds
